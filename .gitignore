@@ -7,3 +7,11 @@
 
 # Local History for Visual Studio Code
 .history/
+
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+.vs/
+artifacts/
