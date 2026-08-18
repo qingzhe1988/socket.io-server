@@ -1,4 +1,4 @@
-# socket.io-service
+# socket.io-server
 
 #### Description
 A socket.io server protocol layer rewritten in C#. This repository provides a **reusable socket.io server library** with a self-built Engine.IO v4 and Socket.IO v5 protocol stack, plus built-in cross-node MsgPack codec support. The entire protocol layer is **fully self-contained with zero external dependencies** (no NuGet packages, no internal abstraction libraries).
@@ -13,7 +13,7 @@ Key features:
 #### Software Architecture
 
 ```
-src/SocketIoService/
+src/SocketIoServer/
 ├── EngineIo/    # Engine.IO v4 protocol layer (connection, packet, packet types)
 ├── SocketIo/    # Socket.IO v5 protocol layer (session, packet, server, ack registry)
 ├── Metrics/     # Runtime metrics
@@ -25,12 +25,12 @@ Namespaces are uniformly `Queeny.Registry.Protocol.*` (EngineIo / SocketIo / Met
 #### Installation
 
 1.  Requirements: .NET 10 SDK.
-2.  Build: `dotnet build SocketIoService.slnx`.
-3.  Reference: use `<ProjectReference>` or link the produced `SocketIoService.dll`.
+2.  Build: `dotnet build SocketIoServer.slnx`.
+3.  Reference: use `<ProjectReference>` or link the produced `SocketIoServer.dll`.
 
 #### Instructions
 
-1.  After referencing the `SocketIoService` project, use server types such as `Queeny.Registry.Protocol.SocketIo.SocketIoServer`.
+1.  After referencing the `SocketIoServer` project, use server types such as `Queeny.Registry.Protocol.SocketIo.SocketIoServer`.
 2.  This library is a pure protocol layer without a transport (HTTP/WebSocket server) binding; the host application is responsible for wiring it up.
 
 #### Contribution
