@@ -148,7 +148,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         SocketIoServerOptions options,
         string? remoteAddress = null,
         IReadOnlyList<string>? upgrades = null)
-        : this(sid, CreateWebSocketTransport(webSocket), options, remoteAddress, upgrades, null)
+        : this(sid, CreateWebSocketTransport(webSocket, options), options, remoteAddress, upgrades, null)
     {
     }
 
@@ -506,10 +506,12 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         _writeLock.Dispose();
     }
 
-    private static IEngineIoConnectionTransport CreateWebSocketTransport(IEngineIoWebSocket webSocket)
+    private static IEngineIoConnectionTransport CreateWebSocketTransport(
+        IEngineIoWebSocket webSocket,
+        SocketIoServerOptions options)
     {
         ArgumentNullException.ThrowIfNull(webSocket);
-        return new EngineIoWebSocketConnectionTransport(webSocket);
+        return new WebSocketTransport(webSocket, options);
     }
 
     private static IEngineIoConnectionTransport CreateLegacyTransport(WebSocket webSocket)
