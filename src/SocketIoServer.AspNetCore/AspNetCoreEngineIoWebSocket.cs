@@ -98,7 +98,7 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
                 // must not block server shutdown or the Socket.IO close path.
                 await _webSocket
                     .CloseOutputAsync(
-                        closeStatus ?? System.Net.WebSockets.WebSocketCloseStatus.Empty,
+                        closeStatus ?? System.Net.WebSockets.WebSocketCloseStatus.NormalClosure,
                         reason ?? string.Empty,
                         cancellationToken)
                     .ConfigureAwait(false);
@@ -145,9 +145,12 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
 
     private static System.Net.WebSockets.WebSocketCloseStatus? MapCloseStatus(int statusCode)
     {
-        if (statusCode is 1005 or 1006 or 1015)
+        if (statusCode is 1005 or 1006 or 1015 or 0)
         {
-            return null;
+            // 1005/1006/1015 are reserved and must never appear as an explicit wire close code.
+            // System.Net.WebSockets serializes Empty (1005) literally, which RFC 6455 peers reject;
+            // send a valid normal-closure frame instead so rejected upgrades close cleanly.
+            return System.Net.WebSockets.WebSocketCloseStatus.NormalClosure;
         }
 
         if (statusCode is >= 1000 and <= 4999)
