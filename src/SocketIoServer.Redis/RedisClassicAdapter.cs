@@ -18,6 +18,7 @@ public partial class RedisClassicAdapter : InMemoryAdapter
 
     private readonly IRedisClassicPubSub _pubSub;
     private readonly RedisClassicAdapterOptions _options;
+    private readonly IAdapterNamespace _adapterNamespace;
     private readonly string _namespaceName;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private readonly object _stateGate = new();
@@ -40,6 +41,7 @@ public partial class RedisClassicAdapter : InMemoryAdapter
     {
         _pubSub = pubSub ?? throw new ArgumentNullException(nameof(pubSub));
         _options = options.Validate();
+        _adapterNamespace = @namespace;
 
         _namespaceName = @namespace.Name;
         if (string.IsNullOrEmpty(_namespaceName))
@@ -336,15 +338,14 @@ public partial class RedisClassicAdapter : InMemoryAdapter
     protected virtual Task HandleRequestAsync(
         RedisRequestEnvelope request,
         string channel,
-        CancellationToken cancellationToken) => Task.CompletedTask;
+        CancellationToken cancellationToken) =>
+        HandleRequestCoreAsync(request, channel, cancellationToken);
 
-    protected virtual void HandleResponse(RedisResponseEnvelope response, string channel)
-    {
-    }
+    protected virtual void HandleResponse(RedisResponseEnvelope response, string channel) =>
+        HandleResponseCore(response, channel);
 
-    protected virtual void HandleBroadcast(string room, MsgPayload payload)
-    {
-    }
+    protected virtual void HandleBroadcast(string room, MsgPayload payload) =>
+        HandleBroadcastCore(room, payload);
 
     private async Task<int> ServerCountCoreAsync(CancellationToken cancellationToken)
     {

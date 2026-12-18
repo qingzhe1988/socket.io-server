@@ -231,23 +231,123 @@ public sealed class BroadcastOptions
 /// <summary>Node Socket.IO broadcast flags carried through adapter operations.</summary>
 public sealed class BroadcastFlags
 {
+    private const int VolatileBit = 1 << 0;
+    private const int CompressBit = 1 << 1;
+    private const int LocalBit = 1 << 2;
+    private const int BroadcastBit = 1 << 3;
+    private const int BinaryBit = 1 << 4;
+    private const int TimeoutBit = 1 << 5;
+
+    private bool _volatile;
+    private bool _compress;
+    private bool _local;
+    private bool _broadcast;
+    private bool _binary;
+    private int? _timeout;
+    private int _explicitMask;
+
     /// <summary>Volatile delivery flag.</summary>
-    public bool Volatile { get; init; }
+    public bool Volatile
+    {
+        get => _volatile;
+        init
+        {
+            _volatile = value;
+            _explicitMask |= VolatileBit;
+        }
+    }
 
     /// <summary>Compression flag (no-op for wire compression in this implementation).</summary>
-    public bool Compress { get; init; }
+    public bool Compress
+    {
+        get => _compress;
+        init
+        {
+            _compress = value;
+            _explicitMask |= CompressBit;
+        }
+    }
 
     /// <summary>Local-only flag; adapters bypass cross-node delivery.</summary>
-    public bool Local { get; init; }
+    public bool Local
+    {
+        get => _local;
+        init
+        {
+            _local = value;
+            _explicitMask |= LocalBit;
+        }
+    }
 
     /// <summary>Broadcast flag.</summary>
-    public bool Broadcast { get; init; }
+    public bool Broadcast
+    {
+        get => _broadcast;
+        init
+        {
+            _broadcast = value;
+            _explicitMask |= BroadcastBit;
+        }
+    }
 
     /// <summary>Binary flag.</summary>
-    public bool Binary { get; init; }
+    public bool Binary
+    {
+        get => _binary;
+        init
+        {
+            _binary = value;
+            _explicitMask |= BinaryBit;
+        }
+    }
 
     /// <summary>Broadcast acknowledgement timeout in milliseconds.</summary>
-    public int? Timeout { get; init; }
+    public int? Timeout
+    {
+        get => _timeout;
+        init
+        {
+            _timeout = value;
+            _explicitMask |= TimeoutBit;
+        }
+    }
+
+    internal bool IsVolatileSpecified => (_explicitMask & VolatileBit) != 0;
+
+    internal bool IsCompressSpecified => (_explicitMask & CompressBit) != 0;
+
+    internal bool IsLocalSpecified => (_explicitMask & LocalBit) != 0;
+
+    internal bool IsBroadcastSpecified => (_explicitMask & BroadcastBit) != 0;
+
+    internal bool IsBinarySpecified => (_explicitMask & BinaryBit) != 0;
+
+    internal bool IsTimeoutSpecified => (_explicitMask & TimeoutBit) != 0;
+
+    internal BroadcastFlags CloneWith(bool? local = null, int? timeout = null)
+    {
+        var clone = new BroadcastFlags();
+        clone._volatile = _volatile;
+        clone._compress = _compress;
+        clone._local = _local;
+        clone._broadcast = _broadcast;
+        clone._binary = _binary;
+        clone._timeout = _timeout;
+        clone._explicitMask = _explicitMask;
+        if (local.HasValue)
+        {
+            clone._local = local.Value;
+            clone._explicitMask |= LocalBit;
+        }
+
+        if (timeout.HasValue)
+        {
+            clone._timeout = timeout.Value;
+            clone._explicitMask |= TimeoutBit;
+        }
+
+        return clone;
+    }
 }
 
 /// <summary>

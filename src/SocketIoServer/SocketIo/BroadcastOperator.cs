@@ -262,6 +262,7 @@ public partial class BroadcastOperator : IBroadcastOperator
 
             DisposeTimer(timerToDispose);
             CleanupBroadcastAck(packetId);
+            (_namespaceView as SocketIoNamespace)?.Options.Diagnostics.AckTimeout("broadcast");
             completion.TrySetResult(
                 SocketIoBroadcastAckResult.Timeout(snapshot, "operation has timed out"));
         }
@@ -574,15 +575,7 @@ public partial class BroadcastOperator : IBroadcastOperator
         bool? local = null,
         int? timeout = null)
     {
-        return new BroadcastFlags
-        {
-            Volatile = flags?.Volatile ?? false,
-            Compress = flags?.Compress ?? false,
-            Local = local ?? flags?.Local ?? false,
-            Broadcast = flags?.Broadcast ?? false,
-            Binary = flags?.Binary ?? false,
-            Timeout = timeout ?? flags?.Timeout,
-        };
+        return (flags ?? new BroadcastFlags()).CloneWith(local, timeout);
     }
 
     private static void DisposeTimer(ITimer? timer)
