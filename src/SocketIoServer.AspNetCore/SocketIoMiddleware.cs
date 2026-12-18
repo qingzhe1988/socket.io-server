@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Queeny.Registry.Protocol.Abstractions;
 using Queeny.Registry.Protocol.EngineIo;
+using Queeny.Registry.Protocol.Options;
 using Queeny.Registry.Protocol.SocketIo;
 
 namespace Queeny.Registry.Protocol.AspNetCore;
@@ -22,6 +23,7 @@ internal sealed class SocketIoMiddleware
     private readonly string _effectivePath;
     private readonly string _corePath;
     private readonly long? _maxRequestBodySize;
+    private readonly SocketIoCorsOptions? _cors;
 
     public SocketIoMiddleware(RequestDelegate next, SocketIoServer server, string effectivePath)
     {
@@ -30,6 +32,7 @@ internal sealed class SocketIoMiddleware
         _effectivePath = effectivePath ?? throw new ArgumentNullException(nameof(effectivePath));
         _corePath = server.Options.NormalizedPath;
         _maxRequestBodySize = server.Options.MaxHttpBufferSize;
+        _cors = server.Options.Cors;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -92,8 +95,10 @@ internal sealed class SocketIoMiddleware
         }
 
         WebSocket webSocket;
+        IReadOnlyList<string> appliedHeaders = Array.Empty<string>();
         try
         {
+            appliedHeaders = HostOptionsObservability.ApplyWebSocketResponseHeaders(context, request, _cors);
             webSocket = await webSocketFeature
                 .AcceptAsync(new WebSocketAcceptContext())
                 .ConfigureAwait(false);
@@ -102,6 +107,7 @@ internal sealed class SocketIoMiddleware
         {
             if (!context.Response.HasStarted)
             {
+                HostOptionsObservability.RemoveResponseHeaders(context, appliedHeaders);
                 await WriteBadRequestAsync(context).ConfigureAwait(false);
                 return;
             }
