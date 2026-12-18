@@ -1,5 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/SocketIoServer/SocketIoServer.csproj" />
+    <Project Path="src/SocketIoServer.AspNetCore/SocketIoServer.AspNetCore.csproj" />
+    <Project Path="src/SocketIoServer.Redis/SocketIoServer.Redis.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SocketIoServer.Tests/SocketIoServer.Tests.csproj" />
+    <Project Path="tests/SocketIoServer.TestHost/SocketIoServer.TestHost.csproj" />
   </Folder>
 </Solution>

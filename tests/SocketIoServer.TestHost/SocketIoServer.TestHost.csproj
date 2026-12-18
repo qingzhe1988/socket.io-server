@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SocketIoServer/SocketIoServer.csproj" />
+    <ProjectReference Include="../../src/SocketIoServer.AspNetCore/SocketIoServer.AspNetCore.csproj" />
+    <ProjectReference Include="../../src/SocketIoServer.Redis/SocketIoServer.Redis.csproj" />
+  </ItemGroup>
+
+</Project>
