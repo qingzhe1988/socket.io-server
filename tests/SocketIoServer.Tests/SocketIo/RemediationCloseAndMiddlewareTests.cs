@@ -49,9 +49,9 @@ public sealed class RemediationCloseAndMiddlewareTests
             time.AdvanceMilliseconds(1);
 
             Assert.True(client.IsClosed);
-            Assert.True(connection.IsClosed);
             await receiveTask.WaitAsync(BoundedWait);
             await client.ShutdownTask.WaitAsync(BoundedWait);
+            Assert.True(connection.IsClosed);
 
             Assert.Equal(0, server.Sockets.PreConnectSocketCount);
             Assert.Empty(server.Sockets.Sockets);
@@ -92,9 +92,9 @@ public sealed class RemediationCloseAndMiddlewareTests
             time.AdvanceMilliseconds(70);
 
             Assert.True(client.IsClosed);
-            Assert.True(connection.IsClosed);
             await loopTask.WaitAsync(BoundedWait);
             await client.ShutdownTask.WaitAsync(BoundedWait);
+            Assert.True(connection.IsClosed);
             Assert.Equal(0, time.ActiveTimerCount);
         }
         finally

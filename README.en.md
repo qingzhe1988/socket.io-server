@@ -336,7 +336,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - Official protocol suites: Engine.IO v4 **25/25**, Socket.IO v5 **32/32**, total **57/57**, 0 pending and 0 skipped.
 - `socket.io-client`: 4.4.1, 4.6.0, 4.6.1, 4.6.2, 4.7.0, 4.7.2, 4.8.1, 4.8.3, plus reference 4.8.4; `engine.io-client` 6.6.9.
 - Paths and transports: `/`, `/SDTU`, `/socket.io`, `/socket-tunnel`, `/socket` (also `/sdtus` namespace and `/rpc`/`/LCCR_RPC`); websocket, polling, polling-to-upgrade.
-- Node client interop matrix: 12 scenarios, 10 pinned client versions (9 socket.io-client versions plus engine.io-client 6.6.9), 547/547 tests passed; plus 2 auxiliary subjects (`node-behavior.json` fixture and raw HTTP wire).
+- Node client interop matrix: 12 scenarios, 10 pinned client versions (9 socket.io-client versions plus engine.io-client 6.6.9), 565/565 tests passed; plus 2 auxiliary subjects (`node-behavior.json` fixture and raw HTTP wire).
 - Tunnel stream scenario: 9 cases passed, covering two concurrent binary streams, bidirectional ACKs, 1901 bytes, 7 ACKs, 350ms withheld-ACK timeout returning `"operation has timed out"`, and cleanup.
 - Redis mixed cluster: Node peers `socket.io` 4.6.1/4.8.1/4.8.4, `@socket.io/redis-adapter` 8.1.0/8.3.0, `ioredis` 5.3.1; 8/8 scenarios, 397/397 checks, 24/24 matrix cells (3 versions x 2 adapter versions x 4 response-channel modes), 0 skipped, using Docker `redis:7.4-alpine`.
 - Browser: Playwright 1.54.1 Chromium, 26/26 scenarios passed, 25 captured response-header evidence records; `withCredentials: true`, WS-first, polling-only, polling upgrade, plus `origin:false`, `"*"`+credentials, origin array, and custom methods/headers.

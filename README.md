@@ -336,7 +336,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - 官方协议套件：Engine.IO v4 **25/25**、Socket.IO v5 **32/32**，合计 **57/57**，0 pending、0 skipped。
 - `socket.io-client`：4.4.1、4.6.0、4.6.1、4.6.2、4.7.0、4.7.2、4.8.1、4.8.3，以及参考版本 4.8.4；`engine.io-client` 6.6.9。
 - 路径与传输：`/`、`/SDTU`、`/socket.io`、`/socket-tunnel`、`/socket`（另覆盖 `/sdtus` namespace 与 `/rpc`/`/LCCR_RPC`）；websocket、polling、polling-to-upgrade。
-- Node 客户端互操作矩阵：12 个场景、10 个固定客户端版本（9 个 socket.io-client 加 engine.io-client 6.6.9）、547/547 测试通过；另有 2 个辅助校验对象（`node-behavior.json` fixture 与 raw HTTP wire）。
+- Node 客户端互操作矩阵：12 个场景、10 个固定客户端版本（9 个 socket.io-client 加 engine.io-client 6.6.9）、565/565 测试通过；另有 2 个辅助校验对象（`node-behavior.json` fixture 与 raw HTTP wire）。
 - Tunnel 流场景：9 个用例通过，覆盖双并发二进制流、双向 ACK、1901 字节、7 个 ACK、350ms withheld-ACK 超时返回 `"operation has timed out"` 与清理。
 - Redis 混合集群：Node peer `socket.io` 4.6.1/4.8.1/4.8.4，`@socket.io/redis-adapter` 8.1.0/8.3.0，`ioredis` 5.3.1；8/8 场景、397/397 检查、24/24 矩阵单元（3 版本 × 2 adapter 版本 × 4 response-channel 模式），0 skipped；使用 Docker `redis:7.4-alpine`。
 - 浏览器：Playwright 1.54.1 Chromium，26/26 场景通过，25 条响应头证据记录；`withCredentials: true`、WS-first、polling-only、polling 升级，以及 `origin:false`、`"*"`+credentials、origin 数组、自定义 methods/headers。
