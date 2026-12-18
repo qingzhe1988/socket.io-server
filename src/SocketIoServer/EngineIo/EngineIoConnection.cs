@@ -29,6 +29,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
     private IEngineIoWebSocket? _webSocket;
     private readonly IReadOnlyList<string> _upgrades;
     private readonly CancellationTokenSource _disposeCts = new();
+    private readonly CancellationTokenSource _closeSignalCts = new();
 
     private EngineIoConnectionState _state = EngineIoConnectionState.Opening;
     private ITimer? _pingIntervalTimer;
@@ -306,9 +307,12 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
     /// </summary>
     /// <param name="packet">Inbound packet.</param>
     /// <returns>A task that completes when packet handling finishes.</returns>
-    public async Task ReceivePacketAsync(EngineIoPacket packet)
+    public Task ReceivePacketAsync(EngineIoPacket packet) => ReceivePacketCoreAsync(packet, CancellationToken.None);
+
+    internal async Task ReceivePacketCoreAsync(EngineIoPacket packet, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(packet);
+        cancellationToken.ThrowIfCancellationRequested();
 
         lock (_sync)
         {
@@ -344,7 +348,26 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 var handler = OnMessageReceived;
                 if (handler is not null)
                 {
-                    await handler(packet).ConfigureAwait(false);
+                    var handlerTask = handler(packet);
+                    if (handlerTask is not null)
+                    {
+                        if (cancellationToken.CanBeCanceled)
+                        {
+                            try
+                            {
+                                await handlerTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                            {
+                                ObserveLateHandlerFault(handlerTask);
+                                throw;
+                            }
+                        }
+                        else
+                        {
+                            await handlerTask.ConfigureAwait(false);
+                        }
+                    }
                 }
 
                 break;
@@ -353,6 +376,21 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 await CompleteCloseAsync("transport close", null, closeTransport: true).ConfigureAwait(false);
                 break;
         }
+    }
+
+    private static void ObserveLateHandlerFault(Task handlerTask)
+    {
+        if (handlerTask.IsCompleted)
+        {
+            _ = handlerTask.Exception;
+            return;
+        }
+
+        _ = handlerTask.ContinueWith(
+            static task => { _ = task.Exception; },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     /// <summary>
@@ -370,7 +408,10 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 "ReceiveLoopAsync requires a connection created from an IEngineIoWebSocket transport.");
         }
 
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeCts.Token);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken,
+            _disposeCts.Token,
+            _closeSignalCts.Token);
         var token = linkedCts.Token;
 
         while (true)
@@ -431,7 +472,14 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 return;
             }
 
-            await ReceivePacketAsync(packet).ConfigureAwait(false);
+            try
+            {
+                await ReceivePacketCoreAsync(packet, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return;
+            }
         }
     }
 
@@ -463,7 +511,9 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
     /// <c>closed</c> and emits <c>forced close</c>. Subsequent calls return the same close task/no-op.
     /// </summary>
     /// <returns>A task that completes when the connection is closed.</returns>
-    public Task CloseAsync()
+    public Task CloseAsync() => CloseAsync(discard: false);
+
+    internal Task CloseAsync(bool discard)
     {
         TaskCompletionSource completion;
         ITimer? pingIntervalTimer;
@@ -493,7 +543,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
 
         pingIntervalTimer?.Dispose();
         pingTimeoutTimer?.Dispose();
-        return RunServerCloseAsync(completion);
+        return RunServerCloseAsync(completion, discard);
     }
 
     /// <summary>Closes the connection (including a best-effort close frame) and disposes resources.</summary>
@@ -512,10 +562,19 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         {
         }
 
-        await CloseAsync().ConfigureAwait(false);
+        await CloseAsync(discard: true).ConfigureAwait(false);
+        CancelCloseSignal();
 
         WebSocket?.Dispose();
         _disposeCts.Dispose();
+        try
+        {
+            _closeSignalCts.Dispose();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
         _writeLock.Dispose();
     }
 
@@ -795,9 +854,10 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         {
             if (closeTransport)
             {
-                await TryCloseTransportAsync().ConfigureAwait(false);
+                await TryCloseTransportAsync(discard: true).ConfigureAwait(false);
             }
 
+            CancelCloseSignal();
             SignalClosed(reason, description);
         }
         finally
@@ -806,15 +866,24 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         }
     }
 
-    private async Task RunServerCloseAsync(TaskCompletionSource completion)
+    private async Task RunServerCloseAsync(TaskCompletionSource completion, bool discard)
     {
         try
         {
-            await TrySendCloseFrameAsync().ConfigureAwait(false);
-            await TryCloseTransportAsync().ConfigureAwait(false);
+            if (!discard && _transport is PollingTransport polling)
+            {
+                await polling.CloseAsync(discard: false).ConfigureAwait(false);
+                _diagnostics.PacketSent(Sid, PacketTypeName(EngineIoPacketType.Close));
+            }
+            else
+            {
+                await TrySendCloseFrameAsync().ConfigureAwait(false);
+                await TryCloseTransportAsync(discard).ConfigureAwait(false);
+            }
         }
         finally
         {
+            CancelCloseSignal();
             lock (_sync)
             {
                 _state = EngineIoConnectionState.Closed;
@@ -857,15 +926,36 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         }
     }
 
-    private async Task TryCloseTransportAsync()
+    private async Task TryCloseTransportAsync(bool discard)
     {
         try
         {
-            await _transport.CloseAsync().ConfigureAwait(false);
+            if (_transport is PollingTransport polling)
+            {
+                await polling.CloseAsync(discard).ConfigureAwait(false);
+            }
+            else
+            {
+                await _transport.CloseAsync().ConfigureAwait(false);
+            }
         }
         catch (Exception)
         {
             // Close is best-effort and must always reach the closed state.
+        }
+    }
+
+    private void CancelCloseSignal()
+    {
+        try
+        {
+            _closeSignalCts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (AggregateException)
+        {
         }
     }
 

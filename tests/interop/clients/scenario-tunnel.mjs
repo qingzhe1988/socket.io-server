@@ -219,7 +219,8 @@ export async function run(ctx) {
       );
     }
 
-    // Tunnel consumers use WebSocket transport; tunnel_error is verified there.
-    await runTunnelErrors(ctx, host, client, "websocket");
+    for (const transport of TRANSPORTS) {
+      await runTunnelErrors(ctx, host, client, transport);
+    }
   }
 }

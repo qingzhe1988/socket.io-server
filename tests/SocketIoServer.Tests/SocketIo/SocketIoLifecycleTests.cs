@@ -302,9 +302,12 @@ public sealed class SocketIoLifecycleTests
         Assert.Empty(fixture.Server.Sockets.Sockets);
         Assert.DoesNotContain(MessagePackets(fixture), packet => packet.Data.StartsWith('0'));
 
-        gate.SetResult();
+        // Timeout cleanup must release the middleware wait without releasing the gate.
         await receiveTask.WaitAsync(TimeSpan.FromSeconds(5));
         await client.ShutdownTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        gate.SetResult();
+        await Task.Yield();
 
         Assert.False(connectionCalled);
         Assert.Equal(0, fixture.Server.Sockets.PreConnectSocketCount);
@@ -574,8 +577,10 @@ public sealed class SocketIoLifecycleTests
         Assert.Empty(fixture.Server.Sockets.Sockets);
         Assert.Equal(0, fixture.Time.ActiveTimerCount);
 
-        gate.SetResult();
+        // Timeout cleanup must release the middleware wait without releasing the gate.
         await receiveTask.WaitAsync(TimeSpan.FromSeconds(5));
+        gate.SetResult();
+        await Task.Yield();
         Assert.False(connectionCalled);
         Assert.Empty(fixture.Server.Sockets.Sockets);
         Assert.DoesNotContain(MessagePackets(fixture), packet => packet.Data.StartsWith('0'));

@@ -38,9 +38,12 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
     private readonly object _gate = new();
     private readonly SocketIoServerOptions _options;
     private readonly List<EngineIoPacket> _buffered = new();
+    private readonly HashSet<PostOperation> _processingPosts = new();
     private PendingGet? _pendingGet;
     private PostOperation? _activePost;
     private bool _closed;
+    private bool _closeFlushPending;
+    private int _closePhase;
     private EngineIoConnection? _connection;
 
     /// <summary>Creates a polling transport using the supplied server options.</summary>
@@ -87,6 +90,17 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             lock (_gate)
             {
                 return _closed;
+            }
+        }
+    }
+
+    internal bool HasPendingCloseFlush
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _closeFlushPending;
             }
         }
     }
@@ -166,15 +180,30 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
     /// <c>400</c> response, buffered packets are dropped and later requests return <c>400</c>.
     /// </summary>
     /// <param name="cancellationToken">Unused; present for the transport seam.</param>
-    public Task CloseAsync(CancellationToken cancellationToken = default)
+    public Task CloseAsync(CancellationToken cancellationToken = default) =>
+        CloseCoreAsync(discard: true);
+
+    internal Task CloseAsync(bool discard, CancellationToken cancellationToken = default) =>
+        CloseCoreAsync(discard);
+
+    private Task CloseCoreAsync(bool discard)
     {
         PendingGet? pending;
+        PendingGet? pendingToFlush = null;
         PostOperation? activePost;
+        List<PostOperation>? processing = null;
 
         lock (_gate)
         {
             if (_closed)
             {
+                if (discard && _closeFlushPending)
+                {
+                    _closeFlushPending = false;
+                    _closePhase = 0;
+                    _buffered.Clear();
+                }
+
                 return Task.CompletedTask;
             }
 
@@ -182,7 +211,38 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             pending = _pendingGet;
             _pendingGet = null;
             activePost = _activePost;
-            _buffered.Clear();
+            if (_processingPosts.Count > 0)
+            {
+                processing = new List<PostOperation>(_processingPosts);
+                _processingPosts.Clear();
+            }
+
+            if (discard)
+            {
+                _closeFlushPending = false;
+                _closePhase = 0;
+                _buffered.Clear();
+            }
+            else if (pending is not null)
+            {
+                pendingToFlush = pending;
+                pending = null;
+                if (_buffered.Count > 0)
+                {
+                    _closeFlushPending = true;
+                    _closePhase = 2;
+                }
+                else
+                {
+                    _closeFlushPending = false;
+                    _closePhase = 0;
+                }
+            }
+            else
+            {
+                _closeFlushPending = true;
+                _closePhase = _buffered.Count > 0 ? 1 : 2;
+            }
         }
 
         if (activePost is not null)
@@ -190,7 +250,29 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             AbortPost(activePost, new PostAbort(400, null, TriggerError: false));
         }
 
-        if (pending is not null)
+        if (processing is not null)
+        {
+            foreach (var operation in processing)
+            {
+                CancelProcessing(operation);
+            }
+        }
+
+        if (pendingToFlush is not null)
+        {
+            List<EngineIoPacket> packets;
+            lock (_gate)
+            {
+                packets = TakeBufferedLocked();
+                if (packets.Count == 0)
+                {
+                    packets.Add(new EngineIoPacket(EngineIoPacketType.Close, string.Empty));
+                }
+            }
+
+            pendingToFlush.Completion.TrySetResult(CreatePayloadResponse(packets, pendingToFlush.Request));
+        }
+        else if (pending is not null)
         {
             var noop = new EngineIoPacket(EngineIoPacketType.Noop, string.Empty);
             var response = CreatePayloadResponse(new[] { noop }, pending.Request);
@@ -204,6 +286,7 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
     {
         PendingGet? pending;
         PostOperation? activePost;
+        List<PostOperation>? processing = null;
         List<EngineIoPacket> drained;
 
         lock (_gate)
@@ -214,9 +297,17 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             }
 
             _closed = true;
+            _closeFlushPending = false;
+            _closePhase = 0;
             pending = _pendingGet;
             _pendingGet = null;
             activePost = _activePost;
+            if (_processingPosts.Count > 0)
+            {
+                processing = new List<PostOperation>(_processingPosts);
+                _processingPosts.Clear();
+            }
+
             drained = new List<EngineIoPacket>(_buffered);
             _buffered.Clear();
         }
@@ -224,6 +315,14 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
         if (activePost is not null)
         {
             AbortPost(activePost, new PostAbort(400, null, TriggerError: false));
+        }
+
+        if (processing is not null)
+        {
+            foreach (var operation in processing)
+            {
+                CancelProcessing(operation);
+            }
         }
 
         if (pending is not null)
@@ -255,7 +354,38 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
         {
             if (_closed)
             {
-                closed = true;
+                if (_closeFlushPending)
+                {
+                    if (_closePhase == 1)
+                    {
+                        var packets = TakeBufferedLocked();
+                        if (packets.Count > 0)
+                        {
+                            _closePhase = 2;
+                            immediate = CreatePayloadResponse(packets, request);
+                        }
+                        else
+                        {
+                            _closePhase = 0;
+                            _closeFlushPending = false;
+                            immediate = CreatePayloadResponse(CreateClosePayload(), request);
+                        }
+                    }
+                    else if (_closePhase == 2)
+                    {
+                        _closePhase = 0;
+                        _closeFlushPending = false;
+                        immediate = CreatePayloadResponse(CreateClosePayload(), request);
+                    }
+                    else
+                    {
+                        closed = true;
+                    }
+                }
+                else
+                {
+                    closed = true;
+                }
             }
             else if (_pendingGet is not null)
             {
@@ -477,7 +607,20 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             {
                 foreach (var packet in packets)
                 {
-                    await connection.ReceivePacketAsync(packet).ConfigureAwait(false);
+                    if (op.ProcessingCts.IsCancellationRequested)
+                    {
+                        return CreatePostOkResponse(request);
+                    }
+
+                    try
+                    {
+                        await connection.ReceivePacketCoreAsync(packet, op.ProcessingCts.Token)
+                            .ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (op.ProcessingCts.IsCancellationRequested)
+                    {
+                        return CreatePostOkResponse(request);
+                    }
                 }
             }
 
@@ -485,6 +628,7 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
         }
         finally
         {
+            RemoveProcessingPost(op);
             try
             {
                 op.BodyCts.Dispose();
@@ -492,6 +636,36 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             catch (ObjectDisposedException)
             {
             }
+
+            try
+            {
+                op.ProcessingCts.Dispose();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+    }
+
+    private void RemoveProcessingPost(PostOperation operation)
+    {
+        lock (_gate)
+        {
+            _processingPosts.Remove(operation);
+        }
+    }
+
+    private static void CancelProcessing(PostOperation operation)
+    {
+        try
+        {
+            operation.ProcessingCts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (AggregateException)
+        {
         }
     }
 
@@ -558,6 +732,8 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             {
                 _activePost = null;
             }
+
+            _processingPosts.Add(operation);
         }
 
         registration.Dispose();
@@ -694,6 +870,13 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
         return packets;
     }
 
+    private static List<EngineIoPacket> CreateClosePayload() =>
+        new()
+        {
+            new EngineIoPacket(EngineIoPacketType.Noop, string.Empty),
+            new EngineIoPacket(EngineIoPacketType.Close, string.Empty),
+        };
+
     private EngineIoHttpResponse CreatePayloadResponse(
         IReadOnlyList<EngineIoPacket> packets,
         EngineIoHttpRequest request)
@@ -818,6 +1001,8 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
         public EngineIoHttpRequest Request { get; }
 
         public CancellationTokenSource BodyCts { get; set; } = null!;
+
+        public CancellationTokenSource ProcessingCts { get; } = new();
 
         public CancellationTokenRegistration AbortRegistration { get; set; }
 

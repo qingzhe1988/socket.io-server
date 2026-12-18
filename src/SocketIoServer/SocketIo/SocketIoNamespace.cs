@@ -414,6 +414,10 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
             {
                 middlewareTask = middleware(socket, Next) ?? Task.CompletedTask;
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 return NormalizeMiddlewareException(exception);
@@ -421,12 +425,14 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
 
             if (!middlewareTask.IsCompletedSuccessfully)
             {
-                _ = ObserveMiddlewareFailureAsync(middlewareTask, nextCompletion);
+                _ = ObserveMiddlewareFailureAsync(middlewareTask, nextCompletion, cancellationToken);
             }
 
             if (Volatile.Read(ref nextCalled) != 0)
             {
-                var immediateError = await nextCompletion.Task.ConfigureAwait(false);
+                var immediateError = await nextCompletion.Task
+                    .WaitAsync(cancellationToken)
+                    .ConfigureAwait(false);
                 if (immediateError is not null)
                 {
                     return immediateError;
@@ -435,7 +441,9 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
                 continue;
             }
 
-            var error = await nextCompletion.Task.ConfigureAwait(false);
+            var error = await nextCompletion.Task
+                .WaitAsync(cancellationToken)
+                .ConfigureAwait(false);
             if (error is not null)
             {
                 return error;
@@ -447,16 +455,44 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
 
     private static async Task ObserveMiddlewareFailureAsync(
         Task middlewareTask,
-        TaskCompletionSource<SocketIoMiddlewareException?> completion)
+        TaskCompletionSource<SocketIoMiddlewareException?> completion,
+        CancellationToken cancellationToken)
     {
         try
         {
-            await middlewareTask.ConfigureAwait(false);
+            if (cancellationToken.CanBeCanceled)
+            {
+                await middlewareTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                await middlewareTask.ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            ObserveLateMiddlewareFault(middlewareTask);
+            completion.TrySetCanceled(cancellationToken);
         }
         catch (Exception exception)
         {
             completion.TrySetResult(NormalizeMiddlewareException(exception));
         }
+    }
+
+    private static void ObserveLateMiddlewareFault(Task middlewareTask)
+    {
+        if (middlewareTask.IsCompleted)
+        {
+            _ = middlewareTask.Exception;
+            return;
+        }
+
+        _ = middlewareTask.ContinueWith(
+            static task => { _ = task.Exception; },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private static SocketIoMiddlewareException NormalizeMiddlewareException(Exception exception)

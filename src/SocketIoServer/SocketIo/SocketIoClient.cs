@@ -52,9 +52,11 @@ public sealed class SocketIoClient : IAsyncDisposable
     private readonly HashSet<string> _connectingNamespaces = new(StringComparer.Ordinal);
     private readonly TaskCompletionSource _shutdownCompletion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly CancellationTokenSource _closeCts = new();
     private readonly Func<EngineIoPacket, Task> _messageHandler;
     private readonly Action<string, string?> _closedHandler;
     private ITimer? _connectTimer;
+    private int _closeCtsDisposed;
     private bool _closed;
     private string? _closeReason;
     private string? _closeDescription;
@@ -431,6 +433,7 @@ public sealed class SocketIoClient : IAsyncDisposable
         _connection.OnMessageReceived -= _messageHandler;
         _connection.Closed -= _closedHandler;
         await _shutdownCompletion.Task.ConfigureAwait(false);
+        DisposeCloseCts();
     }
 
     private async Task HandleEngineIoMessageAsync(EngineIoPacket packet)
@@ -562,15 +565,20 @@ public sealed class SocketIoClient : IAsyncDisposable
         }
 
         var context = new SocketIoClientConnectContext(this, @namespace, socketId, handshake);
+        var connectToken = _closeCts.Token;
+        Task<SocketIoClientConnectResult>? connectTask = null;
         SocketIoClientConnectResult result;
         try
         {
-            result = await handler.ConnectAsync(context, CancellationToken.None).ConfigureAwait(false)
+            connectTask = handler.ConnectAsync(context, connectToken)
+                ?? throw new InvalidOperationException("Namespace handler returned a null connect task.");
+            result = await connectTask.WaitAsync(connectToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Namespace handler returned a null connect result.");
         }
-        catch (OperationCanceledException) when (IsClosed)
+        catch (OperationCanceledException) when (IsClosed || connectToken.IsCancellationRequested)
         {
             ClearPendingConnect(@namespace, socketId);
+            ObserveLateConnect(handler, connectTask);
             return;
         }
         catch
@@ -755,6 +763,7 @@ public sealed class SocketIoClient : IAsyncDisposable
             _connectingNamespaces.Clear();
         }
 
+        CancelCloseCts();
         timer?.Dispose();
         return connections;
     }
@@ -820,6 +829,77 @@ public sealed class SocketIoClient : IAsyncDisposable
         }
 
         _shutdownCompletion.TrySetResult();
+        DisposeCloseCts();
+    }
+
+    private void CancelCloseCts()
+    {
+        try
+        {
+            _closeCts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (AggregateException)
+        {
+        }
+    }
+
+    private void DisposeCloseCts()
+    {
+        if (Interlocked.Exchange(ref _closeCtsDisposed, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            _closeCts.Dispose();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private void ObserveLateConnect(
+        ISocketIoClientNamespaceHandler handler,
+        Task<SocketIoClientConnectResult>? connectTask)
+    {
+        if (connectTask is null)
+        {
+            return;
+        }
+
+        if (connectTask.IsCompletedSuccessfully)
+        {
+            if (connectTask.Result is { IsAccepted: true, Socket: not null } lateResult)
+            {
+                _ = AbandonConnectSafeAsync(handler, lateResult.Socket);
+            }
+
+            return;
+        }
+
+        _ = ObserveLateConnectAsync(handler, connectTask);
+    }
+
+    private async Task ObserveLateConnectAsync(
+        ISocketIoClientNamespaceHandler handler,
+        Task<SocketIoClientConnectResult> connectTask)
+    {
+        try
+        {
+            var result = await connectTask.ConfigureAwait(false);
+            if (result is { IsAccepted: true, Socket: not null })
+            {
+                await AbandonConnectSafeAsync(handler, result.Socket).ConfigureAwait(false);
+            }
+        }
+        catch (Exception)
+        {
+            // Late completion/faults after cancellation are observed but must not surface as unobserved exceptions.
+        }
     }
 
     private void ConnectTimeoutElapsed(object? state) =>

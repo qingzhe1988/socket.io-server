@@ -41,6 +41,7 @@ public sealed class EngineIoServer : IEngineIoServer
     private readonly SocketIoServerOptions _options;
     private readonly EngineIoRequestRouter _router;
     private readonly Dictionary<string, Session> _sessions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Session> _draining = new(StringComparer.Ordinal);
     private readonly HashSet<Session> _pendingSessions = new();
     private readonly HashSet<string> _pendingSessionIds = new(StringComparer.Ordinal);
     private readonly HashSet<Task> _cleanupTasks = new();
@@ -373,9 +374,19 @@ public sealed class EngineIoServer : IEngineIoServer
         CancellationToken cancellationToken)
     {
         Session? session;
+        Session? drainingSession = null;
         lock (_gate)
         {
-            _sessions.TryGetValue(sid, out session);
+            if (!_sessions.TryGetValue(sid, out session))
+            {
+                _draining.TryGetValue(sid, out drainingSession);
+            }
+        }
+
+        if (session is null && drainingSession is not null)
+        {
+            return await HandleDrainingPollingRequestAsync(drainingSession, request, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         if (session is null)
@@ -410,6 +421,45 @@ public sealed class EngineIoServer : IEngineIoServer
         }
 
         return response ?? CreateNotFoundResponse();
+    }
+
+    private async Task<EngineIoHttpResponse> HandleDrainingPollingRequestAsync(
+        Session session,
+        EngineIoHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var transport = session.PollingTransport!;
+        var response = await transport.HandleRequestAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!transport.HasPendingCloseFlush)
+        {
+            var removed = false;
+            lock (_gate)
+            {
+                if (_draining.TryGetValue(session.Sid, out var current) && ReferenceEquals(current, session))
+                {
+                    _draining.Remove(session.Sid);
+                    removed = true;
+                }
+            }
+
+            if (removed)
+            {
+                try
+                {
+                    await transport.DisposeAsync().ConfigureAwait(false);
+                }
+                catch (Exception)
+                {
+                    // Final polling flush cleanup is best-effort.
+                }
+            }
+        }
+
+        return response ?? new EngineIoHttpResponse
+        {
+            StatusCode = 400,
+            Body = Array.Empty<byte>(),
+        };
     }
 
     private Task<EngineIoHttpResponse> HandleUpgradeProbeAsync(
@@ -676,7 +726,23 @@ public sealed class EngineIoServer : IEngineIoServer
 
     private void HandleConnectionClosed(Session session, string reason, string? description)
     {
-        RemoveSessionFromRegistry(session);
+        lock (_gate)
+        {
+            _pendingSessions.Remove(session);
+            _pendingSessionIds.Remove(session.Sid);
+            if (_sessions.TryGetValue(session.Sid, out var current) && ReferenceEquals(current, session))
+            {
+                _sessions.Remove(session.Sid);
+            }
+
+            if (!_closed
+                && session.PollingTransport is { HasPendingCloseFlush: true })
+            {
+                session.DeferredPollingClose = true;
+                _draining[session.Sid] = session;
+            }
+        }
+
         EnsureCleanupStarted(session);
         if (session.Opened)
         {
@@ -764,7 +830,7 @@ public sealed class EngineIoServer : IEngineIoServer
                 // Connection disposal is best-effort during close cleanup.
             }
 
-            if (session.PollingTransport is not null)
+            if (session.PollingTransport is not null && !session.DeferredPollingClose)
             {
                 try
                 {
@@ -786,7 +852,7 @@ public sealed class EngineIoServer : IEngineIoServer
     {
         try
         {
-            await session.Connection.CloseAsync().ConfigureAwait(false);
+            await session.Connection.CloseAsync(discard: true).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -856,6 +922,30 @@ public sealed class EngineIoServer : IEngineIoServer
 
                 await Task.WhenAll(pending).ConfigureAwait(false);
             }
+
+            Session[] draining;
+            lock (_gate)
+            {
+                draining = _draining.Values.ToArray();
+                _draining.Clear();
+            }
+
+            foreach (var session in draining)
+            {
+                if (session.PollingTransport is null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await session.PollingTransport.DisposeAsync().ConfigureAwait(false);
+                }
+                catch (Exception)
+                {
+                    // Draining transport disposal is best-effort during server shutdown.
+                }
+            }
         }
         finally
         {
@@ -867,7 +957,7 @@ public sealed class EngineIoServer : IEngineIoServer
     {
         try
         {
-            await session.Connection.CloseAsync().ConfigureAwait(false);
+            await session.Connection.CloseAsync(discard: true).ConfigureAwait(false);
         }
         catch (Exception)
         {
@@ -879,7 +969,8 @@ public sealed class EngineIoServer : IEngineIoServer
     {
         lock (_gate)
         {
-            if (_sessions.TryGetValue(sid, out var session))
+            if ((_sessions.TryGetValue(sid, out var session) || _draining.TryGetValue(sid, out session))
+                && session is not null)
             {
                 return new EngineIoHandshakeSession(sid, session.Connection.TransportName, 4);
             }
@@ -974,6 +1065,7 @@ public sealed class EngineIoServer : IEngineIoServer
     private sealed class Session
     {
         private int _opened;
+        private int _deferredPollingClose;
 
         public Session(
             string sid,
@@ -999,6 +1091,12 @@ public sealed class EngineIoServer : IEngineIoServer
         {
             get => Volatile.Read(ref _opened) != 0;
             set => Volatile.Write(ref _opened, value ? 1 : 0);
+        }
+
+        public bool DeferredPollingClose
+        {
+            get => Volatile.Read(ref _deferredPollingClose) != 0;
+            set => Volatile.Write(ref _deferredPollingClose, value ? 1 : 0);
         }
 
         public TaskCompletionSource? CleanupCompletion { get; set; }

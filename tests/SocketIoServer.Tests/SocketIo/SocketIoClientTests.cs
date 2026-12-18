@@ -338,13 +338,17 @@ public sealed class SocketIoClientTests
         Assert.Equal(0, fixture.Time.ActiveTimerCount);
         Assert.DoesNotContain(fixture.Transport.Sent, p => p.Type == EngineIoPacketType.Message);
 
-        completion.SetResult(SocketIoClientConnectResult.Accept(socket));
-        await receiveTask;
+        // Connect timeout must release the waiting receive task without releasing the handler gate.
+        await receiveTask.WaitAsync(TimeSpan.FromSeconds(5));
         await client.ShutdownTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        completion.SetResult(SocketIoClientConnectResult.Accept(socket));
+        var abandoned = await handler.Abandoned.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.DoesNotContain(fixture.Transport.Sent, p => p.Type == EngineIoPacketType.Message);
         Assert.Empty(client.Sockets);
         Assert.Empty(handler.ConnectedSockets);
+        Assert.Same(socket, abandoned);
         Assert.Same(socket, Assert.Single(handler.AbandonedSockets));
         Assert.Empty(handler.Disconnects);
         Assert.Equal(0, fixture.Time.ActiveTimerCount);
@@ -750,6 +754,9 @@ public sealed class SocketIoClientTests
 
         public List<SocketIoSocket> AbandonedSockets { get; } = new();
 
+        public TaskCompletionSource<SocketIoSocket> Abandoned { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public List<(SocketIoSocket Socket, string Reason, string? Description)> Disconnects { get; } = new();
 
         public List<(SocketIoSocket Socket, SocketIoDecodedPacket Packet)> Packets { get; } = new();
@@ -823,6 +830,7 @@ public sealed class SocketIoClientTests
                 AbandonedSockets.Add(socket);
             }
 
+            Abandoned.TrySetResult(socket);
             return Task.CompletedTask;
         }
     }
