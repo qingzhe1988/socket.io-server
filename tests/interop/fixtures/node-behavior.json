@@ -1,0 +1,1354 @@
+{
+  "engineIo": {
+    "connectTimeout": {
+      "defaultConnectTimeout": 45000,
+      "sources": [
+        "socket.io@4.8.4:dist/index.js:120",
+        "socket.io@4.8.4:dist/client.js:59-67",
+        "socket.io@4.8.4:dist/client.js:60-62",
+        "socket.io@4.8.4:dist/namespace.js:223-225",
+        "socket.io@4.8.4:dist/client.js:110-112"
+      ]
+    },
+    "defaults": {
+      "errorCodes": {
+        "BAD_HANDSHAKE_METHOD": 2,
+        "BAD_REQUEST": 3,
+        "FORBIDDEN": 4,
+        "UNKNOWN_SID": 1,
+        "UNKNOWN_TRANSPORT": 0,
+        "UNSUPPORTED_PROTOCOL_VERSION": 5
+      },
+      "errorMessages": {
+        "0": "Transport unknown",
+        "1": "Session ID unknown",
+        "2": "Bad handshake method",
+        "3": "Bad request",
+        "4": "Forbidden",
+        "5": "Unsupported protocol version"
+      },
+      "pathComputation": {
+        "customPathWithTrailingSlash": "/SDTU/",
+        "defaultPath": "/engine.io/",
+        "pathWithoutTrailingSlash": "/socket.io"
+      },
+      "sources": [
+        "engine.io@6.6.13:build/server.js:48",
+        "engine.io@6.6.13:build/server.js:51",
+        "engine.io@6.6.13:build/server.js:52",
+        "engine.io@6.6.13:build/server.js:54",
+        "engine.io@6.6.13:build/server.js:59",
+        "engine.io@6.6.13:build/server.js:60",
+        "engine.io@6.6.13:build/server.js:71",
+        "engine.io@6.6.13:build/server.js:85-89",
+        "engine.io@6.6.13:build/server.js:411-416",
+        "engine.io@6.6.13:build/server.js:418-424"
+      ],
+      "value": {
+        "allowEIO3": false,
+        "allowUpgrades": true,
+        "cookie": null,
+        "cors": false,
+        "httpCompression": {
+          "threshold": 1024
+        },
+        "httpRequestBodyTimeout": 30000,
+        "maxBufferedChunks": 10000,
+        "maxHttpBufferSize": 1000000,
+        "perMessageDeflate": null,
+        "pingInterval": 25000,
+        "pingTimeout": 20000,
+        "transports": [
+          "polling",
+          "websocket"
+        ],
+        "upgradeTimeout": 10000
+      }
+    },
+    "heartbeat": {
+      "anyPacketRefresh": {
+        "closeEvents": [
+          {
+            "description": null,
+            "reason": "ping timeout"
+          }
+        ],
+        "dueAfterFirstRefreshMs": 50000,
+        "dueAfterSecondNonPongMs": 50000,
+        "heartbeatEvents": 0,
+        "refreshedFlagAfterFirst": true,
+        "secondNonPongRefreshIgnored": true,
+        "serverOptions": {
+          "pingInterval": 25000,
+          "pingTimeout": 20000
+        },
+        "socketPacketEvents": [
+          {
+            "data": "refresh-1",
+            "type": "message"
+          },
+          {
+            "data": "refresh-2",
+            "type": "message"
+          }
+        ],
+        "stateAtOriginalTimeoutMs": "open",
+        "stateAtRefreshedTimeoutMinus1Ms": "open",
+        "stateAtRefreshedTimeoutMs": "closed"
+      },
+      "closeEvents": [
+        {
+          "description": null,
+          "reason": "ping timeout"
+        }
+      ],
+      "invalidPingInV4": {
+        "closes": [
+          {
+            "description": "invalid heartbeat direction",
+            "reason": "transport error"
+          }
+        ],
+        "sentPackets": [
+          "open"
+        ],
+        "state": "closed"
+      },
+      "noSecondPingWhileOutstanding": true,
+      "openPacketData": {
+        "keyOrder": [
+          "sid",
+          "upgrades",
+          "pingInterval",
+          "pingTimeout",
+          "maxPayload"
+        ],
+        "maxPayload": 1000000,
+        "pingInterval": 25000,
+        "pingTimeout": 20000,
+        "receivedSid": "sid-heartbeat",
+        "sid": "<sid>",
+        "upgrades": [
+          "websocket"
+        ]
+      },
+      "packetsAtInterval": [
+        "open",
+        "ping"
+      ],
+      "packetsAtTimeout": [
+        "open",
+        "ping"
+      ],
+      "packetsBeforeInterval": [
+        "open"
+      ],
+      "pingInterval": 25000,
+      "pingScheduledAtMs": 25000,
+      "pingTimeout": 20000,
+      "pongCycle": {
+        "heartbeatEvents": 1,
+        "nextPingDueMs": 50000,
+        "pingTimeoutTimerCleared": true,
+        "pingsAtNextIntervalMinus1Ms": 1,
+        "pingsAtNextIntervalMs": 2,
+        "pingsBeforePong": 1,
+        "state": "open"
+      },
+      "serverClose": {
+        "closes": [
+          {
+            "description": "",
+            "reason": "forced close"
+          }
+        ],
+        "state": "closed",
+        "transportClosed": true
+      },
+      "sources": [
+        "engine.io@6.6.13:build/socket.js:94",
+        "engine.io@6.6.13:build/socket.js:167-172",
+        "engine.io@6.6.13:build/socket.js:47",
+        "engine.io@6.6.13:build/socket.js:114-117",
+        "engine.io@6.6.13:build/socket.js:184",
+        "engine.io@6.6.13:build/socket.js:88-187",
+        "engine.io@6.6.13:build/socket.js:130-139",
+        "engine.io@6.6.13:build/socket.js:122",
+        "engine.io@6.6.13:build/socket.js:336-350"
+      ],
+      "stateAtTimeout": "closed",
+      "stateBeforeInterval": "open",
+      "stateOneMsBeforeTimeout": "open",
+      "timersAfterPing": [
+        {
+          "delay": 20000,
+          "due": 45000
+        }
+      ]
+    },
+    "maxPayloadBoundaries": {
+      "live": {
+        "maxHttpBufferSize": 262144,
+        "pollingPost": {
+          "exact": {
+            "body": "ok",
+            "sid": "<sid>",
+            "status": 200
+          },
+          "oneOver": {
+            "body": "",
+            "sid": "<sid>",
+            "status": 413
+          }
+        },
+        "wsBinary": {
+          "exact": {
+            "accepted": true,
+            "closeCode": null,
+            "openPacketStartsWithZero": null,
+            "readyState": 1,
+            "size": 262144
+          },
+          "oneOver": {
+            "accepted": false,
+            "closeCode": 1009,
+            "closeReason": "",
+            "openPacketStartsWithZero": null,
+            "readyState": 3,
+            "size": 262145
+          }
+        },
+        "wsText": {
+          "exact": {
+            "accepted": true,
+            "closeCode": null,
+            "openPacketStartsWithZero": true,
+            "readyState": 1,
+            "size": 262144
+          },
+          "oneOver": {
+            "accepted": false,
+            "closeCode": 1009,
+            "closeReason": "",
+            "openPacketStartsWithZero": true,
+            "readyState": 3,
+            "size": 262145
+          }
+        }
+      },
+      "sourceDerivedForLargeValues": "262144 verified live for polling and WebSocket text/binary; 1e8, 104857600 and Infinity use live Engine.IO option/ws-option inspection plus live Polling.onDataRequest boundary calls (zero-allocation length probe) and source rules.",
+      "sources": [
+        "engine.io@6.6.13:build/transports/polling.js:125",
+        "engine.io@6.6.13:build/transports/polling.js:127",
+        "engine.io@6.6.13:build/server.js:478",
+        "engine.io@6.6.13:build/server.js:477-478",
+        "ws@8.23.3:lib/receiver.js:63",
+        "ws@8.23.3:lib/receiver.js:609",
+        "ws@8.23.3:lib/receiver.js:492",
+        "ws@8.23.3:lib/receiver.js:495-498",
+        "ws@8.23.3:lib/websocket-server.js:76"
+      ],
+      "values": [
+        {
+          "isInfinity": false,
+          "openHandshakeMaxPayload": 262144,
+          "pollingPost": {
+            "check": "contentLength > maxHttpBufferSize",
+            "exactLimit": 262144,
+            "exactRejected": false,
+            "liveExactStatus": 200,
+            "liveOneOverStatus": 413,
+            "liveVerifiedExact": true,
+            "liveVerifiedOneOver": true,
+            "oneOverRejected": true,
+            "oneOverStatus": 413
+          },
+          "requestedMaxHttpBufferSize": 262144,
+          "websocket": {
+            "bounded": true,
+            "check": "this._maxPayload > 0 && payloadLength > this._maxPayload -> close 1009",
+            "exactAccepted": true,
+            "liveBinaryExactAccepted": true,
+            "liveBinaryOneOverCloseCode": 1009,
+            "liveTextExactAccepted": true,
+            "liveTextOneOverCloseCode": 1009,
+            "liveVerifiedExact": true,
+            "liveVerifiedOneOver": true,
+            "note": "bitwise | 0 preserves values in signed 32-bit range; exact length accepted, +1 closes with code 1009",
+            "oneOverRejected": true,
+            "wsReceiverMaxPayloadAfterBitwiseOrZero": 262144,
+            "wsServerOptionMaxPayload": 262144
+          }
+        },
+        {
+          "isInfinity": false,
+          "openHandshakeMaxPayload": 100000000,
+          "pollingPost": {
+            "check": "contentLength > maxHttpBufferSize",
+            "exactLimit": 100000000,
+            "exactRejected": false,
+            "liveExactStatus": null,
+            "liveOneOverStatus": null,
+            "liveVerifiedExact": false,
+            "liveVerifiedOneOver": false,
+            "oneOverRejected": true,
+            "oneOverStatus": 413
+          },
+          "requestedMaxHttpBufferSize": 100000000,
+          "websocket": {
+            "bounded": true,
+            "check": "this._maxPayload > 0 && payloadLength > this._maxPayload -> close 1009",
+            "exactAccepted": true,
+            "liveBinaryExactAccepted": null,
+            "liveBinaryOneOverCloseCode": null,
+            "liveTextExactAccepted": null,
+            "liveTextOneOverCloseCode": null,
+            "liveVerifiedExact": false,
+            "liveVerifiedOneOver": false,
+            "note": "bitwise | 0 preserves values in signed 32-bit range; exact length accepted, +1 closes with code 1009",
+            "oneOverRejected": true,
+            "wsReceiverMaxPayloadAfterBitwiseOrZero": 100000000,
+            "wsServerOptionMaxPayload": 100000000
+          }
+        },
+        {
+          "isInfinity": false,
+          "openHandshakeMaxPayload": 104857600,
+          "pollingPost": {
+            "check": "contentLength > maxHttpBufferSize",
+            "exactLimit": 104857600,
+            "exactRejected": false,
+            "liveExactStatus": null,
+            "liveOneOverStatus": null,
+            "liveVerifiedExact": false,
+            "liveVerifiedOneOver": false,
+            "oneOverRejected": true,
+            "oneOverStatus": 413
+          },
+          "requestedMaxHttpBufferSize": 104857600,
+          "websocket": {
+            "bounded": true,
+            "check": "this._maxPayload > 0 && payloadLength > this._maxPayload -> close 1009",
+            "exactAccepted": true,
+            "liveBinaryExactAccepted": null,
+            "liveBinaryOneOverCloseCode": null,
+            "liveTextExactAccepted": null,
+            "liveTextOneOverCloseCode": null,
+            "liveVerifiedExact": false,
+            "liveVerifiedOneOver": false,
+            "note": "bitwise | 0 preserves values in signed 32-bit range; exact length accepted, +1 closes with code 1009",
+            "oneOverRejected": true,
+            "wsReceiverMaxPayloadAfterBitwiseOrZero": 104857600,
+            "wsServerOptionMaxPayload": 104857600
+          }
+        },
+        {
+          "isInfinity": true,
+          "openHandshakeMaxPayload": null,
+          "pollingPost": {
+            "check": "contentLength > maxHttpBufferSize",
+            "exactLimit": "Number.MAX_SAFE_INTEGER",
+            "exactRejected": false,
+            "liveExactStatus": null,
+            "liveOneOverStatus": null,
+            "liveVerifiedExact": false,
+            "liveVerifiedOneOver": false,
+            "oneOverRejected": false,
+            "oneOverStatus": null
+          },
+          "requestedMaxHttpBufferSize": "Infinity",
+          "websocket": {
+            "bounded": false,
+            "check": "this._maxPayload > 0 && payloadLength > this._maxPayload -> close 1009",
+            "exactAccepted": true,
+            "liveBinaryExactAccepted": null,
+            "liveBinaryOneOverCloseCode": null,
+            "liveTextExactAccepted": null,
+            "liveTextOneOverCloseCode": null,
+            "liveVerifiedExact": false,
+            "liveVerifiedOneOver": false,
+            "note": "Infinity | 0 === 0, which disables the ws receiver maxPayload check (unbounded)",
+            "oneOverRejected": false,
+            "wsReceiverMaxPayloadAfterBitwiseOrZero": 0,
+            "wsServerOptionMaxPayload": "Infinity"
+          }
+        }
+      ]
+    },
+    "meta": {
+      "commands": [
+        "SOCKETIO_NODE_REF_ROOT=<node_modules> node tests/interop/probes/run-all.mjs",
+        "node tests/interop/probes/verify-fixture.mjs"
+      ],
+      "deterministic": true,
+      "generator": "tests/interop/probes/run-all.mjs",
+      "nodeVersion": "v24.18.0",
+      "referenceVersions": {
+        "engine.io": "6.6.13",
+        "engine.io-parser": "5.2.3",
+        "socket.io": "4.8.4",
+        "socket.io-parser": "4.2.7",
+        "ws": "8.23.3"
+      }
+    },
+    "openHandshake": {
+      "sources": [
+        "engine.io@6.6.13:build/socket.js:82",
+        "engine.io@6.6.13:build/socket.js:77-82",
+        "engine.io@6.6.13:build/server.js:59",
+        "engine.io@6.6.13:build/transports/polling.js:41",
+        "engine.io@6.6.13:build/server.js:303-304"
+      ],
+      "values": [
+        {
+          "contentLength": 115,
+          "contentType": "text/plain; charset=UTF-8",
+          "httpStatus": 200,
+          "maxPayloadJsonValue": null,
+          "maxPayloadRawToken": "null",
+          "maxPayloadSerializedAsNull": true,
+          "openPacketKeyOrder": [
+            "sid",
+            "upgrades",
+            "pingInterval",
+            "pingTimeout",
+            "maxPayload"
+          ],
+          "packetType": "0",
+          "pingInterval": 60000,
+          "pingTimeout": 60000,
+          "requestedMaxHttpBufferSize": "Infinity",
+          "requestedMaxHttpBufferSizeIsInfinity": true,
+          "upgrades": [
+            "websocket"
+          ],
+          "wsServerOptionMaxPayload": "Infinity"
+        },
+        {
+          "contentLength": 117,
+          "contentType": "text/plain; charset=UTF-8",
+          "httpStatus": 200,
+          "maxPayloadJsonValue": 262144,
+          "maxPayloadRawToken": "262144",
+          "maxPayloadSerializedAsNull": false,
+          "openPacketKeyOrder": [
+            "sid",
+            "upgrades",
+            "pingInterval",
+            "pingTimeout",
+            "maxPayload"
+          ],
+          "packetType": "0",
+          "pingInterval": 60000,
+          "pingTimeout": 60000,
+          "requestedMaxHttpBufferSize": 262144,
+          "requestedMaxHttpBufferSizeIsInfinity": false,
+          "upgrades": [
+            "websocket"
+          ],
+          "wsServerOptionMaxPayload": 262144
+        },
+        {
+          "contentLength": 118,
+          "contentType": "text/plain; charset=UTF-8",
+          "httpStatus": 200,
+          "maxPayloadJsonValue": 1000000,
+          "maxPayloadRawToken": "1000000",
+          "maxPayloadSerializedAsNull": false,
+          "openPacketKeyOrder": [
+            "sid",
+            "upgrades",
+            "pingInterval",
+            "pingTimeout",
+            "maxPayload"
+          ],
+          "packetType": "0",
+          "pingInterval": 60000,
+          "pingTimeout": 60000,
+          "requestedMaxHttpBufferSize": 1000000,
+          "requestedMaxHttpBufferSizeIsInfinity": false,
+          "upgrades": [
+            "websocket"
+          ],
+          "wsServerOptionMaxPayload": 1000000
+        },
+        {
+          "contentLength": 120,
+          "contentType": "text/plain; charset=UTF-8",
+          "httpStatus": 200,
+          "maxPayloadJsonValue": 100000000,
+          "maxPayloadRawToken": "100000000",
+          "maxPayloadSerializedAsNull": false,
+          "openPacketKeyOrder": [
+            "sid",
+            "upgrades",
+            "pingInterval",
+            "pingTimeout",
+            "maxPayload"
+          ],
+          "packetType": "0",
+          "pingInterval": 60000,
+          "pingTimeout": 60000,
+          "requestedMaxHttpBufferSize": 100000000,
+          "requestedMaxHttpBufferSizeIsInfinity": false,
+          "upgrades": [
+            "websocket"
+          ],
+          "wsServerOptionMaxPayload": 100000000
+        },
+        {
+          "contentLength": 120,
+          "contentType": "text/plain; charset=UTF-8",
+          "httpStatus": 200,
+          "maxPayloadJsonValue": 104857600,
+          "maxPayloadRawToken": "104857600",
+          "maxPayloadSerializedAsNull": false,
+          "openPacketKeyOrder": [
+            "sid",
+            "upgrades",
+            "pingInterval",
+            "pingTimeout",
+            "maxPayload"
+          ],
+          "packetType": "0",
+          "pingInterval": 60000,
+          "pingTimeout": 60000,
+          "requestedMaxHttpBufferSize": 104857600,
+          "requestedMaxHttpBufferSizeIsInfinity": false,
+          "upgrades": [
+            "websocket"
+          ],
+          "wsServerOptionMaxPayload": 104857600
+        }
+      ]
+    },
+    "optionEffects": {
+      "cookie": {
+        "hasSetCookie": true,
+        "setCookieHeaders": [
+          "io=<sid>; Path=/; HttpOnly; SameSite=Lax"
+        ],
+        "whenFalseHasSetCookie": false,
+        "whenTrueNormalizedOption": {
+          "httpOnly": true,
+          "name": "io",
+          "path": "/",
+          "sameSite": "lax"
+        }
+      },
+      "httpCompression": {
+        "compressedWhenDisabled": false,
+        "compressedWhenEnabled": true,
+        "disabled": {
+          "contentEncoding": null,
+          "contentType": "text/plain; charset=UTF-8",
+          "decodedMessageLength": 2049,
+          "decodedPacketType": "4",
+          "expectedMessageLength": 2049,
+          "matchesSentMessage": true,
+          "normalizedOption": false,
+          "status": 200,
+          "wireBytes": 2049
+        },
+        "enabled": {
+          "contentEncoding": "gzip",
+          "contentType": "text/plain; charset=UTF-8",
+          "decodedMessageLength": 2049,
+          "decodedPacketType": "4",
+          "expectedMessageLength": 2049,
+          "matchesSentMessage": true,
+          "normalizedOption": {
+            "threshold": 1024
+          },
+          "status": 200,
+          "wireBytes": 35
+        }
+      },
+      "perMessageDeflate": {
+        "disabled": {
+          "clientNegotiatedExtensions": "",
+          "normalizedOption": false,
+          "wsServerPerMessageDeflate": false
+        },
+        "disabledNegotiated": false,
+        "enabled": {
+          "clientNegotiatedExtensions": "permessage-deflate",
+          "normalizedOption": {
+            "threshold": 1024
+          },
+          "wsServerPerMessageDeflate": {
+            "threshold": 1024
+          }
+        },
+        "enabledNegotiated": true
+      },
+      "serveClientAndCookieSocketIo": {
+        "note": "Socket.IO serveClient/perMessageDeflate/httpCompression/cookie effects are probed in the socket.io section of this fixture."
+      },
+      "sources": [
+        "engine.io@6.6.13:build/server.js:62-68",
+        "engine.io@6.6.13:build/server.js:303-304",
+        "engine.io@6.6.13:build/server.js:73-76",
+        "engine.io@6.6.13:build/server.js:477",
+        "engine.io@6.6.13:build/transports/polling.js:254",
+        "engine.io@6.6.13:build/transports/polling.js:259",
+        "engine.io@6.6.13:build/transports/polling.js:269"
+      ]
+    },
+    "upgrade": {
+      "allowUpgradesFalse": {
+        "initialUpgrades": []
+      },
+      "probeAndUpgrade": {
+        "initialUpgrades": [
+          "websocket"
+        ],
+        "pendingPollBody": "6",
+        "pendingPollContainsNoop": true,
+        "pendingPollStatus": 200,
+        "probeReply": "3probe",
+        "probeSent": "2probe",
+        "transportAfterUpgrade": "websocket",
+        "upgradeEventTransport": "websocket",
+        "upgradedFlag": true,
+        "upgradingEventTransport": "websocket"
+      },
+      "sources": [
+        "engine.io@6.6.13:build/socket.js:241-245",
+        "engine.io@6.6.13:build/socket.js:250-253",
+        "engine.io@6.6.13:build/socket.js:255",
+        "engine.io@6.6.13:build/socket.js:279-281",
+        "engine.io@6.6.13:build/socket.js:257-264",
+        "engine.io@6.6.13:build/server.js:97",
+        "engine.io@6.6.13:build/server.js:642-643"
+      ],
+      "upgradeTimeout": {
+        "connectionStillOpen": true,
+        "probeReply": "3probe",
+        "transportAfterTimeout": "polling",
+        "upgradePacketSent": false,
+        "upgradeTimeoutMs": 80,
+        "upgradedEventFired": false,
+        "websocketCloseCode": 1005
+      }
+    }
+  },
+  "meta": {
+    "commands": [
+      "SOCKETIO_NODE_REF_ROOT=<node_modules> node tests/interop/probes/run-all.mjs",
+      "node tests/interop/probes/verify-fixture.mjs"
+    ],
+    "deterministic": true,
+    "generator": "tests/interop/probes/run-all.mjs",
+    "nodeVersion": "v24.18.0",
+    "notes": [
+      "No timestamps, ports, sids, uids, requestIds or temp paths are stored in fixture values.",
+      "Timing behavior is probed with fake timers or short deterministic bounded waits; source-line citations are resolved from the local packages at generation time.",
+      "Open-handshake maxPayload Infinity serializes to JSON null via JSON.stringify(Infinity); ws treats Infinity | 0 === 0 as unbounded."
+    ],
+    "referenceVersions": {
+      "@socket.io/redis-adapter": "8.3.0",
+      "@socket.io/redis-adapter-8.1.0": "8.1.0",
+      "engine.io": "6.6.13",
+      "engine.io-parser": "5.2.3",
+      "notepack.io": "3.0.1",
+      "socket.io": "4.8.4",
+      "socket.io-client": "4.8.4",
+      "socket.io-parser": "4.2.7",
+      "ws": "8.23.3"
+    }
+  },
+  "referenceVersions": {
+    "@socket.io/redis-adapter": "8.3.0",
+    "@socket.io/redis-adapter-8.1.0": "8.1.0",
+    "engine.io": "6.6.13",
+    "engine.io-parser": "5.2.3",
+    "notepack.io": "3.0.1",
+    "socket.io": "4.8.4",
+    "socket.io-client": "4.8.4",
+    "socket.io-parser": "4.2.7",
+    "ws": "8.23.3"
+  },
+  "socketIo": {
+    "acks": {
+      "broadcast": {
+        "allAck": {
+          "acksSizes": [
+            0,
+            0
+          ],
+          "error": null,
+          "responseCount": 2,
+          "responses": [
+            "ok",
+            "ok"
+          ],
+          "responsesSorted": [
+            "ok",
+            "ok"
+          ]
+        },
+        "emitReturnValues": {
+          "ioNoAck": true,
+          "ioWithAck": true,
+          "operatorNoAck": true
+        },
+        "emitReturnsTrue": true,
+        "partialAckTimeout": {
+          "acksSizesAfterTimeout": [
+            0,
+            0
+          ],
+          "error": {
+            "code": null,
+            "isError": true,
+            "message": "operation has timed out",
+            "name": "Error"
+          },
+          "responseCount": 1,
+          "responses": [
+            "yes"
+          ]
+        },
+        "zeroRecipients": {
+          "error": null,
+          "responseCount": 0,
+          "responses": []
+        }
+      },
+      "singleSocket": {
+        "emitReturnsTrue": true,
+        "emitWithAckSuccess": "A1",
+        "emitWithAckTimeout": {
+          "acksSizeAfterTimeout": 0,
+          "error": {
+            "code": null,
+            "isError": true,
+            "message": "operation has timed out",
+            "name": "Error"
+          }
+        },
+        "success": {
+          "acksSizeAfterCallback": 0,
+          "acksSizeWhenCallbackInvoked": 1,
+          "args": [
+            "A1",
+            "A2"
+          ],
+          "error": null
+        },
+        "timeout": {
+          "acksSizeAfterTimeout": 0,
+          "argCount": 0,
+          "args": [],
+          "error": {
+            "code": null,
+            "isError": true,
+            "message": "operation has timed out",
+            "name": "Error"
+          }
+        }
+      }
+    },
+    "connPacket": {
+      "eventName": "packet",
+      "excludesServerPing": true,
+      "firstMessagePacket": {
+        "data": "2[\"probe\",\"hi\"]",
+        "keys": [
+          "type",
+          "data"
+        ],
+        "type": "message"
+      },
+      "includesIncomingMessage": true,
+      "includesIncomingPong": true,
+      "observedTypes": [
+        "message",
+        "pong"
+      ],
+      "pongPacket": {
+        "data": null,
+        "keys": [
+          "type"
+        ],
+        "type": "pong"
+      }
+    },
+    "cors": {
+      "disabledDefault": {
+        "handshake": {
+          "headers": {
+            "content-type": "text/plain; charset=UTF-8"
+          },
+          "status": 200
+        },
+        "preflight": {
+          "body": {
+            "code": 2,
+            "message": "Bad handshake method"
+          },
+          "headers": {
+            "content-type": "application/json"
+          },
+          "status": 400
+        }
+      },
+      "originArrayWithCredentials": {
+        "allowedHandshake": {
+          "headers": {
+            "access-control-allow-credentials": "true",
+            "access-control-allow-origin": "https://a.example",
+            "content-type": "text/plain; charset=UTF-8",
+            "vary": "Origin"
+          },
+          "status": 200
+        },
+        "allowedPreflight": {
+          "body": null,
+          "headers": {
+            "access-control-allow-credentials": "true",
+            "access-control-allow-headers": "x-custom",
+            "access-control-allow-methods": "GET,HEAD,PUT,PATCH,POST,DELETE",
+            "access-control-allow-origin": "https://a.example",
+            "vary": "Origin, Access-Control-Request-Headers"
+          },
+          "status": 204
+        },
+        "disallowedHandshake": {
+          "headers": {
+            "access-control-allow-credentials": "true",
+            "content-type": "text/plain; charset=UTF-8",
+            "vary": "Origin"
+          },
+          "status": 200
+        },
+        "disallowedPreflight": {
+          "body": null,
+          "headers": {
+            "access-control-allow-credentials": "true",
+            "access-control-allow-headers": "x-custom",
+            "access-control-allow-methods": "GET,HEAD,PUT,PATCH,POST,DELETE",
+            "vary": "Origin, Access-Control-Request-Headers"
+          },
+          "status": 204
+        }
+      },
+      "originFalse": {
+        "handshake": {
+          "headers": {
+            "content-type": "text/plain; charset=UTF-8"
+          },
+          "status": 200
+        },
+        "preflight": {
+          "body": {
+            "code": 2,
+            "message": "Bad handshake method"
+          },
+          "headers": {
+            "content-type": "application/json"
+          },
+          "status": 400
+        }
+      },
+      "wildcardWithCredentials": {
+        "handshake": {
+          "headers": {
+            "access-control-allow-credentials": "true",
+            "access-control-allow-origin": "*",
+            "content-type": "text/plain; charset=UTF-8"
+          },
+          "status": 200
+        },
+        "preflight": {
+          "body": null,
+          "headers": {
+            "access-control-allow-credentials": "true",
+            "access-control-allow-headers": "x-custom",
+            "access-control-allow-methods": "GET,HEAD,PUT,PATCH,POST,DELETE",
+            "access-control-allow-origin": "*",
+            "vary": "Access-Control-Request-Headers"
+          },
+          "status": 204
+        }
+      }
+    },
+    "fetchSocketsLocal": {
+      "clientConnected": true,
+      "constructorName": "Socket",
+      "count": 1,
+      "data": {
+        "n": 1,
+        "role": "local"
+      },
+      "handshakeAddress": "127.0.0.1",
+      "handshakeAuth": {
+        "token": "abc"
+      },
+      "handshakeHasSessionStore": true,
+      "handshakeHeaderNames": [
+        "connection",
+        "host",
+        "sec-websocket-extensions",
+        "sec-websocket-key",
+        "sec-websocket-version",
+        "upgrade"
+      ],
+      "handshakeIssuedIsNumber": true,
+      "handshakeKeys": [
+        "address",
+        "auth",
+        "headers",
+        "issued",
+        "query",
+        "secure",
+        "sessionStore",
+        "time",
+        "url",
+        "xdomain"
+      ],
+      "handshakeQuery": {
+        "EIO": "4",
+        "q": "1",
+        "transport": "websocket"
+      },
+      "handshakeSecure": false,
+      "handshakeSessionStore": {
+        "secret": "local-store"
+      },
+      "handshakeTimeIsString": true,
+      "handshakeUrl": "/socket.io/?q=1&EIO=4&transport=websocket",
+      "handshakeXdomain": false,
+      "hasOwnServerProperty": true,
+      "idIsString": true,
+      "isLocalSocket": true,
+      "roomsIsSet": true,
+      "roomsNormalized": [
+        "<localSid>",
+        "roomLocal"
+      ]
+    },
+    "fetchSocketsRemote": {
+      "clientsConnected": {
+        "clientA": true,
+        "clientB": true
+      },
+      "local": {
+        "data": {
+          "n": 1,
+          "role": "local"
+        },
+        "handshakeHasSessionStore": true,
+        "isLocalSocket": true,
+        "isRemoteSocket": false
+      },
+      "remote": {
+        "constructorName": "RemoteSocket",
+        "data": {
+          "n": 2,
+          "role": "worker"
+        },
+        "emitReturnsTrue": true,
+        "emittedArgsReceivedByClient": [
+          "payload"
+        ],
+        "found": true,
+        "handshakeAddress": "127.0.0.1",
+        "handshakeAuth": {
+          "token": "remote"
+        },
+        "handshakeHasSessionStore": false,
+        "handshakeHeaderNames": [
+          "connection",
+          "host",
+          "sec-websocket-extensions",
+          "sec-websocket-key",
+          "sec-websocket-version",
+          "upgrade"
+        ],
+        "handshakeIssuedIsNumber": true,
+        "handshakeKeys": [
+          "address",
+          "auth",
+          "headers",
+          "issued",
+          "query",
+          "secure",
+          "time",
+          "url",
+          "xdomain"
+        ],
+        "handshakeQuery": {
+          "EIO": "4",
+          "q": "2",
+          "transport": "websocket"
+        },
+        "handshakeSecure": false,
+        "handshakeTimeIsString": true,
+        "handshakeUrl": "/socket.io/?q=2&EIO=4&transport=websocket",
+        "handshakeXdomain": false,
+        "hasDisconnect": true,
+        "hasJoin": true,
+        "hasLeave": true,
+        "hasOperator": true,
+        "hasOwnServerProperty": false,
+        "hasTimeout": true,
+        "idIsString": true,
+        "idMatchesPeerSocketId": true,
+        "isRemoteSocket": true,
+        "operatorFlags": {
+          "expectSingleResponse": true
+        },
+        "roomsIsSet": true,
+        "roomsNormalized": [
+          "<remoteSid>",
+          "roomRemote"
+        ]
+      },
+      "remoteFetchResponseWire": {
+        "data": {
+          "n": 2,
+          "role": "worker"
+        },
+        "found": true,
+        "handshakeAuth": {
+          "token": "remote"
+        },
+        "handshakeHasSessionStore": false,
+        "handshakeKeys": [
+          "address",
+          "auth",
+          "headers",
+          "issued",
+          "query",
+          "secure",
+          "time",
+          "url",
+          "xdomain"
+        ],
+        "rooms": [
+          "<remoteSid>",
+          "roomRemote"
+        ],
+        "socketKeys": [
+          "id",
+          "handshake",
+          "rooms",
+          "data"
+        ]
+      },
+      "roomFetch": {
+        "count": 1,
+        "isRemote": true
+      }
+    },
+    "listenersAndOnAny": {
+      "ackArgumentPosition": {
+        "ackCallbackResult": [
+          "ok"
+        ],
+        "ackInvocationCount": 1,
+        "doubleAckCallIgnored": true,
+        "namedListenerLastArgIsAckFunction": true,
+        "namedListenerPayloadArgs": [
+          1,
+          "two"
+        ],
+        "onAnyEventNameIndex": 0,
+        "onAnyLastArgIsAckFunction": true,
+        "onAnyPayloadArgs": [
+          1,
+          "two"
+        ]
+      },
+      "listeners": {
+        "afterOff": 1,
+        "afterOn": 2,
+        "afterRemoveAllListenersEvent": 0,
+        "afterRemoveAllListenersNoArgs": 0,
+        "listenersAreSameFunctions": true,
+        "onceListenerRegistered": 1
+      },
+      "onAny": {
+        "argCount": 4,
+        "callCount": 1,
+        "eventName": "ev",
+        "lastArgumentIsFunction": true,
+        "namedListenerCalls": [
+          {
+            "ackIsFunction": true,
+            "payload": [
+              1,
+              "two"
+            ]
+          }
+        ],
+        "payload": [
+          1,
+          "two"
+        ]
+      },
+      "reservedEvents": {
+        "broadcastEmitError": {
+          "code": null,
+          "isError": true,
+          "message": "\"connect\" is a reserved event name",
+          "name": "Error"
+        },
+        "socketEmitError": {
+          "code": null,
+          "isError": true,
+          "message": "\"disconnect\" is a reserved event name",
+          "name": "Error"
+        }
+      }
+    },
+    "meta": {
+      "referenceVersions": {
+        "@socket.io/redis-adapter": "8.3.0",
+        "engine.io": "6.6.13",
+        "socket.io": "4.8.4",
+        "socket.io-client": "4.8.4",
+        "socket.io-parser": "4.2.7"
+      }
+    },
+    "optionEffects": {
+      "connectTimeout": {
+        "closedWithoutSioConnect": true,
+        "connectTimeoutMs": 70,
+        "engineClientsCountAfter": 0,
+        "openPacketStartsWithZero": true,
+        "socketCountAfter": 0,
+        "websocketCloseCode": 1005,
+        "websocketCloseReason": ""
+      },
+      "middlewareError": {
+        "data": {
+          "code": 7
+        },
+        "isError": true,
+        "message": "denied",
+        "name": "Error"
+      },
+      "middlewareSlowBeyondConnectTimeout": {
+        "clientConnected": false,
+        "connectErrors": [],
+        "disconnectInfo": {
+          "description": "websocket connection closed",
+          "reason": "transport close"
+        },
+        "preConnectSocketCount": 0,
+        "serverSocketCount": 0
+      },
+      "middlewareSlowWithinConnectTimeout": {
+        "connected": true,
+        "serverSocketCount": 1,
+        "stillConnectedAfterConnectTimeout": true
+      },
+      "optionPassthrough": {
+        "engineOptions": {
+          "cookie": {
+            "httpOnly": true,
+            "name": "io",
+            "path": "/",
+            "sameSite": "lax"
+          },
+          "httpCompression": false,
+          "perMessageDeflate": {
+            "threshold": 1024
+          }
+        },
+        "handshakeStatus": 200,
+        "maxPayload": 1000000,
+        "serveClientGetter": false,
+        "setCookieHeaders": [
+          "io=<sid>; Path=/; HttpOnly; SameSite=Lax"
+        ]
+      },
+      "serveClient": {
+        "defaultBodyNonEmpty": true,
+        "defaultBodyStartsWith": "/*!\n * Socket.IO v4.",
+        "defaultGetterValue": true,
+        "defaultHeaders": {
+          "cache-control": "public, max-age=0",
+          "content-type": "application/javascript; charset=utf-8",
+          "etag": "\"4.8.4\""
+        },
+        "defaultStatus": 200,
+        "falseBody": "{\"code\":0,\"message\":\"Transport unknown\"}",
+        "falseGetterValue": false,
+        "falseHeaders": {
+          "content-type": "application/json"
+        },
+        "falseStatus": 400
+      }
+    },
+    "serverSideEmit": {
+      "multiPeer": {
+        "localHandlerCalls": 0,
+        "peerHandlerCallsSorted": [
+          "peer1:arg",
+          "peer2:arg"
+        ],
+        "responsesCount": 2,
+        "responsesSorted": [
+          "p2",
+          "p3"
+        ]
+      },
+      "onePeer": {
+        "callbackForm": {
+          "err": null,
+          "responses": [
+            "pong:x"
+          ],
+          "ret": true
+        },
+        "localHandlerCalls": 0,
+        "notifyReturnTrue": true,
+        "peerHandlerCalls": [
+          "x",
+          "x"
+        ],
+        "peerNotifyArgs": [
+          "hello"
+        ],
+        "promiseResponses": [
+          "pong:x"
+        ],
+        "reservedEventError": {
+          "code": null,
+          "isError": true,
+          "message": "\"connect\" is a reserved event name",
+          "name": "Error"
+        }
+      },
+      "timeout": {
+        "noResponses": {
+          "error": {
+            "code": null,
+            "isError": true,
+            "message": "timeout reached: only 0 responses received out of 2",
+            "name": "Error"
+          },
+          "peerCalls": [
+            "peer1",
+            "peer2"
+          ],
+          "requestsMapSizeAfter": 0,
+          "responses": []
+        },
+        "partialResponses": {
+          "error": {
+            "code": null,
+            "isError": true,
+            "message": "timeout reached: only 1 responses received out of 2",
+            "name": "Error"
+          },
+          "peerCalls": [
+            "peer1:y",
+            "peer2"
+          ],
+          "requestsMapSizeAfter": 0,
+          "responses": [
+            "ok"
+          ]
+        }
+      },
+      "zeroPeers": {
+        "callbackForm": {
+          "err": null,
+          "responses": [],
+          "ret": true
+        },
+        "localHandlerCalls": 0,
+        "promiseResponses": []
+      }
+    },
+    "sources": {
+      "ackAndBroadcast": [
+        "socket.io@4.8.4:dist/socket.js:233-242",
+        "socket.io@4.8.4:dist/socket.js:242",
+        "socket.io@4.8.4:dist/socket.js:246",
+        "socket.io@4.8.4:dist/socket.js:495-496",
+        "socket.io@4.8.4:dist/broadcast-operator.js:184-195",
+        "socket.io@4.8.4:dist/broadcast-operator.js:191",
+        "socket.io@4.8.4:dist/broadcast-operator.js:205-210",
+        "socket.io@4.8.4:dist/broadcast-operator.js:162-179",
+        "socket.io@4.8.4:dist/socket.js:164-195",
+        "socket.io@4.8.4:dist/socket.js:215-227"
+      ],
+      "connPacket": [
+        "engine.io@6.6.13:build/socket.js:103-110",
+        "engine.io@6.6.13:build/socket.js:145",
+        "engine.io@6.6.13:build/transports/websocket.js:44",
+        "engine.io-parser@5.2.3:build/cjs/decodePacket.js:23-30"
+      ],
+      "connectTimeoutAndMiddleware": [
+        "socket.io@4.8.4:dist/index.js:120",
+        "socket.io@4.8.4:dist/client.js:59-67",
+        "socket.io@4.8.4:dist/client.js:110-112",
+        "socket.io@4.8.4:dist/namespace.js:221-241",
+        "socket.io@4.8.4:dist/namespace.js:228-235",
+        "socket.io@4.8.4:dist/namespace.js:128-144"
+      ],
+      "cors": [
+        "socket.io@4.8.4:dist/index.js:119",
+        "engine.io@6.6.13:build/server.js:70-71",
+        "engine.io@6.6.13:build/server.js:57",
+        "engine.io@6.6.13:build/server.js:161-162",
+        "socket.io@4.8.4:dist/index.js:139-140"
+      ],
+      "fetchSockets": [
+        "socket.io@4.8.4:dist/broadcast-operator.js:297-310",
+        "socket.io@4.8.4:dist/broadcast-operator.js:384-391",
+        "socket.io@4.8.4:dist/socket.js:130-143",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:255-277",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:268-273"
+      ],
+      "listenersAndOnAny": [
+        "socket.io@4.8.4:dist/socket.js:448-461",
+        "socket.io@4.8.4:dist/socket.js:808-811",
+        "socket.io@4.8.4:dist/socket.js:469-483",
+        "socket.io@4.8.4:dist/typed-events.js:77-78",
+        "socket.io-parser@4.2.7:build/cjs/index.js:16-23"
+      ],
+      "options": [
+        "socket.io@4.8.4:dist/index.js:121",
+        "socket.io@4.8.4:dist/index.js:146-150",
+        "socket.io@4.8.4:dist/index.js:266-315",
+        "socket.io@4.8.4:dist/index.js:327-346",
+        "engine.io@6.6.13:build/server.js:62-68",
+        "engine.io@6.6.13:build/server.js:73-76"
+      ],
+      "serverSideEmit": [
+        "socket.io@4.8.4:dist/namespace.js:376-382",
+        "socket.io@4.8.4:dist/namespace.js:402-413",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:279-286",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:646-674",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:663",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:279-409",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:631-644",
+        "@socket.io/redis-adapter@8.3.0:dist/index.js:280-282"
+      ]
+    }
+  },
+  "sourceCitationIndex": {
+    "connPacket": "socketIo.sources.connPacket",
+    "connectTimeout": "engineIo.connectTimeout.sources",
+    "connectTimeoutAndMiddleware": "socketIo.sources.connectTimeoutAndMiddleware",
+    "cors": "socketIo.sources.cors",
+    "engineIoDefaults": "engineIo.defaults.sources",
+    "fetchSockets": "socketIo.sources.fetchSockets",
+    "heartbeat": "engineIo.heartbeat.sources",
+    "listenersAndOnAny": "socketIo.sources.listenersAndOnAny",
+    "maxPayloadBoundaries": "engineIo.maxPayloadBoundaries.sources",
+    "openHandshake": "engineIo.openHandshake.sources",
+    "optionEffects": "engineIo.optionEffects.sources",
+    "serverSideEmit": "socketIo.sources.serverSideEmit",
+    "socketIoAcksAndBroadcast": "socketIo.sources.ackAndBroadcast",
+    "socketIoOptions": "socketIo.sources.options",
+    "upgrade": "engineIo.upgrade.sources"
+  }
+}

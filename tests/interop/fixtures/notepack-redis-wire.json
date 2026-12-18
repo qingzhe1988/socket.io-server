@@ -1,0 +1,1473 @@
+{
+  "adapterObserved": {
+    "8.1.0": {
+      "channels": {
+        "broadcastChannel": "socket.io#/#",
+        "pattern": "socket.io#/#*",
+        "requestChannel": "socket.io-request#/#",
+        "responseChannel": "socket.io-response#/#",
+        "specificResponseChannel": "socket.io-response#/#UID000#"
+      },
+      "mismatches": [],
+      "observedDigestSha256": "56425848f45962549839b8f2c87d6feb56514bc15d1644f8ceb2b0487151e665",
+      "options": {
+        "parserIsNotepack": true,
+        "parserVersion": "3.0.1",
+        "publishOnSpecificResponseChannel": false,
+        "requestsTimeout": 100
+      },
+      "parityWith830": true,
+      "serverCount": 2,
+      "version": "8.1.0"
+    },
+    "8.3.0": {
+      "cases": {
+        "allRooms": {
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a317d",
+                "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":1}",
+                "value": {
+                  "requestId": "REQ000",
+                  "type": 1,
+                  "uid": "UID000"
+                }
+              }
+            },
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030222c22726f6f6d73223a5b2273696450656572222c22726f6f6d41225d7d",
+                "text": "{\"requestId\":\"REQ000\",\"rooms\":[\"sidPeer\",\"roomA\"]}",
+                "value": {
+                  "requestId": "REQ000",
+                  "rooms": [
+                    "sidPeer",
+                    "roomA"
+                  ]
+                }
+              }
+            }
+          ],
+          "resolvedRoomsSorted": [
+            "roomA",
+            "sidPeer"
+          ]
+        },
+        "broadcastLocalFlag": {
+          "publishedCount": 0
+        },
+        "broadcastMultiRoom": [
+          {
+            "channel": "socket.io#/#",
+            "entry": {
+              "byteLength": 112,
+              "encoding": "msgpack",
+              "hex": "93a655494430303083a47479706502a46461746192a568656c6c6fa5776f726c64a36e7370a12f83a5726f6f6d7392a5726f6f6d31a5726f6f6d32a665786365707492a473696432a473696433a5666c61677383a8636f6d7072657373c2a56c6f63616cc2a774696d656f7574cd03e8",
+              "value": [
+                "UID000",
+                {
+                  "data": [
+                    "hello",
+                    "world"
+                  ],
+                  "nsp": "/",
+                  "type": 2
+                },
+                {
+                  "except": [
+                    "sid2",
+                    "sid3"
+                  ],
+                  "flags": {
+                    "compress": false,
+                    "local": false,
+                    "timeout": 1000
+                  },
+                  "rooms": [
+                    "room1",
+                    "room2"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "broadcastSingleRoom": [
+          {
+            "channel": "socket.io#/#room1#",
+            "entry": {
+              "byteLength": 84,
+              "encoding": "msgpack",
+              "hex": "93a655494430303083a47479706502a46461746192a568656c6c6fa5776f726c64a36e7370a12f83a5726f6f6d7391a5726f6f6d31a665786365707491a473696432a5666c61677381a774696d656f7574cd1388",
+              "value": [
+                "UID000",
+                {
+                  "data": [
+                    "hello",
+                    "world"
+                  ],
+                  "nsp": "/",
+                  "type": 2
+                },
+                {
+                  "except": [
+                    "sid2"
+                  ],
+                  "flags": {
+                    "timeout": 5000
+                  },
+                  "rooms": [
+                    "room1"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "broadcastWithAck": {
+          "ackCallbackArgs": [
+            "ack-value"
+          ],
+          "ackRequestsSizeAfterTimeout": 0,
+          "clientCountCallbackArgs": [
+            0,
+            1
+          ],
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "byteLength": 118,
+                "encoding": "msgpack",
+                "hex": "85a3756964a6554944303030a9726571756573744964a6524551303030a47479706507a67061636b657483a47479706502a46461746192a961636b2d6576656e74a3617267a36e7370a12fa46f70747383a5726f6f6d7391a5726f6f6d41a665786365707490a5666c61677381a774696d656f75743c",
+                "value": {
+                  "opts": {
+                    "except": [],
+                    "flags": {
+                      "timeout": 60
+                    },
+                    "rooms": [
+                      "roomA"
+                    ]
+                  },
+                  "packet": {
+                    "data": [
+                      "ack-event",
+                      "arg"
+                    ],
+                    "nsp": "/",
+                    "type": 2
+                  },
+                  "requestId": "REQ000",
+                  "type": 7,
+                  "uid": "UID000"
+                }
+              }
+            },
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b2274797065223a382c22726571756573744964223a22524551303030222c22636c69656e74436f756e74223a317d",
+                "text": "{\"type\":8,\"requestId\":\"REQ000\",\"clientCount\":1}",
+                "value": {
+                  "clientCount": 1,
+                  "requestId": "REQ000",
+                  "type": 8
+                }
+              }
+            },
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "byteLength": 41,
+                "encoding": "msgpack",
+                "hex": "83a47479706509a9726571756573744964a6524551303030a67061636b6574a961636b2d76616c7565",
+                "value": {
+                  "packet": "ack-value",
+                  "requestId": "REQ000",
+                  "type": 9
+                }
+              }
+            }
+          ]
+        },
+        "customKeySpecificResponseChannel": {
+          "channels": {
+            "broadcastChannel": "custom#/#",
+            "broadcastSingleRoomChannel": "custom#/#room1#",
+            "key": "custom",
+            "pattern": "custom#/#*",
+            "requestChannel": "custom-request#/#",
+            "responseChannel": "custom-response#/#",
+            "specificResponseChannel": "custom-response#/#UID000#"
+          },
+          "messages": [
+            {
+              "channel": "custom-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a317d",
+                "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":1}",
+                "value": {
+                  "requestId": "REQ000",
+                  "type": 1,
+                  "uid": "UID000"
+                }
+              }
+            },
+            {
+              "channel": "custom-response#/#UID000#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030222c22726f6f6d73223a5b5d7d",
+                "text": "{\"requestId\":\"REQ000\",\"rooms\":[]}",
+                "value": {
+                  "requestId": "REQ000",
+                  "rooms": []
+                }
+              }
+            }
+          ],
+          "publishOnSpecificResponseChannel": true,
+          "requestsTimeout": 432,
+          "resolvedRoomsSorted": []
+        },
+        "remoteDisconnectLegacy": {
+          "messages": [
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030227d",
+                "text": "{\"requestId\":\"REQ000\"}",
+                "value": {
+                  "requestId": "REQ000"
+                }
+              }
+            }
+          ],
+          "peerDisconnectCloseArg": false,
+          "request": {
+            "encoding": "json",
+            "hex": "7b22756964223a2245585445524e414c222c22726571756573744964223a22524551303030222c2274797065223a342c22736964223a2273696450656572222c22636c6f7365223a66616c73657d",
+            "text": "{\"uid\":\"EXTERNAL\",\"requestId\":\"REQ000\",\"type\":4,\"sid\":\"sidPeer\",\"close\":false}",
+            "value": {
+              "close": false,
+              "requestId": "REQ000",
+              "sid": "sidPeer",
+              "type": 4,
+              "uid": "EXTERNAL"
+            }
+          }
+        },
+        "remoteDisconnectModern": {
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c2274797065223a342c226f707473223a7b22726f6f6d73223a5b22726f6f6d41225d2c22657863657074223a5b5d7d2c22636c6f7365223a747275657d",
+                "text": "{\"uid\":\"UID000\",\"type\":4,\"opts\":{\"rooms\":[\"roomA\"],\"except\":[]},\"close\":true}",
+                "value": {
+                  "close": true,
+                  "opts": {
+                    "except": [],
+                    "rooms": [
+                      "roomA"
+                    ]
+                  },
+                  "type": 4,
+                  "uid": "UID000"
+                }
+              }
+            }
+          ],
+          "peerDisconnectCloseArg": true
+        },
+        "remoteFetch": {
+          "handshakeSessionStoreStripped": true,
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a352c226f707473223a7b22726f6f6d73223a5b5d2c22657863657074223a5b5d7d7d",
+                "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":5,\"opts\":{\"rooms\":[],\"except\":[]}}",
+                "value": {
+                  "opts": {
+                    "except": [],
+                    "rooms": []
+                  },
+                  "requestId": "REQ000",
+                  "type": 5,
+                  "uid": "UID000"
+                }
+              }
+            },
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030222c22736f636b657473223a5b7b226964223a2273696450656572222c2268616e647368616b65223a7b2268656164657273223a7b22686f7374223a22706565722e6578616d706c65222c226f726967696e223a2268747470733a2f2f636c69656e742e6578616d706c65227d2c2274696d65223a224672692044656320313820323032362030303a30303a303020474d542b303030302028436f6f7264696e6174656420556e6976657273616c2054696d6529222c2261646472657373223a223132372e302e302e31222c2278646f6d61696e223a747275652c22736563757265223a66616c73652c22697373756564223a313739303030303030303030302c2275726c223a222f736f636b65742e696f2f3f45494f3d34267472616e73706f72743d776562736f636b6574222c227175657279223a7b2245494f223a2234222c227472616e73706f7274223a22776562736f636b6574227d2c2261757468223a7b22746f6b656e223a22706565722d746f6b656e227d7d2c22726f6f6d73223a5b2273696450656572222c22726f6f6d41225d2c2264617461223a7b22726f6c65223a2270656572222c226e223a327d7d5d7d",
+                "text": "{\"requestId\":\"REQ000\",\"sockets\":[{\"id\":\"sidPeer\",\"handshake\":{\"headers\":{\"host\":\"peer.example\",\"origin\":\"https://client.example\"},\"time\":\"Fri Dec 18 2026 00:00:00 GMT+0000 (Coordinated Universal Time)\",\"address\":\"127.0.0.1\",\"xdomain\":true,\"secure\":false,\"issued\":1790000000000,\"url\":\"/socket.io/?EIO=4&transport=websocket\",\"query\":{\"EIO\":\"4\",\"transport\":\"websocket\"},\"auth\":{\"token\":\"peer-token\"}},\"rooms\":[\"sidPeer\",\"roomA\"],\"data\":{\"role\":\"peer\",\"n\":2}}]}",
+                "value": {
+                  "requestId": "REQ000",
+                  "sockets": [
+                    {
+                      "data": {
+                        "n": 2,
+                        "role": "peer"
+                      },
+                      "handshake": {
+                        "address": "127.0.0.1",
+                        "auth": {
+                          "token": "peer-token"
+                        },
+                        "headers": {
+                          "host": "peer.example",
+                          "origin": "https://client.example"
+                        },
+                        "issued": 1790000000000,
+                        "query": {
+                          "EIO": "4",
+                          "transport": "websocket"
+                        },
+                        "secure": false,
+                        "time": "Fri Dec 18 2026 00:00:00 GMT+0000 (Coordinated Universal Time)",
+                        "url": "/socket.io/?EIO=4&transport=websocket",
+                        "xdomain": true
+                      },
+                      "id": "sidPeer",
+                      "rooms": [
+                        "sidPeer",
+                        "roomA"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "resolvedIds": [
+            "sidPeer"
+          ]
+        },
+        "remoteJoinLegacy": {
+          "messages": [
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030227d",
+                "text": "{\"requestId\":\"REQ000\"}",
+                "value": {
+                  "requestId": "REQ000"
+                }
+              }
+            }
+          ],
+          "peerHasLegacyRoom": true,
+          "request": {
+            "encoding": "json",
+            "hex": "7b22756964223a2245585445524e414c222c22726571756573744964223a22524551303030222c2274797065223a322c22736964223a2273696450656572222c22726f6f6d223a226c6567616379526f6f6d227d",
+            "text": "{\"uid\":\"EXTERNAL\",\"requestId\":\"REQ000\",\"type\":2,\"sid\":\"sidPeer\",\"room\":\"legacyRoom\"}",
+            "value": {
+              "requestId": "REQ000",
+              "room": "legacyRoom",
+              "sid": "sidPeer",
+              "type": 2,
+              "uid": "EXTERNAL"
+            }
+          }
+        },
+        "remoteJoinModern": {
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c2274797065223a322c226f707473223a7b22726f6f6d73223a5b22726f6f6d41225d2c22657863657074223a5b5d7d2c22726f6f6d73223a5b22726f6f6d42225d7d",
+                "text": "{\"uid\":\"UID000\",\"type\":2,\"opts\":{\"rooms\":[\"roomA\"],\"except\":[]},\"rooms\":[\"roomB\"]}",
+                "value": {
+                  "opts": {
+                    "except": [],
+                    "rooms": [
+                      "roomA"
+                    ]
+                  },
+                  "rooms": [
+                    "roomB"
+                  ],
+                  "type": 2,
+                  "uid": "UID000"
+                }
+              }
+            }
+          ],
+          "peerJoinedRoom": true
+        },
+        "remoteLeaveLegacy": {
+          "messages": [
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030227d",
+                "text": "{\"requestId\":\"REQ000\"}",
+                "value": {
+                  "requestId": "REQ000"
+                }
+              }
+            }
+          ],
+          "peerHasLegacyRoom": false,
+          "request": {
+            "encoding": "json",
+            "hex": "7b22756964223a2245585445524e414c222c22726571756573744964223a22524551303030222c2274797065223a332c22736964223a2273696450656572222c22726f6f6d223a226c6567616379526f6f6d227d",
+            "text": "{\"uid\":\"EXTERNAL\",\"requestId\":\"REQ000\",\"type\":3,\"sid\":\"sidPeer\",\"room\":\"legacyRoom\"}",
+            "value": {
+              "requestId": "REQ000",
+              "room": "legacyRoom",
+              "sid": "sidPeer",
+              "type": 3,
+              "uid": "EXTERNAL"
+            }
+          }
+        },
+        "remoteLeaveModern": {
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c2274797065223a332c226f707473223a7b22726f6f6d73223a5b22726f6f6d41225d2c22657863657074223a5b5d7d2c22726f6f6d73223a5b22726f6f6d42225d7d",
+                "text": "{\"uid\":\"UID000\",\"type\":3,\"opts\":{\"rooms\":[\"roomA\"],\"except\":[]},\"rooms\":[\"roomB\"]}",
+                "value": {
+                  "opts": {
+                    "except": [],
+                    "rooms": [
+                      "roomA"
+                    ]
+                  },
+                  "rooms": [
+                    "roomB"
+                  ],
+                  "type": 3,
+                  "uid": "UID000"
+                }
+              }
+            }
+          ],
+          "peerLeftRoom": true
+        },
+        "requestType0Sockets": {
+          "messages": [
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22726571756573744964223a22524551303030222c22736f636b657473223a5b2273696450656572225d7d",
+                "text": "{\"requestId\":\"REQ000\",\"sockets\":[\"sidPeer\"]}",
+                "value": {
+                  "requestId": "REQ000",
+                  "sockets": [
+                    "sidPeer"
+                  ]
+                }
+              }
+            }
+          ],
+          "request": {
+            "encoding": "json",
+            "hex": "7b22756964223a2245585445524e414c222c22726571756573744964223a22524551303030222c2274797065223a302c22726f6f6d73223a5b22726f6f6d41225d7d",
+            "text": "{\"uid\":\"EXTERNAL\",\"requestId\":\"REQ000\",\"type\":0,\"rooms\":[\"roomA\"]}",
+            "value": {
+              "requestId": "REQ000",
+              "rooms": [
+                "roomA"
+              ],
+              "type": 0,
+              "uid": "EXTERNAL"
+            }
+          }
+        },
+        "serverSideEmitNoAck": {
+          "localCallsDelta": 0,
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c2274797065223a362c2264617461223a5b2268656c6c6f222c22776f726c64225d7d",
+                "text": "{\"uid\":\"UID000\",\"type\":6,\"data\":[\"hello\",\"world\"]}",
+                "value": {
+                  "data": [
+                    "hello",
+                    "world"
+                  ],
+                  "type": 6,
+                  "uid": "UID000"
+                }
+              }
+            }
+          ],
+          "peerReceivedCalls": [
+            [
+              "hello",
+              "world"
+            ],
+            [
+              "ping",
+              "value"
+            ]
+          ]
+        },
+        "serverSideEmitWithAck": {
+          "messages": [
+            {
+              "channel": "socket.io-request#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a362c2264617461223a5b2270696e67222c2276616c7565225d7d",
+                "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":6,\"data\":[\"ping\",\"value\"]}",
+                "value": {
+                  "data": [
+                    "ping",
+                    "value"
+                  ],
+                  "requestId": "REQ000",
+                  "type": 6,
+                  "uid": "UID000"
+                }
+              }
+            },
+            {
+              "channel": "socket.io-response#/#",
+              "entry": {
+                "encoding": "json",
+                "hex": "7b2274797065223a362c22726571756573744964223a22524551303030222c2264617461223a22706f6e67227d",
+                "text": "{\"type\":6,\"requestId\":\"REQ000\",\"data\":\"pong\"}",
+                "value": {
+                  "data": "pong",
+                  "requestId": "REQ000",
+                  "type": 6
+                }
+              }
+            }
+          ],
+          "responses": [
+            "pong"
+          ]
+        }
+      },
+      "channels": {
+        "broadcastChannel": "socket.io#/#",
+        "pattern": "socket.io#/#*",
+        "requestChannel": "socket.io-request#/#",
+        "responseChannel": "socket.io-response#/#",
+        "specificResponseChannel": "socket.io-response#/#UID000#"
+      },
+      "defaultOptions": {
+        "broadcastChannel": "socket.io#/#",
+        "parserIsNotepack": true,
+        "publishOnSpecificResponseChannel": false,
+        "requestChannel": "socket.io-request#/#",
+        "requestsTimeout": 5000,
+        "responseChannel": "socket.io-response#/#"
+      },
+      "options": {
+        "parserIsNotepack": true,
+        "parserVersion": "3.0.1",
+        "publishOnSpecificResponseChannel": false,
+        "requestsTimeout": 100
+      },
+      "serverCount": 2,
+      "version": "8.3.0"
+    }
+  },
+  "broadcastPayload": {
+    "localFlagSuppressesPublish": true,
+    "multiRoomDedupedExcept": {
+      "expectedChannel": "socket.io#/#",
+      "payload": {
+        "byteLength": 112,
+        "encoding": "msgpack",
+        "hex": "93a655494430303083a47479706502a46461746192a568656c6c6fa5776f726c64a36e7370a12f83a5726f6f6d7392a5726f6f6d31a5726f6f6d32a665786365707492a473696432a473696433a5666c61677383a8636f6d7072657373c2a56c6f63616cc2a774696d656f7574cd03e8",
+        "value": [
+          "UID000",
+          {
+            "data": [
+              "hello",
+              "world"
+            ],
+            "nsp": "/",
+            "type": 2
+          },
+          {
+            "except": [
+              "sid2",
+              "sid3"
+            ],
+            "flags": {
+              "compress": false,
+              "local": false,
+              "timeout": 1000
+            },
+            "rooms": [
+              "room1",
+              "room2"
+            ]
+          }
+        ]
+      }
+    },
+    "singleRoom": {
+      "expectedChannel": "socket.io#/#room1#",
+      "payload": {
+        "byteLength": 84,
+        "encoding": "msgpack",
+        "hex": "93a655494430303083a47479706502a46461746192a568656c6c6fa5776f726c64a36e7370a12f83a5726f6f6d7391a5726f6f6d31a665786365707491a473696432a5666c61677381a774696d656f7574cd1388",
+        "value": [
+          "UID000",
+          {
+            "data": [
+              "hello",
+              "world"
+            ],
+            "nsp": "/",
+            "type": 2
+          },
+          {
+            "except": [
+              "sid2"
+            ],
+            "flags": {
+              "timeout": 5000
+            },
+            "rooms": [
+              "room1"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "channels": {
+    "customKey": {
+      "broadcastChannel": "custom#/#",
+      "broadcastSingleRoomChannel": "custom#/#room1#",
+      "key": "custom",
+      "pattern": "custom#/#*",
+      "requestChannel": "custom-request#/#",
+      "responseChannel": "custom-response#/#",
+      "specificResponseChannel": "custom-response#/#UID000#"
+    },
+    "defaultKey": {
+      "broadcastChannel": "socket.io#/#",
+      "broadcastSingleRoomChannel": "socket.io#/#room1#",
+      "key": "socket.io",
+      "pattern": "socket.io#/#*",
+      "requestChannel": "socket.io-request#/#",
+      "responseChannel": "socket.io-response#/#",
+      "specificResponseChannel": "socket.io-response#/#UID000#"
+    }
+  },
+  "envelopeIndex": {
+    "requestTypeValues": {
+      "0": "SOCKETS",
+      "1": "ALL_ROOMS",
+      "2": "REMOTE_JOIN",
+      "3": "REMOTE_LEAVE",
+      "4": "REMOTE_DISCONNECT",
+      "5": "REMOTE_FETCH",
+      "6": "SERVER_SIDE_EMIT",
+      "7": "BROADCAST",
+      "8": "BROADCAST_CLIENT_COUNT",
+      "9": "BROADCAST_ACK"
+    }
+  },
+  "meta": {
+    "commands": [
+      "SOCKETIO_NODE_REF_ROOT=<node_modules> node tests/interop/probes/run-all.mjs",
+      "SOCKETIO_NODE_REF_ROOT_810=<node_modules-with-redis-adapter-8.1.0> node tests/interop/probes/run-all.mjs",
+      "node tests/interop/probes/verify-fixture.mjs"
+    ],
+    "deterministic": true,
+    "generator": "tests/interop/probes/run-all.mjs",
+    "note": "All bit patterns are generated by the local notepack.io encoder from the exact objects shown; observed adapter messages are normalized only for generated uid/requestId values and validated deep-equal against the canonical shapes.",
+    "referenceVersions": {
+      "@socket.io/redis-adapter": "8.3.0",
+      "@socket.io/redis-adapter-8.1.0": "8.1.0",
+      "engine.io": "6.6.13",
+      "notepack.io": "3.0.1",
+      "socket.io": "4.8.4"
+    }
+  },
+  "notepack": {
+    "primitives": {
+      "array16": {
+        "byteLength": 19,
+        "expectedDecodedType": "object",
+        "hex": "dc0010000102030405060708090a0b0c0d0e0f",
+        "value": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "valueType": "object"
+      },
+      "arrayEmpty": {
+        "byteLength": 1,
+        "expectedDecodedType": "object",
+        "hex": "90",
+        "value": [],
+        "valueType": "object"
+      },
+      "arrayFix": {
+        "byteLength": 8,
+        "expectedDecodedType": "object",
+        "hex": "9401a374776fc3c0",
+        "value": [
+          1,
+          "two",
+          true,
+          null
+        ],
+        "valueType": "object"
+      },
+      "binU16_256": {
+        "byteLength": 259,
+        "expectedDecodedType": "object",
+        "hex": "c50100abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+        "value": {
+          "hex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+          "length": 256,
+          "type": "Buffer"
+        },
+        "valueType": "Buffer"
+      },
+      "binU8_3": {
+        "byteLength": 5,
+        "expectedDecodedType": "object",
+        "hex": "c403010203",
+        "value": {
+          "hex": "010203",
+          "length": 3,
+          "type": "Buffer"
+        },
+        "valueType": "Buffer"
+      },
+      "booleanFalse": {
+        "byteLength": 1,
+        "expectedDecodedType": "boolean",
+        "hex": "c2",
+        "value": false,
+        "valueType": "boolean"
+      },
+      "booleanTrue": {
+        "byteLength": 1,
+        "expectedDecodedType": "boolean",
+        "hex": "c3",
+        "value": true,
+        "valueType": "boolean"
+      },
+      "float64NegativeZeroPoint25": {
+        "byteLength": 9,
+        "expectedDecodedType": "number",
+        "hex": "cbbfd0000000000000",
+        "value": -0.25,
+        "valueType": "number"
+      },
+      "float64OnePointFive": {
+        "byteLength": 9,
+        "expectedDecodedType": "number",
+        "hex": "cb3ff8000000000000",
+        "value": 1.5,
+        "valueType": "number"
+      },
+      "int16Minus129": {
+        "byteLength": 3,
+        "expectedDecodedType": "number",
+        "hex": "d1ff7f",
+        "value": -129,
+        "valueType": "number"
+      },
+      "int32Minus32769": {
+        "byteLength": 5,
+        "expectedDecodedType": "number",
+        "hex": "d2ffff7fff",
+        "value": -32769,
+        "valueType": "number"
+      },
+      "int64Minus2147483649": {
+        "byteLength": 9,
+        "expectedDecodedType": "number",
+        "hex": "d3ffffffff7fffffff",
+        "value": -2147483649,
+        "valueType": "number"
+      },
+      "int8Minus33": {
+        "byteLength": 2,
+        "expectedDecodedType": "number",
+        "hex": "d0df",
+        "value": -33,
+        "valueType": "number"
+      },
+      "map16": {
+        "byteLength": 73,
+        "expectedDecodedType": "object",
+        "hex": "de0010a26b3000a26b3101a26b3202a26b3303a26b3404a26b3505a26b3606a26b3707a26b3808a26b3909a36b31300aa36b31310ba36b31320ca36b31330da36b31340ea36b31350f",
+        "value": {
+          "k0": 0,
+          "k1": 1,
+          "k10": 10,
+          "k11": 11,
+          "k12": 12,
+          "k13": 13,
+          "k14": 14,
+          "k15": 15,
+          "k2": 2,
+          "k3": 3,
+          "k4": 4,
+          "k5": 5,
+          "k6": 6,
+          "k7": 7,
+          "k8": 8,
+          "k9": 9
+        },
+        "valueType": "object"
+      },
+      "mapEmpty": {
+        "byteLength": 1,
+        "expectedDecodedType": "object",
+        "hex": "80",
+        "value": {},
+        "valueType": "object"
+      },
+      "mapFix": {
+        "byteLength": 11,
+        "expectedDecodedType": "object",
+        "hex": "82a16101a5726f6f6d7390",
+        "value": {
+          "a": 1,
+          "rooms": []
+        },
+        "valueType": "object"
+      },
+      "mapKeyOrderPreserved": {
+        "byteLength": 7,
+        "hex": "82a16202a16101",
+        "note": "notepack preserves JavaScript object insertion order for map keys",
+        "value": {
+          "a": 1,
+          "b": 2
+        },
+        "valueType": "object"
+      },
+      "negativeFixintMinus1": {
+        "byteLength": 1,
+        "expectedDecodedType": "number",
+        "hex": "ff",
+        "value": -1,
+        "valueType": "number"
+      },
+      "negativeFixintMinus32": {
+        "byteLength": 1,
+        "expectedDecodedType": "number",
+        "hex": "e0",
+        "value": -32,
+        "valueType": "number"
+      },
+      "null": {
+        "byteLength": 1,
+        "expectedDecodedType": "object",
+        "hex": "c0",
+        "value": null,
+        "valueType": "object"
+      },
+      "positiveFixint127": {
+        "byteLength": 1,
+        "expectedDecodedType": "number",
+        "hex": "7f",
+        "value": 127,
+        "valueType": "number"
+      },
+      "positiveFixintOne": {
+        "byteLength": 1,
+        "expectedDecodedType": "number",
+        "hex": "01",
+        "value": 1,
+        "valueType": "number"
+      },
+      "positiveFixintZero": {
+        "byteLength": 1,
+        "expectedDecodedType": "number",
+        "hex": "00",
+        "value": 0,
+        "valueType": "number"
+      },
+      "stringEmpty": {
+        "byteLength": 1,
+        "expectedDecodedType": "string",
+        "hex": "a0",
+        "value": "",
+        "valueType": "string"
+      },
+      "stringFixstr31": {
+        "byteLength": 32,
+        "expectedDecodedType": "string",
+        "hex": "bf78787878787878787878787878787878787878787878787878787878787878",
+        "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "valueType": "string"
+      },
+      "stringFixstrA": {
+        "byteLength": 2,
+        "expectedDecodedType": "string",
+        "hex": "a161",
+        "value": "a",
+        "valueType": "string"
+      },
+      "stringStr8_32": {
+        "byteLength": 34,
+        "expectedDecodedType": "string",
+        "hex": "d9207878787878787878787878787878787878787878787878787878787878787878",
+        "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "valueType": "string"
+      },
+      "stringUtf8Multibyte": {
+        "byteLength": 7,
+        "expectedDecodedType": "string",
+        "hex": "a6e4bda0e5a5bd",
+        "value": "你好",
+        "valueType": "string"
+      },
+      "uint16_256": {
+        "byteLength": 3,
+        "expectedDecodedType": "number",
+        "hex": "cd0100",
+        "value": 256,
+        "valueType": "number"
+      },
+      "uint32_65536": {
+        "byteLength": 5,
+        "expectedDecodedType": "number",
+        "hex": "ce00010000",
+        "value": 65536,
+        "valueType": "number"
+      },
+      "uint64_4294967296": {
+        "byteLength": 9,
+        "expectedDecodedType": "number",
+        "hex": "cf0000000100000000",
+        "value": 4294967296,
+        "valueType": "number"
+      },
+      "uint8_128": {
+        "byteLength": 2,
+        "expectedDecodedType": "number",
+        "hex": "cc80",
+        "value": 128,
+        "valueType": "number"
+      }
+    },
+    "rawOpts": {
+      "basic": {
+        "byteLength": 45,
+        "encoding": "msgpack",
+        "hex": "83a5726f6f6d7391a5726f6f6d31a665786365707491a473696432a5666c61677381a774696d656f7574cd1388",
+        "value": {
+          "except": [
+            "sid2"
+          ],
+          "flags": {
+            "timeout": 5000
+          },
+          "rooms": [
+            "room1"
+          ]
+        }
+      },
+      "empty": {
+        "byteLength": 23,
+        "encoding": "msgpack",
+        "hex": "83a5726f6f6d7390a665786365707490a5666c61677380",
+        "value": {
+          "except": [],
+          "flags": {},
+          "rooms": []
+        }
+      },
+      "withFlags": {
+        "byteLength": 73,
+        "encoding": "msgpack",
+        "hex": "83a5726f6f6d7392a5726f6f6d31a5726f6f6d32a665786365707492a473696432a473696433a5666c61677383a8636f6d7072657373c2a56c6f63616cc2a774696d656f7574cd03e8",
+        "value": {
+          "except": [
+            "sid2",
+            "sid3"
+          ],
+          "flags": {
+            "compress": false,
+            "local": false,
+            "timeout": 1000
+          },
+          "rooms": [
+            "room1",
+            "room2"
+          ]
+        }
+      }
+    },
+    "version": "3.0.1"
+  },
+  "options": {
+    "defaults": {
+      "key": "socket.io",
+      "parser": "notepack.io",
+      "publishOnSpecificResponseChannel": false,
+      "requestsTimeout": 5000
+    },
+    "publishOnSpecificResponseChannel": {
+      "falseChannel": "socket.io-response#/#",
+      "trueChannel": "socket.io-response#/#UID000#"
+    }
+  },
+  "requestTypes": {
+    "0": {
+      "name": "SOCKETS",
+      "request": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a302c22726f6f6d73223a5b22726f6f6d41225d7d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":0,\"rooms\":[\"roomA\"]}",
+        "value": {
+          "requestId": "REQ000",
+          "rooms": [
+            "roomA"
+          ],
+          "type": 0,
+          "uid": "UID000"
+        }
+      },
+      "response": {
+        "encoding": "json",
+        "hex": "7b22726571756573744964223a22524551303030222c22736f636b657473223a5b2273696450656572225d7d",
+        "text": "{\"requestId\":\"REQ000\",\"sockets\":[\"sidPeer\"]}",
+        "value": {
+          "requestId": "REQ000",
+          "sockets": [
+            "sidPeer"
+          ]
+        }
+      },
+      "responseChannel": "socket.io-response#/#",
+      "senderInAdapterSource": false
+    },
+    "1": {
+      "name": "ALL_ROOMS",
+      "request": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a317d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":1}",
+        "value": {
+          "requestId": "REQ000",
+          "type": 1,
+          "uid": "UID000"
+        }
+      },
+      "response": {
+        "encoding": "json",
+        "hex": "7b22726571756573744964223a22524551303030222c22726f6f6d73223a5b2273696450656572222c22726f6f6d41225d7d",
+        "text": "{\"requestId\":\"REQ000\",\"rooms\":[\"sidPeer\",\"roomA\"]}",
+        "value": {
+          "requestId": "REQ000",
+          "rooms": [
+            "sidPeer",
+            "roomA"
+          ]
+        }
+      }
+    },
+    "2": {
+      "legacyRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a322c22736964223a2273696450656572222c22726f6f6d223a226c6567616379526f6f6d227d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":2,\"sid\":\"sidPeer\",\"room\":\"legacyRoom\"}",
+        "value": {
+          "requestId": "REQ000",
+          "room": "legacyRoom",
+          "sid": "sidPeer",
+          "type": 2,
+          "uid": "UID000"
+        }
+      },
+      "legacyResponse": {
+        "encoding": "json",
+        "hex": "7b22726571756573744964223a22524551303030227d",
+        "text": "{\"requestId\":\"REQ000\"}",
+        "value": {
+          "requestId": "REQ000"
+        }
+      },
+      "modernRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c2274797065223a322c226f707473223a7b22726f6f6d73223a5b22726f6f6d41225d2c22657863657074223a5b5d7d2c22726f6f6d73223a5b22726f6f6d42225d7d",
+        "text": "{\"uid\":\"UID000\",\"type\":2,\"opts\":{\"rooms\":[\"roomA\"],\"except\":[]},\"rooms\":[\"roomB\"]}",
+        "value": {
+          "opts": {
+            "except": [],
+            "rooms": [
+              "roomA"
+            ]
+          },
+          "rooms": [
+            "roomB"
+          ],
+          "type": 2,
+          "uid": "UID000"
+        }
+      },
+      "name": "REMOTE_JOIN"
+    },
+    "3": {
+      "legacyRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a332c22736964223a2273696450656572222c22726f6f6d223a226c6567616379526f6f6d227d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":3,\"sid\":\"sidPeer\",\"room\":\"legacyRoom\"}",
+        "value": {
+          "requestId": "REQ000",
+          "room": "legacyRoom",
+          "sid": "sidPeer",
+          "type": 3,
+          "uid": "UID000"
+        }
+      },
+      "legacyResponse": {
+        "encoding": "json",
+        "hex": "7b22726571756573744964223a22524551303030227d",
+        "text": "{\"requestId\":\"REQ000\"}",
+        "value": {
+          "requestId": "REQ000"
+        }
+      },
+      "modernRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c2274797065223a332c226f707473223a7b22726f6f6d73223a5b22726f6f6d41225d2c22657863657074223a5b5d7d2c22726f6f6d73223a5b22726f6f6d42225d7d",
+        "text": "{\"uid\":\"UID000\",\"type\":3,\"opts\":{\"rooms\":[\"roomA\"],\"except\":[]},\"rooms\":[\"roomB\"]}",
+        "value": {
+          "opts": {
+            "except": [],
+            "rooms": [
+              "roomA"
+            ]
+          },
+          "rooms": [
+            "roomB"
+          ],
+          "type": 3,
+          "uid": "UID000"
+        }
+      },
+      "name": "REMOTE_LEAVE"
+    },
+    "4": {
+      "legacyRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a342c22736964223a2273696450656572222c22636c6f7365223a66616c73657d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":4,\"sid\":\"sidPeer\",\"close\":false}",
+        "value": {
+          "close": false,
+          "requestId": "REQ000",
+          "sid": "sidPeer",
+          "type": 4,
+          "uid": "UID000"
+        }
+      },
+      "legacyResponse": {
+        "encoding": "json",
+        "hex": "7b22726571756573744964223a22524551303030227d",
+        "text": "{\"requestId\":\"REQ000\"}",
+        "value": {
+          "requestId": "REQ000"
+        }
+      },
+      "modernRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c2274797065223a342c226f707473223a7b22726f6f6d73223a5b22726f6f6d41225d2c22657863657074223a5b5d7d2c22636c6f7365223a747275657d",
+        "text": "{\"uid\":\"UID000\",\"type\":4,\"opts\":{\"rooms\":[\"roomA\"],\"except\":[]},\"close\":true}",
+        "value": {
+          "close": true,
+          "opts": {
+            "except": [],
+            "rooms": [
+              "roomA"
+            ]
+          },
+          "type": 4,
+          "uid": "UID000"
+        }
+      },
+      "name": "REMOTE_DISCONNECT"
+    },
+    "5": {
+      "name": "REMOTE_FETCH",
+      "request": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a352c226f707473223a7b22726f6f6d73223a5b5d2c22657863657074223a5b5d7d7d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":5,\"opts\":{\"rooms\":[],\"except\":[]}}",
+        "value": {
+          "opts": {
+            "except": [],
+            "rooms": []
+          },
+          "requestId": "REQ000",
+          "type": 5,
+          "uid": "UID000"
+        }
+      },
+      "response": {
+        "encoding": "json",
+        "hex": "7b22726571756573744964223a22524551303030222c22736f636b657473223a5b7b226964223a2273696450656572222c2268616e647368616b65223a7b2268656164657273223a7b22686f7374223a22706565722e6578616d706c65222c226f726967696e223a2268747470733a2f2f636c69656e742e6578616d706c65227d2c2274696d65223a224672692044656320313820323032362030303a30303a303020474d542b303030302028436f6f7264696e6174656420556e6976657273616c2054696d6529222c2261646472657373223a223132372e302e302e31222c2278646f6d61696e223a747275652c22736563757265223a66616c73652c22697373756564223a313739303030303030303030302c2275726c223a222f736f636b65742e696f2f3f45494f3d34267472616e73706f72743d776562736f636b6574222c227175657279223a7b2245494f223a2234222c227472616e73706f7274223a22776562736f636b6574227d2c2261757468223a7b22746f6b656e223a22706565722d746f6b656e227d7d2c22726f6f6d73223a5b2273696450656572222c22726f6f6d41225d2c2264617461223a7b22726f6c65223a2270656572222c226e223a327d7d5d7d",
+        "text": "{\"requestId\":\"REQ000\",\"sockets\":[{\"id\":\"sidPeer\",\"handshake\":{\"headers\":{\"host\":\"peer.example\",\"origin\":\"https://client.example\"},\"time\":\"Fri Dec 18 2026 00:00:00 GMT+0000 (Coordinated Universal Time)\",\"address\":\"127.0.0.1\",\"xdomain\":true,\"secure\":false,\"issued\":1790000000000,\"url\":\"/socket.io/?EIO=4&transport=websocket\",\"query\":{\"EIO\":\"4\",\"transport\":\"websocket\"},\"auth\":{\"token\":\"peer-token\"}},\"rooms\":[\"sidPeer\",\"roomA\"],\"data\":{\"role\":\"peer\",\"n\":2}}]}",
+        "value": {
+          "requestId": "REQ000",
+          "sockets": [
+            {
+              "data": {
+                "n": 2,
+                "role": "peer"
+              },
+              "handshake": {
+                "address": "127.0.0.1",
+                "auth": {
+                  "token": "peer-token"
+                },
+                "headers": {
+                  "host": "peer.example",
+                  "origin": "https://client.example"
+                },
+                "issued": 1790000000000,
+                "query": {
+                  "EIO": "4",
+                  "transport": "websocket"
+                },
+                "secure": false,
+                "time": "Fri Dec 18 2026 00:00:00 GMT+0000 (Coordinated Universal Time)",
+                "url": "/socket.io/?EIO=4&transport=websocket",
+                "xdomain": true
+              },
+              "id": "sidPeer",
+              "rooms": [
+                "sidPeer",
+                "roomA"
+              ]
+            }
+          ]
+        }
+      },
+      "sanitization": {
+        "peerHandshakeInputKeys": [
+          "headers",
+          "time",
+          "address",
+          "xdomain",
+          "secure",
+          "issued",
+          "url",
+          "query",
+          "auth",
+          "sessionStore"
+        ],
+        "responseHandshakeKeys": [
+          "headers",
+          "time",
+          "address",
+          "xdomain",
+          "secure",
+          "issued",
+          "url",
+          "query",
+          "auth"
+        ],
+        "sessionStoreStripped": true
+      }
+    },
+    "6": {
+      "ackResponse": {
+        "encoding": "json",
+        "hex": "7b2274797065223a362c22726571756573744964223a22524551303030222c2264617461223a22706f6e67227d",
+        "text": "{\"type\":6,\"requestId\":\"REQ000\",\"data\":\"pong\"}",
+        "value": {
+          "data": "pong",
+          "requestId": "REQ000",
+          "type": 6
+        }
+      },
+      "name": "SERVER_SIDE_EMIT",
+      "noAckRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c2274797065223a362c2264617461223a5b2268656c6c6f222c22776f726c64225d7d",
+        "text": "{\"uid\":\"UID000\",\"type\":6,\"data\":[\"hello\",\"world\"]}",
+        "value": {
+          "data": [
+            "hello",
+            "world"
+          ],
+          "type": 6,
+          "uid": "UID000"
+        }
+      },
+      "withAckRequest": {
+        "encoding": "json",
+        "hex": "7b22756964223a22554944303030222c22726571756573744964223a22524551303030222c2274797065223a362c2264617461223a5b2270696e67222c2276616c7565225d7d",
+        "text": "{\"uid\":\"UID000\",\"requestId\":\"REQ000\",\"type\":6,\"data\":[\"ping\",\"value\"]}",
+        "value": {
+          "data": [
+            "ping",
+            "value"
+          ],
+          "requestId": "REQ000",
+          "type": 6,
+          "uid": "UID000"
+        }
+      }
+    },
+    "7": {
+      "name": "BROADCAST",
+      "request": {
+        "byteLength": 118,
+        "encoding": "msgpack",
+        "hex": "85a3756964a6554944303030a9726571756573744964a6524551303030a47479706507a67061636b657483a47479706502a46461746192a961636b2d6576656e74a3617267a36e7370a12fa46f70747383a5726f6f6d7391a5726f6f6d41a665786365707490a5666c61677381a774696d656f75743c",
+        "value": {
+          "opts": {
+            "except": [],
+            "flags": {
+              "timeout": 60
+            },
+            "rooms": [
+              "roomA"
+            ]
+          },
+          "packet": {
+            "data": [
+              "ack-event",
+              "arg"
+            ],
+            "nsp": "/",
+            "type": 2
+          },
+          "requestId": "REQ000",
+          "type": 7,
+          "uid": "UID000"
+        }
+      }
+    },
+    "8": {
+      "name": "BROADCAST_CLIENT_COUNT",
+      "response": {
+        "encoding": "json",
+        "hex": "7b2274797065223a382c22726571756573744964223a22524551303030222c22636c69656e74436f756e74223a317d",
+        "text": "{\"type\":8,\"requestId\":\"REQ000\",\"clientCount\":1}",
+        "value": {
+          "clientCount": 1,
+          "requestId": "REQ000",
+          "type": 8
+        }
+      }
+    },
+    "9": {
+      "name": "BROADCAST_ACK",
+      "response": {
+        "byteLength": 41,
+        "encoding": "msgpack",
+        "hex": "83a47479706509a9726571756573744964a6524551303030a67061636b6574a961636b2d76616c7565",
+        "value": {
+          "packet": "ack-value",
+          "requestId": "REQ000",
+          "type": 9
+        }
+      }
+    }
+  },
+  "sources": {
+    "notepack": [
+      "notepack.io@3.0.1:lib/encode.js:76",
+      "notepack.io@3.0.1:lib/encode.js:108",
+      "notepack.io@3.0.1:lib/encode.js:114-115",
+      "notepack.io@3.0.1:lib/encode.js:220-236",
+      "notepack.io@3.0.1:lib/encode.js:173-191",
+      "notepack.io@3.0.1:lib/encode.js:259-277",
+      "notepack.io@3.0.1:lib/encode.js:248",
+      "notepack.io@3.0.1:lib/decode.js:67-81",
+      "notepack.io@3.0.1:lib/decode.js:174-178"
+    ],
+    "redisAdapter810": [
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:23-34",
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:76",
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:78",
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:73",
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:342-347",
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:458-475",
+      "@socket.io/redis-adapter@8.1.0:dist/index.js:710"
+    ],
+    "redisAdapter830": [
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:24-35",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:78",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:80",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:72",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:73-74",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:75",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:166-167",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:180-189",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:191-199",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:201-217",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:219-235",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:237-253",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:255-273",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:279-303",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:306-330",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:342-347",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:458-475",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:477-506",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:544-580",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:583-597",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:599-613",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:615-629",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:631-644",
+      "@socket.io/redis-adapter@8.3.0:dist/index.js:646-674"
+    ]
+  },
+  "validation": {
+    "redis810MatchesCanonical": true,
+    "redis810ObservedEquals830": true,
+    "redis830MatchesCanonical": true
+  },
+  "wireEncodingDetection": {
+    "channels": {
+      "pSubscribePattern": "socket.io#/#*",
+      "requestChannel": "socket.io-request#/#",
+      "responseChannel": "socket.io-response#/#",
+      "specificResponseChannel": "socket.io-response#/#UID000#"
+    },
+    "jsonWhenFirstByte": "0x7b",
+    "msgpackOtherwise": true
+  }
+}
