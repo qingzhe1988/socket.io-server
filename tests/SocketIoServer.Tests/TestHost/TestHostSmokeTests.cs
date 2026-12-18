@@ -658,6 +658,7 @@ public sealed class TestHostSmokeTests
                     return current;
                 }
 
+                // Bounded harness wait for control emit completion state propagation.
                 await Task.Delay(25, linked.Token);
             }
 
