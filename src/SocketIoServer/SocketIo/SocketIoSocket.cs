@@ -44,7 +44,7 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
     private JsonObject _data = new();
     private volatile bool _connected;
     private bool _closing;
-    private bool _cleanedUp;
+    private volatile bool _cleanedUp;
 
     /// <summary>
     /// Creates a disconnected placeholder socket used by legacy tests and adapters that only need a
@@ -241,26 +241,6 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
     }
 
     /// <inheritdoc />
-    public Task EmitAsync(string eventName, object?[] args, CancellationToken cancellationToken = default)
-    {
-        ValidateEmitEventName(eventName);
-        cancellationToken.ThrowIfCancellationRequested();
-        throw new NotSupportedException("Socket event emission is implemented in Todo 18.");
-    }
-
-    /// <inheritdoc />
-    public Task<SocketIoAckResult> EmitWithAckAsync(
-        string eventName,
-        object?[] args,
-        int timeoutMs,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateEmitEventName(eventName);
-        cancellationToken.ThrowIfCancellationRequested();
-        throw new NotSupportedException("Socket event emission is implemented in Todo 18.");
-    }
-
-    /// <inheritdoc />
     public Task JoinAsync(string room, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -410,6 +390,8 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
             _cleanedUp = true;
             _connected = false;
         }
+
+        FailPendingAcks("socket disconnected");
 
         if (_namespace is not null)
         {
@@ -574,6 +556,8 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
                 _connected = false;
                 _cleanedUp = true;
             }
+
+            FailPendingAcks("socket disconnected");
 
             await InvokeListenersAsync(
                 "disconnect",

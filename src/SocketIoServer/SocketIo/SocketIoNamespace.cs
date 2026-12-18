@@ -300,9 +300,14 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
         SocketIoDecodedPacket packet,
         CancellationToken cancellationToken = default)
     {
-        // Inbound EVENT/ACK dispatch is implemented in Todo 18. Lifecycle packets (CONNECT/DISCONNECT)
-        // are owned by SocketIoClient and this namespace's connect/disconnect hooks.
-        return Task.CompletedTask;
+        ArgumentNullException.ThrowIfNull(socket);
+        ArgumentNullException.ThrowIfNull(packet);
+        if (packet.Type is not (SocketIoPacketType.Event or SocketIoPacketType.Ack))
+        {
+            return Task.CompletedTask;
+        }
+
+        return socket.HandleInboundPacketAsync(packet, cancellationToken);
     }
 
     /// <inheritdoc />

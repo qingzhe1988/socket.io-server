@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Queeny.Registry.Protocol.Abstractions;
 using Queeny.Registry.Protocol.EngineIo;
 using Queeny.Registry.Protocol.Metrics;
 
@@ -114,15 +115,32 @@ public class SocketIoConnectionSession
         if (packet.Id.HasValue)
         {
             var ackId = packet.Id.Value;
+            var ackNamespace = packet.Namespace;
+            var ackInvoked = 0;
             ackResponder = async (ackArgs) =>
             {
+                if (Interlocked.Exchange(ref ackInvoked, 1) != 0)
+                {
+                    return;
+                }
+
+                if (_conn is null || _conn.IsClosed)
+                {
+                    return;
+                }
+
                 var ackJson = ackArgs != null && ackArgs.Length > 0
                     ? JsonSerializer.Serialize(ackArgs)
                     : "[]";
                 var ackPacket = new SocketIoPacket(
-                    SocketIoPacketType.Ack, "/", ackJson, ackId, 0);
+                    SocketIoPacketType.Ack, ackNamespace, ackJson, ackId, 0);
                 var eioPacket = new EngineIoPacket(
                     EngineIoPacketType.Message, ackPacket.Encode());
+                if (_conn.IsClosed)
+                {
+                    return;
+                }
+
                 await _conn.SendFrameAsync(eioPacket);
             };
         }
@@ -142,25 +160,13 @@ public class SocketIoConnectionSession
         if (root.ValueKind != JsonValueKind.Array)
             return;
 
-        if (root.GetArrayLength() == 0)
+        var args = new object[root.GetArrayLength()];
+        var index = 0;
+        foreach (var element in root.EnumerateArray())
         {
-            await _outboundAckRegistry.InvokeAsync(packet.Id.Value, Array.Empty<object>());
-            return;
+            args[index++] = ProtocolValue.FromJsonElement(element)!;
         }
 
-        var first = root[0];
-        var arg = (object?)(first.ValueKind switch
-        {
-            JsonValueKind.String => first.GetString(),
-            JsonValueKind.Number => first.GetDouble(),
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            JsonValueKind.Null => null,
-            _ => first.GetRawText()
-        });
-
-        await _outboundAckRegistry.InvokeAsync(
-            packet.Id.Value,
-            arg is not null ? new[] { arg } : Array.Empty<object>());
+        await _outboundAckRegistry.InvokeAsync(packet.Id.Value, args);
     }
 }
