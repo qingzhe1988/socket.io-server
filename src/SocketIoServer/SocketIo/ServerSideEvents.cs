@@ -201,7 +201,7 @@ public partial class SocketIoNamespace : ISocketIoServerSideEmitTarget
 
     /// <summary>
     /// Fails all in-flight server-side emit requests owned by this namespace and releases their timers.
-    /// Intended to be called from server shutdown (Todo 21 <c>CloseAsync</c>) so callers never hang.
+    /// Intended to be called from server shutdown (<c>CloseAsync</c>) so callers never hang.
     /// </summary>
     /// <param name="reason">Error text reported to pending callers.</param>
     internal void FailPendingServerSideEmits(string reason)
@@ -374,6 +374,7 @@ public partial class SocketIoNamespace : ISocketIoServerSideEmitTarget
             return;
         }
 
+        _options.Diagnostics.AckTimeout("serverSideEmit");
         pending.Completion.TrySetResult(SocketIoServerSideEmitResult.TimedOut(0, expectedPeers));
     }
 
@@ -554,7 +555,7 @@ public partial class SocketIoServer
 
     /// <summary>
     /// Fails pending server-side emit requests across all namespaces and releases their timers.
-    /// Shutdown hook for Todo 21 <c>CloseAsync</c>.
+    /// Shutdown hook for <c>CloseAsync</c>.
     /// </summary>
     /// <param name="reason">Error text reported to pending callers.</param>
     internal void FailPendingServerSideEmits(string reason = "server shutting down")

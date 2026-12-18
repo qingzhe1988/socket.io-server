@@ -158,6 +158,39 @@ for csproj in projects:
             if target_rel not in ALLOWED_TEST_REFERENCES:
                 report(csproj, line, f"test project may only reference core/AspNetCore/Redis projects (found '{include}')")
 
+CORE_SOURCE_ROOT = os.path.join(root, "src", "SocketIoServer")
+LEGACY_METRICS = os.path.realpath(os.path.join(CORE_SOURCE_ROOT, "Metrics", "RegistryMetrics.cs"))
+SOURCE_RULES = (
+    (
+        re.compile(r"\bRegistryMetrics\b"),
+        "static metrics coupling via RegistryMetrics is forbidden in core protocol/engine sources; use injected ISocketIoDiagnostics",
+    ),
+    (
+        re.compile(r"\bTODO\b"),
+        "obsolete TODO marker is forbidden in core sources",
+    ),
+    (
+        re.compile(r"\bFIXME\b"),
+        "obsolete FIXME marker is forbidden in core sources",
+    ),
+)
+source_files_checked = 0
+
+for dirpath, dirnames, filenames in os.walk(CORE_SOURCE_ROOT):
+    dirnames[:] = sorted(d for d in dirnames if d not in {"bin", "obj"})
+    for filename in sorted(filenames):
+        if not filename.endswith(".cs"):
+            continue
+        path = os.path.join(dirpath, filename)
+        if os.path.realpath(path) == LEGACY_METRICS:
+            continue
+        source_files_checked += 1
+        with open(path, encoding="utf-8") as handle:
+            for line_no, line in enumerate(handle, 1):
+                for pattern, message in SOURCE_RULES:
+                    if pattern.search(line):
+                        report(path, line_no, message)
+
 if errors:
     print(f"Project boundary verification FAILED ({len(errors)} violation(s)):", file=sys.stderr)
     for error in errors:
@@ -165,7 +198,8 @@ if errors:
     sys.exit(1)
 
 print(
-    f"Project boundary verification passed: checked {len(projects)} project(s); "
-    "core has zero PackageReference and no forbidden project/framework references."
+    f"Project boundary verification passed: checked {len(projects)} project(s) and "
+    f"{source_files_checked} core source file(s); core has zero PackageReference and no "
+    "forbidden project/framework/source references."
 )
 PY

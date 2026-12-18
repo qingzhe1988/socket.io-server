@@ -11,8 +11,8 @@ namespace Queeny.Registry.Protocol.SocketIo;
 /// adapter-facing <see cref="IAdapterLocalSocket"/> view and lifecycle/handshake/room/listener state.
 /// </summary>
 /// <remarks>
-/// Event dispatch from inbound EVENT/ACK packets and outbound emit/ack plumbing belong to Todo 18;
-/// this type exposes listener registration plus the reserved lifecycle/error seams those layers use.
+/// Listener registration is exposed here; inbound event dispatch and outbound emit/ack plumbing are
+/// implemented in the partial <c>SocketIoSocket.Events</c> declaration.
 /// </remarks>
 public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISocketIoRemoteSocket, IBroadcastAckCleaner
 {

@@ -117,9 +117,9 @@ public sealed class SocketIoClientNamespaceRegistry : ISocketIoClientNamespaceRe
 
 /// <summary>
 /// Namespace-layer hook used by <see cref="SocketIoClient"/> for static namespace CONNECT,
-/// packet routing and disconnect cleanup. Todo 17 implements this hook on the namespace/socket
-/// lifecycle layer; the client bridge owns packet framing, socket id generation, CONNECT ack and
-/// connect timeout.
+/// packet routing and disconnect cleanup. The namespace/socket lifecycle layer implements this
+/// hook; the client bridge owns packet framing, socket id generation, CONNECT ack and connect
+/// timeout.
 /// </summary>
 public interface ISocketIoClientNamespaceHandler
 {

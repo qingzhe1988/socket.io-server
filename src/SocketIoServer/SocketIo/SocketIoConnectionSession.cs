@@ -1,13 +1,14 @@
 using System.Text.Json;
 using Queeny.Registry.Protocol.Abstractions;
+using Queeny.Registry.Protocol.Diagnostics;
 using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Metrics;
 
 namespace Queeny.Registry.Protocol.SocketIo;
 
 public class SocketIoConnectionSession
 {
     private readonly EngineIoConnection _conn;
+    private readonly ISocketIoDiagnostics _diagnostics;
     private readonly Dictionary<string, Func<JsonElement[], Func<object[]?, Task>?, Task>> _handlers = new();
     private readonly AckRegistry _outboundAckRegistry = new();
     private int _outboundAckIdCounter;
@@ -18,8 +19,14 @@ public class SocketIoConnectionSession
     public int PendingAckCount => _outboundAckRegistry.Count;
 
     public SocketIoConnectionSession(EngineIoConnection conn)
+        : this(conn, conn?.Options.Diagnostics ?? NoOpSocketIoDiagnostics.Instance)
+    {
+    }
+
+    internal SocketIoConnectionSession(EngineIoConnection conn, ISocketIoDiagnostics diagnostics)
     {
         _conn = conn;
+        _diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
     }
 
     public void On(string eventName, Func<JsonElement[], Func<object[]?, Task>?, Task> handler)
@@ -47,7 +54,6 @@ public class SocketIoConnectionSession
         var ackId = Interlocked.Increment(ref _outboundAckIdCounter) - 1;
         var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        RegistryMetrics.Instance.IncrementOutboundAcksIssued();
         _outboundAckRegistry.Register(ackId, response =>
         {
             var result = response is { Length: > 0 } && response[0] is string s
@@ -57,7 +63,7 @@ public class SocketIoConnectionSession
             return Task.CompletedTask;
         }, timeoutMs, _ =>
         {
-            RegistryMetrics.Instance.IncrementOutboundAckTimeouts();
+            _diagnostics.AckTimeout("socket");
             tcs.TrySetResult(null);
         });
 
@@ -94,8 +100,6 @@ public class SocketIoConnectionSession
 
     private async Task HandleEventAsync(SocketIoPacket packet)
     {
-        RegistryMetrics.Instance.IncrementInboundEvents();
-
         if (string.IsNullOrEmpty(packet.Data))
             return;
 
@@ -150,8 +154,6 @@ public class SocketIoConnectionSession
 
     private async Task HandleAckAsync(SocketIoPacket packet)
     {
-        RegistryMetrics.Instance.IncrementInboundAcks();
-
         if (!packet.Id.HasValue || string.IsNullOrEmpty(packet.Data))
             return;
 

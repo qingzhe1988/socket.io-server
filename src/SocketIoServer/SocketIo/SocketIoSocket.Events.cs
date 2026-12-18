@@ -332,6 +332,7 @@ public partial class SocketIoSocket
         }
 
         entry.DisposeTimer();
+        _namespace?.Options.Diagnostics.AckTimeout("socket");
         entry.Completion.TrySetResult(SocketIoAckResult.Timeout());
     }
 
