@@ -603,6 +603,47 @@ public sealed class EngineIoPollingTests
         Assert.Equal(0, overTime.ActiveTimerCount);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HostRequestBodyLimitSignal_MapsTo413PayloadTooLarge_Not400(bool throwSynchronously)
+    {
+        var time = new ManualTimeProvider();
+        var options = new SocketIoServerOptions { TimeProvider = time };
+        var transport = new PollingTransport(options);
+        var connection = new EngineIoConnection("sid-host-body-limit", transport, options);
+        transport.Connection = connection;
+        string? closeReason = null;
+        string? closeDescription = null;
+        connection.Closed += (reason, description) =>
+        {
+            closeReason = reason;
+            closeDescription = description;
+        };
+        try
+        {
+            var response = await transport.HandleRequestAsync(
+                CreateRequest(
+                    "POST",
+                    stream: new BodyLimitSignalStream(throwSynchronously),
+                    contentLength: null));
+
+            Assert.NotNull(response);
+            Assert.Equal(413, response!.StatusCode);
+            Assert.Empty(response.Body);
+            Assert.Null(response.ContentType);
+            Assert.Equal("transport error", closeReason);
+            Assert.Equal("payload too large", closeDescription);
+            Assert.True(transport.IsClosed);
+        }
+        finally
+        {
+            await connection.DisposeAsync();
+        }
+
+        Assert.Equal(0, time.ActiveTimerCount);
+    }
+
     [Fact]
     public async Task MaxBufferedChunks_ExactAcceptedAndOneOver413()
     {
@@ -1246,6 +1287,55 @@ public sealed class EngineIoPollingTests
             _current.AsSpan(_currentOffset, toCopy).CopyTo(buffer);
             _currentOffset += toCopy;
             return toCopy;
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private sealed class BodyLimitSignalStream : Stream
+    {
+        private readonly bool _throwSynchronously;
+
+        public BodyLimitSignalStream(bool throwSynchronously)
+        {
+            _throwSynchronously = throwSynchronously;
+        }
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) =>
+            throw new EngineIoRequestBodyTooLargeException();
+
+        public override ValueTask<int> ReadAsync(
+            Memory<byte> buffer,
+            CancellationToken cancellationToken = default)
+        {
+            if (_throwSynchronously)
+            {
+                throw new EngineIoRequestBodyTooLargeException();
+            }
+
+            return ValueTask.FromException<int>(new EngineIoRequestBodyTooLargeException());
         }
 
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();

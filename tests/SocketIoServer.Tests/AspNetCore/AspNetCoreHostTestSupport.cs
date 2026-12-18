@@ -118,6 +118,87 @@ internal sealed class TestHttpHost : IAsyncDisposable
         return Encoding.ASCII.GetString(collected.GetBuffer(), 0, checked((int)collected.Length));
     }
 
+    public async Task<RawHttpResult> SendRawRequestAsync(byte[] requestBytes)
+    {
+        ArgumentNullException.ThrowIfNull(requestBytes);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, Port, cts.Token).ConfigureAwait(false);
+        await using var stream = tcp.GetStream();
+        await stream.WriteAsync(requestBytes, cts.Token).ConfigureAwait(false);
+        await stream.FlushAsync(cts.Token).ConfigureAwait(false);
+
+        using var collected = new MemoryStream();
+        var buffer = new byte[8192];
+        while (true)
+        {
+            var read = await stream.ReadAsync(buffer, cts.Token).ConfigureAwait(false);
+            if (read == 0)
+            {
+                break;
+            }
+
+            collected.Write(buffer, 0, read);
+        }
+
+        var all = collected.ToArray();
+        var headerEnd = FindHeaderEnd(all);
+        if (headerEnd < 0)
+        {
+            throw new InvalidDataException(
+                $"HTTP response did not contain a complete header block: {Encoding.ASCII.GetString(all)}");
+        }
+
+        var headerText = Encoding.ASCII.GetString(all, 0, headerEnd);
+        var lines = headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        if (lines.Length == 0)
+        {
+            throw new InvalidDataException("HTTP response header block was empty.");
+        }
+
+        var statusParts = lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (statusParts.Length < 2 || !int.TryParse(statusParts[1], out var statusCode))
+        {
+            throw new InvalidDataException($"Invalid HTTP status line: {lines[0]}");
+        }
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            var colon = line.IndexOf(':');
+            if (colon <= 0)
+            {
+                continue;
+            }
+
+            var name = line[..colon].Trim();
+            var value = line[(colon + 1)..].Trim();
+            headers[name] = headers.TryGetValue(name, out var existing) ? existing + ", " + value : value;
+        }
+
+        var bodyStart = Math.Min(headerEnd, all.Length);
+        var body = all[bodyStart..];
+        return new RawHttpResult(statusCode, headers, body);
+    }
+
+    private static int FindHeaderEnd(byte[] data)
+    {
+        for (var i = 3; i < data.Length; i++)
+        {
+            if (data[i - 3] == (byte)'\r'
+                && data[i - 2] == (byte)'\n'
+                && data[i - 1] == (byte)'\r'
+                && data[i] == (byte)'\n')
+            {
+                return i + 1;
+            }
+        }
+
+        return -1;
+    }
+
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
@@ -255,3 +336,5 @@ internal static class SocketIoTestClient
         return body;
     }
 }
+
+internal sealed record RawHttpResult(int StatusCode, Dictionary<string, string> Headers, byte[] Body);

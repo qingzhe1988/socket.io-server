@@ -519,6 +519,11 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
                 {
                     readTask = request.Body.ReadAsync(buffer.AsMemory(), op.BodyCts.Token).AsTask();
                 }
+                catch (EngineIoRequestBodyTooLargeException)
+                {
+                    AbortPost(op, new PostAbort(413, "payload too large", TriggerError: true));
+                    return await FinishAbortedPostAsync(op, request).ConfigureAwait(false);
+                }
                 catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException)
                 {
                     if (op.AbortResult is null)
@@ -540,6 +545,11 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
                 try
                 {
                     read = await readTask.ConfigureAwait(false);
+                }
+                catch (EngineIoRequestBodyTooLargeException)
+                {
+                    AbortPost(op, new PostAbort(413, "payload too large", TriggerError: true));
+                    return await FinishAbortedPostAsync(op, request).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {

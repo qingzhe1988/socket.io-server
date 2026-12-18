@@ -19,6 +19,9 @@ internal sealed class SocketIoMiddleware
         "Socket.IO WebSocket upgrades require the ASP.NET Core WebSockets middleware. " +
         "Call 'app.UseWebSockets()' before 'app.UseSocketIo(...)' in the request pipeline.";
 
+    private const long ChunkedEncodingWorstCaseRatio = 6;
+    private const long ChunkedEncodingTerminatorBytes = 5;
+
     private readonly RequestDelegate _next;
     private readonly ISocketIoServer _serverContract;
     private readonly string _effectivePath;
@@ -178,7 +181,31 @@ internal sealed class SocketIoMiddleware
             return;
         }
 
-        feature.MaxRequestBodySize = _maxHttpBufferSize;
+        feature.MaxRequestBodySize = ResolveHostRequestBodyLimit(context.Request);
+    }
+
+    private long? ResolveHostRequestBodyLimit(HttpRequest request)
+    {
+        if (_maxHttpBufferSize is not { } max)
+        {
+            return null;
+        }
+
+        if (!HeaderContainsToken(request, "Transfer-Encoding", "chunked"))
+        {
+            return max;
+        }
+
+        // Kestrel counts the encoded chunked framing bytes (chunk size lines, CRLFs and the final
+        // zero chunk) against MaxRequestBodySize. A valid chunked body of exactly `max` decoded bytes
+        // can therefore exceed `max` at the host layer even though Engine.IO must accept it (Node
+        // counts decoded payload bytes). The worst case is one-byte chunks: 3 bytes for the size
+        // line + 1 payload byte + 2 trailing CRLF bytes = 6 encoded bytes per payload byte, plus the
+        // 5-byte terminator. Core still enforces the exact decoded limit (`totalBytes > max` -> 413).
+        var hostLimit = max > (long.MaxValue - ChunkedEncodingTerminatorBytes) / ChunkedEncodingWorstCaseRatio
+            ? long.MaxValue
+            : (max * ChunkedEncodingWorstCaseRatio) + ChunkedEncodingTerminatorBytes;
+        return hostLimit;
     }
 
     private static EngineIoHttpRequest CreateEngineIoRequest(
@@ -205,7 +232,7 @@ internal sealed class SocketIoMiddleware
             QueryString = queryString,
             Query = EngineIoRequestQuery.ParseQueryString(queryString),
             Headers = headers,
-            Body = context.Request.Body,
+            Body = new AspNetCoreEngineIoRequestBodyStream(context.Request.Body),
             ContentLength = contentLength,
             RemoteAddress = context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
             Secure = context.Request.IsHttps,

@@ -392,6 +392,114 @@ public sealed class AspNetCoreHostTests
     }
 
     [Fact]
+    public async Task ChunkedPollingBodyLimit_AcceptsExactWithNoContentLength_AndRejectsOneOverWith413Empty()
+    {
+        const int limit = 262_144;
+        var server = CreateEchoServer("/socket.io/", "pong", maxHttpBufferSize: limit);
+        await using var host = await TestHttpHost.StartAsync(app => app.UseSocketIo(server));
+        try
+        {
+            using var cts = SocketIoTestClient.NewTimeout();
+
+            // Chunked polling POST under the limit is accepted without a declared Content-Length.
+            var (underSid, _) = await SocketIoTestClient.PollingHandshakeAsync(
+                host.Client,
+                "/socket.io/?EIO=4&transport=polling",
+                cts.Token);
+            var underPayload = Encoding.UTF8.GetBytes("40");
+            var under = await host.SendRawRequestAsync(
+                BuildRawChunkedPollingPost(host, "/socket.io/", underSid, underPayload, chunkSize: 1));
+            Assert.Equal(200, under.StatusCode);
+            Assert.Equal("ok", Encoding.UTF8.GetString(under.Body));
+            Assert.Equal("2", under.Headers["Content-Length"]);
+            Assert.Equal("text/html", under.Headers["Content-Type"]);
+
+            // A chunked payload whose decoded body is exactly maxHttpBufferSize is accepted.
+            var (exactSid, _) = await SocketIoTestClient.PollingHandshakeAsync(
+                host.Client,
+                "/socket.io/?EIO=4&transport=polling",
+                cts.Token);
+            var exactPayload = Encoding.UTF8.GetBytes(BuildConnectPayload(limit));
+            Assert.Equal(limit, exactPayload.Length);
+            var exact = await host.SendRawRequestAsync(
+                BuildRawChunkedPollingPost(host, "/socket.io/", exactSid, exactPayload, chunkSize: 16_384));
+            Assert.Equal(200, exact.StatusCode);
+            Assert.Equal("ok", Encoding.UTF8.GetString(exact.Body));
+            Assert.Equal("2", exact.Headers["Content-Length"]);
+            Assert.Equal("text/html", exact.Headers["Content-Type"]);
+
+            // One byte over the decoded limit returns 413 with an empty body and no Content-Type.
+            var (overSid, _) = await SocketIoTestClient.PollingHandshakeAsync(
+                host.Client,
+                "/socket.io/?EIO=4&transport=polling",
+                cts.Token);
+            var oneOverPayload = Encoding.UTF8.GetBytes(BuildConnectPayload(limit + 1));
+            Assert.Equal(limit + 1, oneOverPayload.Length);
+            var over = await host.SendRawRequestAsync(
+                BuildRawChunkedPollingPost(host, "/socket.io/", overSid, oneOverPayload, chunkSize: 16_384));
+            Assert.Equal(413, over.StatusCode);
+            Assert.Empty(over.Body);
+            Assert.Equal("0", over.Headers["Content-Length"]);
+            Assert.False(over.Headers.ContainsKey("Content-Type"));
+
+            // Declared Content-Length over the limit still returns 413 empty.
+            var (declaredSid, _) = await SocketIoTestClient.PollingHandshakeAsync(
+                host.Client,
+                "/socket.io/?EIO=4&transport=polling",
+                cts.Token);
+            using var declared = await SocketIoTestClient.PollingPostAsync(
+                host.Client,
+                "/socket.io/",
+                declaredSid,
+                BuildConnectPayload(limit + 1),
+                cts.Token);
+            Assert.Equal((HttpStatusCode)413, declared.StatusCode);
+            Assert.Equal(string.Empty, await declared.Content.ReadAsStringAsync(cts.Token));
+            Assert.Equal(0, declared.Content.Headers.ContentLength);
+        }
+        finally
+        {
+            await server.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
+    public async Task ChunkedPollingPost_KestrelRequestBodyLimitException_MapsTo413Empty()
+    {
+        const int limit = 128;
+        var server = CreateEchoServer("/socket.io/", "pong", maxHttpBufferSize: limit);
+        await using var host = await TestHttpHost.StartAsync(app => app.UseSocketIo(server));
+        try
+        {
+            using var cts = SocketIoTestClient.NewTimeout();
+            var (sid, _) = await SocketIoTestClient.PollingHandshakeAsync(
+                host.Client,
+                "/socket.io/?EIO=4&transport=polling",
+                cts.Token);
+
+            // Valid chunked framing whose raw encoded size exceeds the host limit because of a
+            // large chunk extension; Kestrel rejects the body read and the host/core seam maps it.
+            var payload = Encoding.UTF8.GetBytes("40");
+            var requestBytes = BuildRawChunkedPollingPost(
+                host,
+                "/socket.io/",
+                sid,
+                payload,
+                chunkSize: payload.Length,
+                firstChunkExtension: ";pad=" + new string('x', 1024));
+            var response = await host.SendRawRequestAsync(requestBytes);
+            Assert.Equal(413, response.StatusCode);
+            Assert.Empty(response.Body);
+            Assert.Equal("0", response.Headers["Content-Length"]);
+            Assert.False(response.Headers.ContainsKey("Content-Type"));
+        }
+        finally
+        {
+            await server.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
     public async Task BodyLimits_100MBAndUnbounded_AlignKestrelFeature_And100MBOneOverRejectsWithoutAllocation()
     {
         const int hugeLimit = 100_000_000;
@@ -937,6 +1045,41 @@ public sealed class AspNetCoreHostTests
         {
             await invalidServer.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
         }
+    }
+
+    private static byte[] BuildRawChunkedPollingPost(
+        TestHttpHost host,
+        string path,
+        string sid,
+        byte[] payload,
+        int chunkSize,
+        string? firstChunkExtension = null)
+    {
+        using var request = new MemoryStream();
+        var head =
+            $"POST {path}?EIO=4&transport=polling&sid={Uri.EscapeDataString(sid)} HTTP/1.1\r\n" +
+            $"Host: 127.0.0.1:{host.Port}\r\n" +
+            "Connection: close\r\n" +
+            "Content-Type: text/plain\r\n" +
+            "Transfer-Encoding: chunked\r\n" +
+            "\r\n";
+        request.Write(Encoding.ASCII.GetBytes(head));
+
+        var offset = 0;
+        var firstChunk = true;
+        while (offset < payload.Length)
+        {
+            var length = Math.Min(chunkSize, payload.Length - offset);
+            var extension = firstChunk && firstChunkExtension is not null ? firstChunkExtension : string.Empty;
+            request.Write(Encoding.ASCII.GetBytes($"{length:x}{extension}\r\n"));
+            request.Write(payload, offset, length);
+            request.Write(Encoding.ASCII.GetBytes("\r\n"));
+            offset += length;
+            firstChunk = false;
+        }
+
+        request.Write(Encoding.ASCII.GetBytes("0\r\n\r\n"));
+        return request.ToArray();
     }
 
     private static string BuildConnectPayload(int length)
