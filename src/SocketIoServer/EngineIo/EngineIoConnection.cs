@@ -54,6 +54,9 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
 
     internal IEngineIoConnectionTransport CurrentTransport => _transport;
 
+    /// <summary>Originating HTTP upgrade/handshake request metadata captured by <see cref="EngineIoServer"/>.</summary>
+    internal EngineIoHttpRequest? HandshakeRequest { get; set; }
+
     /// <summary>Transport name used for this connection (<c>polling</c> or <c>websocket</c>).</summary>
     public string TransportName => _transport.Name;
 

@@ -1,49 +1,102 @@
-// Socket.IO 服务端 — 命名空间管理、连接接入、事件分发
 using Queeny.Registry.Protocol.Abstractions;
+using Queeny.Registry.Protocol.Adapters;
+using Queeny.Registry.Protocol.Diagnostics;
 using Queeny.Registry.Protocol.EngineIo;
 using Queeny.Registry.Protocol.Options;
 
 namespace Queeny.Registry.Protocol.SocketIo;
 
-/// <summary>
-/// Socket.IO 服务端核心：管理 namespace、处理连接、事件路由。
-/// </summary>
-public partial class SocketIoServer : ISocketIoClientNamespaceRegistry
+public partial class SocketIoServer : ISocketIoServer, ISocketIoClientNamespaceRegistry
 {
-    /// <summary>已连接的 Engine.IO 连接（sid -> 连接）</summary>
-    private readonly Dictionary<string, EngineIoConnection> _connections = new();
-
-    /// <summary>默认命名空间</summary>
     public const string DefaultNamespace = "/";
 
     private readonly object _namespacesGate = new();
     private readonly Dictionary<string, SocketIoNamespace> _namespaces = new(StringComparer.Ordinal);
     private readonly SocketIoServerOptions _options;
     private readonly SocketIoNamespace _rootNamespace;
+    private readonly EngineIoServer? _engine;
+    private readonly IEngineIoServer _engineBackend;
+    private Func<SocketIoNamespace, IAdapter>? _adapterFactory;
 
-    /// <summary>Creates a server with default options.</summary>
     public SocketIoServer()
-        : this(new SocketIoServerOptions())
+        : this(new SocketIoServerOptions(), (TimeProvider?)null, (IEngineIoServer?)null)
     {
     }
 
-    /// <summary>Creates a server with explicit options.</summary>
-    /// <param name="options">Server options supplying adapter factory, time source and diagnostics.</param>
     public SocketIoServer(SocketIoServerOptions options)
+        : this(options, (TimeProvider?)null, (IEngineIoServer?)null)
     {
-        _options = (options ?? throw new ArgumentNullException(nameof(options))).Validate();
-        _rootNamespace = new SocketIoNamespace(DefaultNamespace, _options);
-        _namespaces[DefaultNamespace] = _rootNamespace;
     }
 
-    /// <summary>Server options used by this instance and its namespaces.</summary>
+    public SocketIoServer(TimeProvider timeProvider)
+        : this(new SocketIoServerOptions(), timeProvider, (IEngineIoServer?)null)
+    {
+    }
+
+    public SocketIoServer(SocketIoServerOptions options, TimeProvider timeProvider)
+        : this(options, timeProvider, (IEngineIoServer?)null)
+    {
+    }
+
+    public SocketIoServer(SocketIoServerOptions options, EngineIoServer engine)
+        : this(options, (TimeProvider?)null, (IEngineIoServer)(engine ?? throw new ArgumentNullException(nameof(engine))))
+    {
+    }
+
+    public SocketIoServer(SocketIoServerOptions options, TimeProvider timeProvider, EngineIoServer engine)
+        : this(options, timeProvider, (IEngineIoServer)(engine ?? throw new ArgumentNullException(nameof(engine))))
+    {
+    }
+
+    internal SocketIoServer(SocketIoServerOptions options, IEngineIoServer engine)
+        : this(options, (TimeProvider?)null, engine ?? throw new ArgumentNullException(nameof(engine)))
+    {
+    }
+
+    private SocketIoServer(SocketIoServerOptions options, TimeProvider? timeProvider, IEngineIoServer? engine)
+    {
+        _options = PrepareOptions(options, timeProvider);
+        _adapterFactory = _options.AdapterFactory;
+        _rootNamespace = new SocketIoNamespace(DefaultNamespace, _options, _adapterFactory);
+        _namespaces[DefaultNamespace] = _rootNamespace;
+
+        if (engine is EngineIoServer concreteEngine)
+        {
+            _engine = concreteEngine;
+            _engineBackend = concreteEngine;
+        }
+        else if (engine is not null)
+        {
+            _engineBackend = engine;
+        }
+        else
+        {
+            _engine = new EngineIoServer(_options);
+            _engineBackend = _engine;
+        }
+
+        if (_engine is not null)
+        {
+            WireEngine(_engine);
+        }
+    }
+
     public SocketIoServerOptions Options => _options;
 
-    /// <summary>Root (<c>/</c>) namespace.</summary>
+    public string Path => _options.NormalizedPath;
+
     public SocketIoNamespace Sockets => _rootNamespace;
 
-    /// <summary>Returns or creates a static namespace normalized to start with <c>/</c>.</summary>
-    /// <param name="name">Namespace name such as <c>/</c> or <c>/sdtus</c>.</param>
+    public EngineIoServer Engine =>
+        _engine ?? throw new InvalidOperationException(
+            "This SocketIoServer was constructed with a custom IEngineIoServer; access ISocketIoServer.Engine instead.");
+
+    IEngineIoServer ISocketIoServer.Engine => _engineBackend;
+
+    public TimeProvider TimeProvider => _options.TimeProvider;
+
+    public ISocketIoDiagnostics Diagnostics => _options.Diagnostics;
+
     public SocketIoNamespace Of(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -60,17 +113,54 @@ public partial class SocketIoServer : ISocketIoClientNamespaceRegistry
                 return existing;
             }
 
-            var created = new SocketIoNamespace(normalized, _options);
+            var created = new SocketIoNamespace(normalized, _options, _adapterFactory);
             _namespaces[normalized] = created;
             return created;
         }
     }
 
-    /// <summary>Registers middleware on the root namespace only.</summary>
-    /// <param name="middleware">Middleware executed for root namespace CONNECT requests.</param>
     public void Use(SocketIoMiddleware middleware) => Sockets.Use(middleware);
 
-    /// <inheritdoc />
+    public void OnConnection(SocketIoConnectionEventHandler handler) => Sockets.OnConnection(handler);
+
+    public void SetAdapter(Func<SocketIoNamespace, IAdapter> adapterFactory)
+    {
+        ArgumentNullException.ThrowIfNull(adapterFactory);
+
+        SocketIoNamespace[] namespaces;
+        lock (_namespacesGate)
+        {
+            if (_closing || _closed)
+            {
+                throw new InvalidOperationException("SocketIoServer is closed.");
+            }
+
+            namespaces = _namespaces.Values.Distinct().ToArray();
+        }
+
+        var created = new IAdapter[namespaces.Length];
+        for (var index = 0; index < namespaces.Length; index++)
+        {
+            created[index] = adapterFactory(namespaces[index])
+                ?? throw new InvalidOperationException("AdapterFactory returned null.");
+        }
+
+        lock (_namespacesGate)
+        {
+            if (_closing || _closed)
+            {
+                throw new InvalidOperationException("SocketIoServer is closed.");
+            }
+
+            _adapterFactory = adapterFactory;
+        }
+
+        for (var index = 0; index < namespaces.Length; index++)
+        {
+            namespaces[index].ReplaceAdapter(created[index]);
+        }
+    }
+
     public bool TryGetNamespace(string @namespace, out ISocketIoClientNamespaceHandler? handler)
     {
         if (string.IsNullOrWhiteSpace(@namespace))
@@ -93,9 +183,38 @@ public partial class SocketIoServer : ISocketIoClientNamespaceRegistry
         return false;
     }
 
-    // TODO: OnConnection(EngineIoConnection conn) — 处理新连接接入
-    // TODO: OnPacket(EngineIoConnection conn, SocketIoPacket packet) — 解析并分发事件
-    // TODO: On(string eventName, Func<...> handler) — 注册事件处理器
-    // TODO: SendEvent(string sid, string eventName, object[] args) — 发送事件到指定连接
-    // TODO: BroadcastToNamespace(string ns, string eventName, object[] args) — 向命名空间广播
+    private static SocketIoServerOptions PrepareOptions(
+        SocketIoServerOptions options,
+        TimeProvider? timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        options = options.Validate();
+        if (timeProvider is null || ReferenceEquals(options.TimeProvider, timeProvider))
+        {
+            return options;
+        }
+
+        return new SocketIoServerOptions
+        {
+            Path = options.Path,
+            AddTrailingSlash = options.AddTrailingSlash,
+            Transports = options.Transports,
+            AllowUpgrades = options.AllowUpgrades,
+            MaxHttpBufferSize = options.MaxHttpBufferSize,
+            PingInterval = options.PingInterval,
+            PingTimeout = options.PingTimeout,
+            UpgradeTimeout = options.UpgradeTimeout,
+            ConnectTimeout = options.ConnectTimeout,
+            HttpCompression = options.HttpCompression,
+            PerMessageDeflate = options.PerMessageDeflate,
+            Cookie = options.Cookie,
+            ServeClient = options.ServeClient,
+            Cors = options.Cors,
+            AdapterFactory = options.AdapterFactory,
+            HttpRequestBodyTimeout = options.HttpRequestBodyTimeout,
+            MaxBufferedChunks = options.MaxBufferedChunks,
+            TimeProvider = timeProvider,
+            Diagnostics = options.Diagnostics,
+        }.Validate();
+    }
 }

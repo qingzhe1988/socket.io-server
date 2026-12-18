@@ -316,7 +316,7 @@ public sealed class EngineIoServer : IEngineIoServer
         Session? session;
         lock (_gate)
         {
-            session = CreatePollingSessionLocked();
+            session = CreatePollingSessionLocked(request);
         }
 
         if (session is null)
@@ -464,7 +464,7 @@ public sealed class EngineIoServer : IEngineIoServer
         Session? session;
         lock (_gate)
         {
-            session = CreateWebSocketSessionLocked(webSocket);
+            session = CreateWebSocketSessionLocked(request, webSocket);
         }
 
         if (session is null)
@@ -617,7 +617,7 @@ public sealed class EngineIoServer : IEngineIoServer
         }
     }
 
-    private Session? CreatePollingSessionLocked()
+    private Session? CreatePollingSessionLocked(EngineIoHttpRequest request)
     {
         if (_closed)
         {
@@ -627,7 +627,10 @@ public sealed class EngineIoServer : IEngineIoServer
         var sid = EngineIoSidGenerator.GenerateUniqueId(
             id => _sessions.ContainsKey(id) || _pendingSessionIds.Contains(id));
         var transport = new PollingTransport(_options);
-        var connection = new EngineIoConnection(sid, transport, _options, null);
+        var connection = new EngineIoConnection(sid, transport, _options, request.RemoteAddress)
+        {
+            HandshakeRequest = request,
+        };
         transport.Connection = connection;
         var machine = new EngineIoUpgradeStateMachine(connection);
         var session = new Session(sid, connection, transport, machine);
@@ -636,7 +639,7 @@ public sealed class EngineIoServer : IEngineIoServer
         return session;
     }
 
-    private Session? CreateWebSocketSessionLocked(IEngineIoWebSocket webSocket)
+    private Session? CreateWebSocketSessionLocked(EngineIoHttpRequest request, IEngineIoWebSocket webSocket)
     {
         if (_closed)
         {
@@ -646,7 +649,10 @@ public sealed class EngineIoServer : IEngineIoServer
         var sid = EngineIoSidGenerator.GenerateUniqueId(
             id => _sessions.ContainsKey(id) || _pendingSessionIds.Contains(id));
         var transport = new WebSocketTransport(webSocket, _options);
-        var connection = new EngineIoConnection(sid, (IEngineIoConnectionTransport)transport, _options, null);
+        var connection = new EngineIoConnection(sid, (IEngineIoConnectionTransport)transport, _options, request.RemoteAddress)
+        {
+            HandshakeRequest = request,
+        };
         var machine = new EngineIoUpgradeStateMachine(connection);
         var session = new Session(sid, connection, null, machine);
         _pendingSessions.Add(session);

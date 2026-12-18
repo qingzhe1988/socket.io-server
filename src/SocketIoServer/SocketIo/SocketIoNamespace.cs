@@ -22,7 +22,7 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
     private int _nextAckId;
     private readonly SocketIoServerOptions _options;
     private readonly string _name;
-    private readonly IAdapter _adapter;
+    private IAdapter _adapter;
     private readonly List<SocketIoMiddleware> _middleware = new();
     private readonly List<SocketIoConnectionEventHandler> _connectionHandlers = new();
     private readonly Dictionary<string, SocketIoSocket> _sockets = new(StringComparer.Ordinal);
@@ -47,6 +47,14 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
     /// <param name="name">Namespace name such as <c>/</c> or <c>/sdtus</c>.</param>
     /// <param name="options">Server options supplying the adapter factory, time source and diagnostics.</param>
     public SocketIoNamespace(string name, SocketIoServerOptions options)
+        : this(name, options, (options ?? throw new ArgumentNullException(nameof(options))).AdapterFactory)
+    {
+    }
+
+    internal SocketIoNamespace(
+        string name,
+        SocketIoServerOptions options,
+        Func<SocketIoNamespace, IAdapter>? adapterFactory)
     {
         _options = (options ?? throw new ArgumentNullException(nameof(options))).Validate();
         var normalized = SocketIoClientNamespaceRegistry.NormalizeNamespace(name);
@@ -56,7 +64,7 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
         }
 
         _name = normalized;
-        _adapter = options.AdapterFactory?.Invoke(this)
+        _adapter = adapterFactory?.Invoke(this)
             ?? new InMemoryAdapter(this, _options.TimeProvider);
         if (_adapter is null)
         {
@@ -70,7 +78,7 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
     public string Name => _name;
 
     /// <inheritdoc />
-    public IAdapter Adapter => _adapter;
+    public IAdapter Adapter => Volatile.Read(ref _adapter);
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, SocketIoSocket> Sockets
@@ -178,7 +186,7 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
 
     internal BroadcastOperator CreateBroadcastOperator() =>
         new(
-            _adapter,
+            Adapter,
             this,
             this,
             _name,
