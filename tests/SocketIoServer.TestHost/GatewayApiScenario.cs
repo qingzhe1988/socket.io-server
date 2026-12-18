@@ -11,26 +11,62 @@ internal sealed class GatewayApiScenario
     private readonly Dictionary<string, ClientEntry> _clients = new(StringComparer.Ordinal);
     private readonly List<Dictionary<string, object?>> _subscriptions = new();
 
-    public GatewayApiScenario()
+    public GatewayApiScenario(TestHostOptions? hostOptions = null)
     {
-        var options = new SocketIoServerOptions
+        var corsOrigin = (object)"*";
+        IReadOnlyList<string> corsMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+        IReadOnlyList<string>? corsHeaders = null;
+        var corsCredentials = true;
+        if (hostOptions is not null)
+        {
+            corsOrigin = ResolveCorsOrigin(hostOptions.CorsOrigin);
+            corsMethods = hostOptions.CorsMethods ?? corsMethods;
+            corsHeaders = hostOptions.CorsHeaders;
+            corsCredentials = hostOptions.CorsCredentials ?? corsCredentials;
+        }
+
+        var serverOptions = new SocketIoServerOptions
         {
             Path = "/socket",
             Transports = ["websocket", "polling"],
             MaxHttpBufferSize = 100_000_000,
             Cors = new SocketIoCorsOptions
             {
-                Origin = "*",
-                Methods = ["GET", "POST", "PUT", "PATCH", "DELETE"],
-                Credentials = true,
+                Origin = corsOrigin,
+                Methods = corsMethods,
+                AllowedHeaders = corsHeaders,
+                Credentials = corsCredentials,
             },
         };
-        Server = new SocketIoServer(options);
+        Server = new SocketIoServer(serverOptions);
         Server.Sockets.Use(Middleware);
         Server.Sockets.OnConnection(HandleConnection);
     }
 
     public SocketIoServer Server { get; }
+
+    private static object ResolveCorsOrigin(string? raw)
+    {
+        if (raw is null)
+        {
+            return "*";
+        }
+
+        var trimmed = raw.Trim();
+        if (trimmed.Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (trimmed == "*")
+        {
+            return "*";
+        }
+
+        var origins = trimmed
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return origins.Length == 1 ? origins[0] : origins;
+    }
 
     public IReadOnlyList<SocketIoServer> Servers => [Server];
 

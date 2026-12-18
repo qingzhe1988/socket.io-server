@@ -37,7 +37,7 @@ internal sealed class TestHostRuntime : IAsyncDisposable
                 var sharedRoot = CreateSharedRootServer();
                 GatewayDevice = new GatewayDeviceScenario(sharedRoot);
                 Registry = new RegistryScenario(sharedRoot);
-                GatewayApi = new GatewayApiScenario();
+                GatewayApi = new GatewayApiScenario(options);
                 Rpc = new RpcScenario();
                 Terminal = new TerminalElectricScenario(electricOnly: false, sharedServer: Router.LegacyServer);
                 break;
@@ -52,7 +52,7 @@ internal sealed class TestHostRuntime : IAsyncDisposable
                 GatewayDevice = new GatewayDeviceScenario();
                 break;
             case "gateway-api":
-                GatewayApi = new GatewayApiScenario();
+                GatewayApi = new GatewayApiScenario(options);
                 break;
             case "registry":
                 Registry = new RegistryScenario();

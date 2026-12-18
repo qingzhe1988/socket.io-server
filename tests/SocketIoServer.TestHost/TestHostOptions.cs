@@ -28,6 +28,10 @@ internal sealed class TestHostOptions
     public string? ReadyFile { get; private init; }
     public RedisHostOptions Redis { get; private init; } = new();
     public int? ManagedPort { get; private init; }
+    public string? CorsOrigin { get; private init; }
+    public IReadOnlyList<string>? CorsMethods { get; private init; }
+    public IReadOnlyList<string>? CorsHeaders { get; private init; }
+    public bool? CorsCredentials { get; private init; }
 
     public bool IsProtocolSuiteMode => Mode is "eio-protocol-suite" or "sio-protocol-suite";
 
@@ -45,6 +49,10 @@ internal sealed class TestHostOptions
         bool redisSpecificResponse = false;
         int? redisRequestsTimeout = null;
         int? managedPort = null;
+        string? corsOrigin = null;
+        IReadOnlyList<string>? corsMethods = null;
+        IReadOnlyList<string>? corsHeaders = null;
+        bool? corsCredentials = null;
 
         for (var index = 0; index < args.Length; index++)
         {
@@ -112,12 +120,25 @@ internal sealed class TestHostOptions
                 case "--managed-port":
                     managedPort = ParsePort(NextValue(), "--managed-port");
                     break;
+                case "--cors-origin":
+                    corsOrigin = NextValue();
+                    break;
+                case "--cors-methods":
+                    corsMethods = ParseList(NextValue(), "--cors-methods");
+                    break;
+                case "--cors-headers":
+                    corsHeaders = ParseList(NextValue(), "--cors-headers");
+                    break;
+                case "--cors-credentials":
+                    corsCredentials = ParseRequiredBool(NextValue(), "--cors-credentials");
+                    break;
                 case "--help":
                 case "-h":
                     throw new ArgumentException(
                         "Usage: SocketIoServer.TestHost --mode <all|router|tunnel|gateway-device|gateway-api|registry|rpc|terminal|electric|terminal-electric|eio-protocol-suite|sio-protocol-suite> " +
                         "[--urls http://127.0.0.1:0] [--port 3000] [--ready-file path] [--redis-port 6399] " +
-                        "[--redis-host 127.0.0.1] [--redis-key socket.io] [--redis-specific-response] [--redis-requests-timeout 5000] [--managed-port 0]");
+                        "[--redis-host 127.0.0.1] [--redis-key socket.io] [--redis-specific-response] [--redis-requests-timeout 5000] [--managed-port 0] " +
+                        "[--cors-origin false|*|origin[,origin...]] [--cors-methods GET,POST] [--cors-headers x-one,x-two] [--cors-credentials true|false]");
                 default:
                     throw new ArgumentException($"Unknown option '{name}'. Use --help for supported options.");
             }
@@ -197,6 +218,11 @@ internal sealed class TestHostOptions
             throw new ArgumentException("--managed-port must be between 0 and 65535.");
         }
 
+        if (corsOrigin is not null && string.IsNullOrWhiteSpace(corsOrigin))
+        {
+            throw new ArgumentException("--cors-origin must be non-empty.");
+        }
+
         return new TestHostOptions
         {
             Mode = mode,
@@ -206,6 +232,10 @@ internal sealed class TestHostOptions
             ReadyFile = readyFile,
             Redis = redis,
             ManagedPort = managedPort,
+            CorsOrigin = corsOrigin,
+            CorsMethods = corsMethods,
+            CorsHeaders = corsHeaders,
+            CorsCredentials = corsCredentials,
         };
     }
 
@@ -218,6 +248,28 @@ internal sealed class TestHostOptions
         }
 
         return (raw, null);
+    }
+
+    private static IReadOnlyList<string> ParseList(string value, string optionName)
+    {
+        var parts = value
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0)
+        {
+            throw new ArgumentException($"{optionName} must contain at least one non-empty value.");
+        }
+
+        return parts;
+    }
+
+    private static bool ParseRequiredBool(string value, string optionName)
+    {
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "true" or "1" or "yes" => true,
+            "false" or "0" or "no" => false,
+            _ => throw new ArgumentException($"{optionName} must be true or false (received '{value}')."),
+        };
     }
 
     private static int ParsePort(string value, string optionName)
