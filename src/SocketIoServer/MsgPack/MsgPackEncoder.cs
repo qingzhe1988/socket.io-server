@@ -60,11 +60,20 @@ internal static class MsgPackEncoder
             case double d:
                 WriteFloat64(w, d);
                 break;
+            case DateTimeOffset dto:
+                WriteTimestamp(w, dto);
+                break;
+            case DateTime dt:
+                WriteTimestamp(w, ToUtcDateTimeOffset(dt));
+                break;
             case IDictionary<string, object?> map:
                 WriteMap(w, map);
                 break;
             case IReadOnlyDictionary<string, object?> map:
                 WriteMap(w, map);
+                break;
+            case IDictionary dictionary:
+                WriteNonGenericMap(w, dictionary);
                 break;
             case IEnumerable seq:
                 WriteArray(w, seq);
@@ -217,6 +226,58 @@ internal static class MsgPackEncoder
         WriteUInt64BE(w, unchecked((ulong)BitConverter.DoubleToInt64Bits(value)));
     }
 
+    private static DateTimeOffset ToUtcDateTimeOffset(DateTime value)
+    {
+        var utc = value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+        };
+        return new DateTimeOffset(utc, TimeSpan.Zero);
+    }
+
+    private static void WriteTimestamp(ArrayBufferWriter<byte> w, DateTimeOffset value)
+    {
+        const long Timestamp32MaxSeconds = 0xFFFF_FFFFL;
+        const long Timestamp64MaxSeconds = 0x3_FFFF_FFFFL;
+
+        long ticksSinceEpoch = value.UtcDateTime.Ticks - DateTime.UnixEpoch.Ticks;
+        long seconds = Math.DivRem(ticksSinceEpoch, TimeSpan.TicksPerSecond, out long remainderTicks);
+        if (remainderTicks < 0)
+        {
+            seconds -= 1;
+            remainderTicks += TimeSpan.TicksPerSecond;
+        }
+
+        uint nanos = checked((uint)(remainderTicks * 100));
+
+        if (seconds >= 0 && seconds <= Timestamp64MaxSeconds)
+        {
+            if (nanos == 0 && seconds <= Timestamp32MaxSeconds)
+            {
+                WriteByte(w, 0xd6);
+                WriteByte(w, 0xff);
+                WriteUInt32BE(w, (uint)seconds);
+                return;
+            }
+
+            uint high = (nanos << 2) | (uint)(seconds >> 32);
+            WriteByte(w, 0xd7);
+            WriteByte(w, 0xff);
+            WriteUInt32BE(w, high);
+            WriteUInt32BE(w, (uint)seconds);
+            return;
+        }
+
+        WriteByte(w, 0xc7);
+        WriteByte(w, 0x0c);
+        WriteByte(w, 0xff);
+        WriteUInt32BE(w, nanos);
+        WriteUInt32BE(w, unchecked((uint)(seconds >> 32)));
+        WriteUInt32BE(w, unchecked((uint)seconds));
+    }
+
     private static void WriteArray(ArrayBufferWriter<byte> w, IEnumerable seq)
     {
         var items = new List<object?>();
@@ -246,8 +307,35 @@ internal static class MsgPackEncoder
     private static void WriteMap(ArrayBufferWriter<byte> w, IEnumerable<KeyValuePair<string, object?>> pairs)
     {
         var list = new List<KeyValuePair<string, object?>>(pairs);
+        WriteMapHeader(w, list.Count);
+        foreach (var kv in list)
+        {
+            WriteString(w, kv.Key);
+            WriteValue(w, kv.Value);
+        }
+    }
 
-        int count = list.Count;
+    private static void WriteNonGenericMap(ArrayBufferWriter<byte> w, IDictionary dictionary)
+    {
+        var list = new List<KeyValuePair<string, object?>>(dictionary.Count);
+        foreach (DictionaryEntry entry in dictionary)
+        {
+            if (entry.Key is not string key)
+                throw new NotSupportedException(
+                    $"msgpack 编码不支持非字符串 map 键: {entry.Key?.GetType().FullName ?? "null"}");
+            list.Add(new KeyValuePair<string, object?>(key, entry.Value));
+        }
+
+        WriteMapHeader(w, list.Count);
+        foreach (var kv in list)
+        {
+            WriteString(w, kv.Key);
+            WriteValue(w, kv.Value);
+        }
+    }
+
+    private static void WriteMapHeader(ArrayBufferWriter<byte> w, int count)
+    {
         if (count <= 0x0f)
         {
             WriteByte(w, (byte)(0x80 | count));
@@ -261,12 +349,6 @@ internal static class MsgPackEncoder
         {
             WriteByte(w, 0xdf);
             WriteUInt32BE(w, (uint)count);
-        }
-
-        foreach (var kv in list)
-        {
-            WriteString(w, kv.Key);
-            WriteValue(w, kv.Value);
         }
     }
 

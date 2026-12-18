@@ -8,24 +8,39 @@ namespace Queeny.Registry.Protocol.MsgPack;
 /// <param name="Packet">ack 返回值（任意 msgpack 值）</param>
 public sealed record BroadcastAck(int Type, string RequestId, object? Packet)
 {
+    public const int RequestTypeValue = 9;
+
     public byte[] Encode() => MsgPack.Encode(ToValue());
 
-    public Dictionary<string, object?> ToValue() => new()
+    public Dictionary<string, object?> ToValue()
     {
-        ["type"] = Type,
-        ["requestId"] = RequestId,
-        ["packet"] = Packet
-    };
+        if (Type != RequestTypeValue)
+            throw new InvalidOperationException($"BroadcastAck.Type 必须为 {RequestTypeValue}，实际为 {Type}");
+        if (RequestId is null)
+            throw new InvalidOperationException("BroadcastAck.RequestId 不能为 null");
+
+        return new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["type"] = Type,
+            ["requestId"] = RequestId,
+            ["packet"] = Packet
+        };
+    }
 
     public static BroadcastAck Decode(ReadOnlySpan<byte> data) => FromValue(MsgPack.Decode(data));
 
     public static BroadcastAck FromValue(object? value)
     {
-        if (value is not Dictionary<string, object?> map)
-            throw new FormatException("BroadcastAck 需为 map");
+        var map = MsgPackValue.RequireMap(value, "BroadcastAck");
+        var type = MsgPackValue.RequireInt(
+            MsgPackValue.RequireField(map, "type", "BroadcastAck"),
+            "BroadcastAck.type");
+        if (type != RequestTypeValue)
+            throw new FormatException($"BroadcastAck.type 必须为 {RequestTypeValue}，实际为 {type}");
+
         return new BroadcastAck(
-            map.TryGetValue("type", out var t) ? MsgPackValue.AsInt(t, 9) : 9,
-            map.TryGetValue("requestId", out var r) ? MsgPackValue.AsString(r) ?? string.Empty : string.Empty,
-            map.TryGetValue("packet", out var p) ? p : null);
+            type,
+            MsgPackValue.RequireString(MsgPackValue.RequireField(map, "requestId", "BroadcastAck"), "BroadcastAck.requestId"),
+            map.TryGetValue("packet", out var packet) ? packet : null);
     }
 }

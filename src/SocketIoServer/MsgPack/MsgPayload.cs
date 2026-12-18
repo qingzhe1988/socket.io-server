@@ -9,21 +9,26 @@ public sealed record MsgPayload(string Uid, BroadcastPacket Packet, RawOpts Opts
 {
     public byte[] Encode() => MsgPack.Encode(ToValue());
 
-    public object?[] ToValue() => new object?[] { Uid, Packet.ToValue(), Opts.ToValue() };
+    public object?[] ToValue()
+    {
+        if (Uid is null)
+            throw new InvalidOperationException("MsgPayload.Uid 不能为 null");
+        if (Packet is null)
+            throw new InvalidOperationException("MsgPayload.Packet 不能为 null");
+        if (Opts is null)
+            throw new InvalidOperationException("MsgPayload.Opts 不能为 null");
+        return new object?[] { Uid, Packet.ToValue(), Opts.ToValue() };
+    }
 
     public static MsgPayload Decode(ReadOnlySpan<byte> data) => FromValue(MsgPack.Decode(data));
 
     public static MsgPayload FromValue(object? value)
     {
-        if (value is not object?[] arr || arr.Length < 3)
+        if (value is not object?[] arr || arr.Length != 3)
             throw new FormatException("MsgPayload 需为三元数组 [uid, packet, opts]");
         return new MsgPayload(
-            MsgPackValue.AsString(arr[0]) ?? string.Empty,
-            arr[1] is Dictionary<string, object?> pm
-                ? BroadcastPacket.FromValue(pm)
-                : throw new FormatException("MsgPayload.packet 需为 map"),
-            arr[2] is Dictionary<string, object?> om
-                ? RawOpts.FromValue(om)
-                : throw new FormatException("MsgPayload.opts 需为 map"));
+            MsgPackValue.RequireString(arr[0], "MsgPayload.uid"),
+            BroadcastPacket.FromValue(MsgPackValue.RequireMap(arr[1], "MsgPayload.packet")),
+            RawOpts.FromValue(MsgPackValue.RequireMap(arr[2], "MsgPayload.opts")));
     }
 }

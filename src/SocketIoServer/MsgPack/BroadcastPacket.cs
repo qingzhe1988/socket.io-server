@@ -10,7 +10,12 @@ public sealed record BroadcastPacket(int Type, object?[] Data, string Nsp, int? 
 {
     public Dictionary<string, object?> ToValue()
     {
-        var map = new Dictionary<string, object?>
+        if (Data is null)
+            throw new InvalidOperationException("BroadcastPacket.Data 不能为 null");
+        if (Nsp is null)
+            throw new InvalidOperationException("BroadcastPacket.Nsp 不能为 null");
+
+        var map = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["type"] = Type,
             ["data"] = Data,
@@ -21,9 +26,23 @@ public sealed record BroadcastPacket(int Type, object?[] Data, string Nsp, int? 
         return map;
     }
 
-    public static BroadcastPacket FromValue(Dictionary<string, object?> map) => new(
-        map.TryGetValue("type", out var t) ? MsgPackValue.AsInt(t, 0) : 0,
-        map.TryGetValue("data", out var d) ? MsgPackValue.AsObjectArray(d) : Array.Empty<object?>(),
-        map.TryGetValue("nsp", out var n) ? MsgPackValue.AsString(n) ?? "/" : "/",
-        map.TryGetValue("id", out var id) ? MsgPackValue.AsNullableInt(id) : null);
+    public static BroadcastPacket FromValue(Dictionary<string, object?> map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+
+        var type = MsgPackValue.RequireInt(
+            MsgPackValue.RequireField(map, "type", "packet"),
+            "packet.type");
+        var data = MsgPackValue.RequireArray(
+            MsgPackValue.RequireField(map, "data", "packet"),
+            "packet.data");
+        var nsp = map.TryGetValue("nsp", out var nspValue) && nspValue is not null
+            ? MsgPackValue.RequireString(nspValue, "packet.nsp")
+            : "/";
+        int? id = null;
+        if (map.TryGetValue("id", out var idValue) && idValue is not null)
+            id = MsgPackValue.RequireInt(idValue, "packet.id");
+
+        return new BroadcastPacket(type, data, nsp, id);
+    }
 }

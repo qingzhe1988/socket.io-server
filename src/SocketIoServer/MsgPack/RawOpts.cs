@@ -9,7 +9,12 @@ public sealed record RawOpts(string[] Rooms, string[] Except, Dictionary<string,
 {
     public Dictionary<string, object?> ToValue()
     {
-        var map = new Dictionary<string, object?>
+        if (Rooms is null)
+            throw new InvalidOperationException("RawOpts.Rooms 不能为 null");
+        if (Except is null)
+            throw new InvalidOperationException("RawOpts.Except 不能为 null");
+
+        var map = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["rooms"] = Rooms,
             ["except"] = Except
@@ -19,8 +24,27 @@ public sealed record RawOpts(string[] Rooms, string[] Except, Dictionary<string,
         return map;
     }
 
-    public static RawOpts FromValue(Dictionary<string, object?> map) => new(
-        map.TryGetValue("rooms", out var r) ? MsgPackValue.AsStringArray(r) : Array.Empty<string>(),
-        map.TryGetValue("except", out var e) ? MsgPackValue.AsStringArray(e) : Array.Empty<string>(),
-        map.TryGetValue("flags", out var f) && f is Dictionary<string, object?> fd ? fd : null);
+    public byte[] EncodeMsgPack() => MsgPack.Encode(ToValue());
+
+    public byte[] EncodeJson() => RedisWireCodec.EncodeJson(ToValue());
+
+    public static RawOpts DecodeMsgPack(ReadOnlySpan<byte> data) =>
+        FromValue(MsgPackValue.RequireMap(MsgPack.Decode(data), "rawOpts"));
+
+    public static RawOpts DecodeJson(ReadOnlySpan<byte> data) =>
+        FromValue(RedisWireCodec.DecodeJsonObject(data, "rawOpts"));
+
+    public static RawOpts DecodeJson(string json) =>
+        FromValue(RedisWireCodec.DecodeJsonObject(json, "rawOpts"));
+
+    public static RawOpts FromValue(Dictionary<string, object?> map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return new RawOpts(
+            MsgPackValue.RequireStringArray(MsgPackValue.RequireField(map, "rooms", "rawOpts"), "rawOpts.rooms"),
+            MsgPackValue.RequireStringArray(MsgPackValue.RequireField(map, "except", "rawOpts"), "rawOpts.except"),
+            map.TryGetValue("flags", out var flags) && flags is not null
+                ? MsgPackValue.RequireObjectMap(flags, "rawOpts.flags")
+                : null);
+    }
 }

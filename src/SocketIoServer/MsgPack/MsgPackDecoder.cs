@@ -21,6 +21,8 @@ internal static class MsgPackDecoder
 /// <summary>只读游标，逐字节读取并构建 .NET 对象。解码类型映射见 <see cref="MsgPack"/>。</summary>
 internal ref struct MsgPackReader
 {
+    private const int MaxDepth = 512;
+
     private readonly ReadOnlySpan<byte> _data;
     private int _offset;
 
@@ -32,8 +34,11 @@ internal ref struct MsgPackReader
 
     public int Remaining => _data.Length - _offset;
 
-    public object? ReadValue()
+    public object? ReadValue(int depth = 0)
     {
+        if (depth > MaxDepth)
+            throw new FormatException($"msgpack 嵌套深度超过上限 {MaxDepth}");
+
         byte b = ReadByte();
 
         if (b <= 0x7f)
@@ -41,15 +46,15 @@ internal ref struct MsgPackReader
         if (b >= 0xe0)
             return (long)unchecked((sbyte)b);      // negative fixint -32..-1
         if (b >= 0xc0)
-            return ReadExtended(b);                // 0xc0..0xdf
+            return ReadExtended(b, depth);         // 0xc0..0xdf
         if (b >= 0xa0)
             return ReadString(b & 0x1f);           // fixstr 0xa0..0xbf
         if (b >= 0x90)
-            return ReadArray(b & 0x0f);            // fixarray 0x90..0x9f
-        return ReadMap(b & 0x0f);                  // fixmap 0x80..0x8f
+            return ReadArray(b & 0x0f, depth);     // fixarray 0x90..0x9f
+        return ReadMap(b & 0x0f, depth);           // fixmap 0x80..0x8f
     }
 
-    private object? ReadExtended(byte b)
+    private object? ReadExtended(byte b, int depth)
     {
         switch (b)
         {
@@ -59,11 +64,11 @@ internal ref struct MsgPackReader
 
             case 0xc4: return ReadBin(ReadByte());
             case 0xc5: return ReadBin(ReadUInt16());
-            case 0xc6: return ReadBin(checked((int)ReadUInt32()));
+            case 0xc6: return ReadBin(ReadLength32());
 
             case 0xc7: return ReadExt(ReadByte());
             case 0xc8: return ReadExt(ReadUInt16());
-            case 0xc9: return ReadExt(checked((int)ReadUInt32()));
+            case 0xc9: return ReadExt(ReadLength32());
             case 0xd4: return ReadExt(1);
             case 0xd5: return ReadExt(2);
             case 0xd6: return ReadExt(4);
@@ -85,17 +90,25 @@ internal ref struct MsgPackReader
 
             case 0xd9: return ReadString(ReadByte());
             case 0xda: return ReadString(ReadUInt16());
-            case 0xdb: return ReadString(checked((int)ReadUInt32()));
+            case 0xdb: return ReadString(ReadLength32());
 
-            case 0xdc: return ReadArray(ReadUInt16());
-            case 0xdd: return ReadArray(checked((int)ReadUInt32()));
+            case 0xdc: return ReadArray(ReadUInt16(), depth);
+            case 0xdd: return ReadArray(ReadLength32(), depth);
 
-            case 0xde: return ReadMap(ReadUInt16());
-            case 0xdf: return ReadMap(checked((int)ReadUInt32()));
+            case 0xde: return ReadMap(ReadUInt16(), depth);
+            case 0xdf: return ReadMap(ReadLength32(), depth);
 
             default:
                 throw new FormatException($"未知或保留的 msgpack 首字节 0x{b:x2}");
         }
+    }
+
+    private int ReadLength32()
+    {
+        uint length = ReadUInt32();
+        if (length > int.MaxValue)
+            throw new FormatException($"msgpack 长度 {length} 超出支持范围");
+        return (int)length;
     }
 
     private byte ReadByte()
@@ -126,7 +139,7 @@ internal ref struct MsgPackReader
 
     private ReadOnlySpan<byte> ReadSlice(int length)
     {
-        if (length < 0 || _offset + length > _data.Length)
+        if (length < 0 || length > _data.Length - _offset)
             throw new FormatException("msgpack 数据意外结束");
         var slice = _data.Slice(_offset, length);
         _offset += length;
@@ -137,22 +150,28 @@ internal ref struct MsgPackReader
 
     private byte[] ReadBin(int length) => ReadSlice(length).ToArray();
 
-    private object?[] ReadArray(int count)
+    private object?[] ReadArray(int count, int depth)
     {
+        if (count < 0 || count > Remaining)
+            throw new FormatException($"msgpack 数组长度 {count} 超出剩余字节数 {Remaining}");
         var items = new object?[count];
         for (int i = 0; i < count; i++)
-            items[i] = ReadValue();
+            items[i] = ReadValue(depth + 1);
         return items;
     }
 
-    private Dictionary<string, object?> ReadMap(int count)
+    private Dictionary<string, object?> ReadMap(int count, int depth)
     {
+        if (count < 0 || count > Remaining / 2)
+            throw new FormatException($"msgpack map 长度 {count} 超出剩余字节数 {Remaining}");
         var map = new Dictionary<string, object?>(count);
         for (int i = 0; i < count; i++)
         {
-            var key = ReadValue();
-            var value = ReadValue();
-            map[key?.ToString() ?? string.Empty] = value;
+            var key = ReadValue(depth + 1);
+            if (key is not string stringKey)
+                throw new FormatException($"msgpack map 键必须为字符串，实际为 {key?.GetType().FullName ?? "nil"}");
+            var value = ReadValue(depth + 1);
+            map[stringKey] = value;
         }
         return map;
     }
@@ -184,31 +203,38 @@ internal ref struct MsgPackReader
 
     private DateTimeOffset ReadTimestamp(byte[] data)
     {
-        switch (data.Length)
+        try
         {
-            case 4:
+            switch (data.Length)
             {
-                uint seconds = (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]);
-                return FromTimestamp(seconds, 0);
+                case 4:
+                {
+                    uint seconds = (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]);
+                    return FromTimestamp(seconds, 0);
+                }
+                case 8:
+                {
+                    uint hi = (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]);
+                    uint lo = (uint)((data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7]);
+                    ulong seconds = ((ulong)(hi & 0x3) << 32) | lo;
+                    uint nanos = hi >> 2;
+                    return FromTimestamp(unchecked((long)seconds), nanos);
+                }
+                case 12:
+                {
+                    uint nanos = (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]);
+                    int hi = unchecked((int)((uint)((data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7])));
+                    uint lo = (uint)((data[8] << 24) | (data[9] << 16) | (data[10] << 8) | data[11]);
+                    long seconds = ((long)hi << 32) | lo;
+                    return FromTimestamp(seconds, nanos);
+                }
+                default:
+                    throw new FormatException($"非法 timestamp 扩展长度: {data.Length}");
             }
-            case 8:
-            {
-                uint hi = (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]);
-                uint lo = (uint)((data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7]);
-                ulong seconds = ((ulong)(hi & 0x3) << 32) | lo;
-                uint nanos = hi >> 2;
-                return FromTimestamp(unchecked((long)seconds), nanos);
-            }
-            case 12:
-            {
-                uint nanos = (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]);
-                int hi = unchecked((int)((uint)((data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7])));
-                uint lo = (uint)((data[8] << 24) | (data[9] << 16) | (data[10] << 8) | data[11]);
-                long seconds = ((long)hi << 32) | lo;
-                return FromTimestamp(seconds, nanos);
-            }
-            default:
-                throw new FormatException($"非法 timestamp 扩展长度: {data.Length}");
+        }
+        catch (ArgumentException ex)
+        {
+            throw new FormatException($"msgpack timestamp 超出支持范围: {ex.Message}", ex);
         }
     }
 
