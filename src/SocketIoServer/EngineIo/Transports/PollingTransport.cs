@@ -200,6 +200,42 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
         return Task.CompletedTask;
     }
 
+    internal List<EngineIoPacket> DiscardForUpgrade()
+    {
+        PendingGet? pending;
+        PostOperation? activePost;
+        List<EngineIoPacket> drained;
+
+        lock (_gate)
+        {
+            if (_closed)
+            {
+                return new List<EngineIoPacket>();
+            }
+
+            _closed = true;
+            pending = _pendingGet;
+            _pendingGet = null;
+            activePost = _activePost;
+            drained = new List<EngineIoPacket>(_buffered);
+            _buffered.Clear();
+        }
+
+        if (activePost is not null)
+        {
+            AbortPost(activePost, new PostAbort(400, null, TriggerError: false));
+        }
+
+        if (pending is not null)
+        {
+            var close = new EngineIoPacket(EngineIoPacketType.Close, string.Empty);
+            var response = CreatePayloadResponse(new[] { close }, pending.Request);
+            pending.Completion.TrySetResult(response);
+        }
+
+        return drained;
+    }
+
     /// <summary>Closes and releases the transport.</summary>
     public async ValueTask DisposeAsync()
     {

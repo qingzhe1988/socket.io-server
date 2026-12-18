@@ -25,8 +25,8 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly SocketIoServerOptions _options;
     private readonly ISocketIoDiagnostics _diagnostics;
-    private readonly IEngineIoConnectionTransport _transport;
-    private readonly IEngineIoWebSocket? _webSocket;
+    private IEngineIoConnectionTransport _transport;
+    private IEngineIoWebSocket? _webSocket;
     private readonly IReadOnlyList<string> _upgrades;
     private readonly CancellationTokenSource _disposeCts = new();
 
@@ -49,6 +49,10 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
 
     /// <summary>Time source injected through the server options.</summary>
     public TimeProvider TimeProvider => _options.TimeProvider;
+
+    internal SocketIoServerOptions Options => _options;
+
+    internal IEngineIoConnectionTransport CurrentTransport => _transport;
 
     /// <summary>Transport name used for this connection (<c>polling</c> or <c>websocket</c>).</summary>
     public string TransportName => _transport.Name;
@@ -130,6 +134,12 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
 
     /// <summary>Raised on a valid heartbeat exchange (Node emits this for pong in protocol v4).</summary>
     public event Action? Heartbeat;
+
+    /// <summary>Raised when a candidate WebSocket passes the upgrade probe (Node <c>upgrading</c> event).</summary>
+    public event Action<string>? Upgrading;
+
+    /// <summary>Raised when the connection adopts an upgraded WebSocket transport (Node <c>upgrade</c> event).</summary>
+    public event Action<string>? Upgrade;
 
     /// <summary>Legacy message dispatch callback (invoked for inbound <c>message</c> packets).</summary>
     public event Func<EngineIoPacket, Task>? OnMessageReceived;
@@ -530,18 +540,50 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
             return Array.AsReadOnly(upgrades.ToArray());
         }
 
-        if (!options.AllowUpgrades)
-        {
-            return Array.Empty<string>();
-        }
+        return EngineIoUpgradePolicy.GetAvailableUpgrades(options, transportName);
+    }
 
-        if (string.Equals(transportName, "polling", StringComparison.Ordinal)
-            && options.Transports.Contains("websocket", StringComparer.Ordinal))
-        {
-            return Array.AsReadOnly(new[] { "websocket" });
-        }
+    internal void RaiseUpgrading(string transportName) => Upgrading?.Invoke(transportName);
 
-        return Array.Empty<string>();
+    internal void RaiseUpgrade(string transportName) => Upgrade?.Invoke(transportName);
+
+    internal async Task AdoptUpgradeTransportAsync(
+        IEngineIoConnectionTransport newTransport,
+        Action? onTransportAdopted = null)
+    {
+        ArgumentNullException.ThrowIfNull(newTransport);
+
+        await _writeLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var previousTransport = _transport;
+            var drained = new List<EngineIoPacket>();
+            if (previousTransport is PollingTransport polling)
+            {
+                drained.AddRange(polling.DiscardForUpgrade());
+            }
+            else if (!ReferenceEquals(previousTransport, newTransport))
+            {
+                await previousTransport.CloseAsync().ConfigureAwait(false);
+            }
+
+            _transport = newTransport;
+            _webSocket = newTransport as IEngineIoWebSocket;
+            onTransportAdopted?.Invoke();
+
+            if (State != EngineIoConnectionState.Closed)
+            {
+                foreach (var packet in drained)
+                {
+                    await newTransport.SendPacketAsync(packet).ConfigureAwait(false);
+                    _diagnostics.PacketSent(Sid, PacketTypeName(packet.Type));
+                }
+            }
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
     }
 
     private async Task SendFrameCoreAsync(EngineIoPacket packet)
