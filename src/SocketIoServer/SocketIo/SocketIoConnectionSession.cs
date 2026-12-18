@@ -139,8 +139,14 @@ public class SocketIoConnectionSession
 
         using var doc = JsonDocument.Parse(packet.Data);
         var root = doc.RootElement;
-        if (root.ValueKind != JsonValueKind.Array || root.GetArrayLength() == 0)
+        if (root.ValueKind != JsonValueKind.Array)
             return;
+
+        if (root.GetArrayLength() == 0)
+        {
+            await _outboundAckRegistry.InvokeAsync(packet.Id.Value, Array.Empty<object>());
+            return;
+        }
 
         var first = root[0];
         var arg = (object?)(first.ValueKind switch
