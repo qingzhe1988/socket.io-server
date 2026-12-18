@@ -1,0 +1,38 @@
+{
+  "name": "socketio-interop-harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned Node interop harness for SocketIoServer: protocol suites, clients, peers, Redis and browser tests",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "verify-prereqs": "node verify-prereqs.mjs",
+    "test": "node verify-prereqs.mjs"
+  },
+  "dependencies": {
+    "@playwright/test": "1.54.1",
+    "chai": "4.3.6",
+    "chai-string": "1.5.0",
+    "engine.io-client-6-6-9": "npm:engine.io-client@6.6.9",
+    "ioredis-5-3-1": "npm:ioredis@5.3.1",
+    "mocha": "9.2.1",
+    "node-fetch": "3.2.0",
+    "prettier": "2.5.1",
+    "socket.io-4-6-1": "npm:socket.io@4.6.1",
+    "socket.io-4-8-1": "npm:socket.io@4.8.1",
+    "socket.io-4-8-4": "npm:socket.io@4.8.4",
+    "socket.io-client-4-4-1": "npm:socket.io-client@4.4.1",
+    "socket.io-client-4-6-0": "npm:socket.io-client@4.6.0",
+    "socket.io-client-4-6-1": "npm:socket.io-client@4.6.1",
+    "socket.io-client-4-6-2": "npm:socket.io-client@4.6.2",
+    "socket.io-client-4-7-0": "npm:socket.io-client@4.7.0",
+    "socket.io-client-4-7-2": "npm:socket.io-client@4.7.2",
+    "socket.io-client-4-8-1": "npm:socket.io-client@4.8.1",
+    "socket.io-client-4-8-3": "npm:socket.io-client@4.8.3",
+    "socket.io-client-4-8-4": "npm:socket.io-client@4.8.4",
+    "socket.io-redis-adapter-8-1-0": "npm:@socket.io/redis-adapter@8.1.0",
+    "socket.io-redis-adapter-8-3-0": "npm:@socket.io/redis-adapter@8.3.0",
+    "ws": "8.21.0"
+  }
+}

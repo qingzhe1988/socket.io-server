@@ -15,3 +15,10 @@ obj/
 *.suo
 .vs/
 artifacts/
+
+# Node interop harness
+node_modules/
+tests/interop/.tmp/
+tests/interop/**/test-results/
+tests/interop/**/playwright-report/
+tests/interop/**/blob-report/
