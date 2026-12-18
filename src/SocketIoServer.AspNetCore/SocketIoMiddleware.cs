@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Queeny.Registry.Protocol.Abstractions;
@@ -22,7 +23,9 @@ internal sealed class SocketIoMiddleware
     private readonly ISocketIoServer _serverContract;
     private readonly string _effectivePath;
     private readonly string _corePath;
-    private readonly long? _maxRequestBodySize;
+    private readonly long? _maxHttpBufferSize;
+    private readonly UTF8Encoding _strictUtf8 =
+        new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
     private readonly SocketIoCorsOptions? _cors;
 
     public SocketIoMiddleware(RequestDelegate next, SocketIoServer server, string effectivePath)
@@ -31,7 +34,7 @@ internal sealed class SocketIoMiddleware
         _serverContract = server ?? throw new ArgumentNullException(nameof(server));
         _effectivePath = effectivePath ?? throw new ArgumentNullException(nameof(effectivePath));
         _corePath = server.Options.NormalizedPath;
-        _maxRequestBodySize = server.Options.MaxHttpBufferSize;
+        _maxHttpBufferSize = server.Options.MaxHttpBufferSize;
         _cors = server.Options.Cors;
     }
 
@@ -100,7 +103,7 @@ internal sealed class SocketIoMiddleware
         {
             appliedHeaders = HostOptionsObservability.ApplyWebSocketResponseHeaders(context, request, _cors);
             webSocket = await webSocketFeature
-                .AcceptAsync(new WebSocketAcceptContext())
+                .AcceptAsync(new WebSocketAcceptContext { KeepAliveInterval = Timeout.InfiniteTimeSpan })
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or WebSocketException)
@@ -117,7 +120,7 @@ internal sealed class SocketIoMiddleware
 
         try
         {
-            var adapter = new AspNetCoreEngineIoWebSocket(webSocket);
+            var adapter = new AspNetCoreEngineIoWebSocket(webSocket, _maxHttpBufferSize, _strictUtf8);
             await engine
                 .ProcessWebSocketAsync(request, adapter, context.RequestAborted)
                 .ConfigureAwait(false);
@@ -144,7 +147,13 @@ internal sealed class SocketIoMiddleware
                 // The connection is already gone or aborted; disposal below releases the socket.
             }
 
-            webSocket.Dispose();
+            if (webSocket.State != WebSocketState.Aborted)
+            {
+                // Disposing an aborted WebSocket makes ASP.NET Core's AbortStream call
+                // HttpContext.Abort (TCP RST), which can discard an already-sent close frame such as
+                // the host-generated invalid-UTF8 1007. Let Kestrel tear down the upgraded request.
+                webSocket.Dispose();
+            }
         }
     }
 
@@ -169,7 +178,7 @@ internal sealed class SocketIoMiddleware
             return;
         }
 
-        feature.MaxRequestBodySize = _maxRequestBodySize;
+        feature.MaxRequestBodySize = _maxHttpBufferSize;
     }
 
     private static EngineIoHttpRequest CreateEngineIoRequest(

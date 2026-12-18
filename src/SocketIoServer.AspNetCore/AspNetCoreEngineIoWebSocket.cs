@@ -1,22 +1,46 @@
 using System.Text;
 using Queeny.Registry.Protocol.Abstractions;
+using Queeny.Registry.Protocol.EngineIo;
 
 namespace Queeny.Registry.Protocol.AspNetCore;
 
 /// <summary>
 /// Adapts an ASP.NET Core <see cref="System.Net.WebSockets.WebSocket"/> to the host-agnostic
-/// <see cref="IEngineIoWebSocket"/> seam used by the Engine.IO core.
+/// <see cref="IEngineIoWebSocket"/> seam used by the Engine.IO core. Enforces the configured
+/// payload bound while receiving (counting wire bytes: UTF-8 text including the Engine.IO type
+/// digit, raw binary length) and rejects malformed UTF-8 text with the Node/ws close codes.
 /// </summary>
 internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
 {
     private const int ReceiveBufferSize = 8 * 1024;
 
     private readonly System.Net.WebSockets.WebSocket _webSocket;
+    private readonly long? _maxPayload;
+    private readonly UTF8Encoding _strictUtf8;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
 
-    public AspNetCoreEngineIoWebSocket(System.Net.WebSockets.WebSocket webSocket)
+    public AspNetCoreEngineIoWebSocket(
+        System.Net.WebSockets.WebSocket webSocket,
+        long? maxPayload,
+        UTF8Encoding strictUtf8)
     {
         _webSocket = webSocket ?? throw new ArgumentNullException(nameof(webSocket));
+        if (maxPayload is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(maxPayload),
+                maxPayload,
+                "Max payload must be null (unbounded) or a positive byte count.");
+        }
+
+        _maxPayload = maxPayload;
+        _strictUtf8 = strictUtf8 ?? throw new ArgumentNullException(nameof(strictUtf8));
+        if (_strictUtf8.DecoderFallback is not DecoderExceptionFallback)
+        {
+            throw new ArgumentException(
+                "A strict UTF-8 decoder with exception fallback is required.",
+                nameof(strictUtf8));
+        }
     }
 
     public bool IsOpen => _webSocket.State == System.Net.WebSockets.WebSocketState.Open;
@@ -32,19 +56,27 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
 
         var buffer = new byte[ReceiveBufferSize];
         using var payload = new MemoryStream();
+        long messageLength = 0;
         while (true)
         {
+            var receiveBuffer = new ArraySegment<byte>(buffer, 0, GetReceiveBufferSize(messageLength));
             var result = await _webSocket
-                .ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken)
+                .ReceiveAsync(receiveBuffer, cancellationToken)
                 .ConfigureAwait(false);
-
             if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
             {
                 int? closeStatus = result.CloseStatus.HasValue ? (int)result.CloseStatus.Value : null;
                 return EngineIoWebSocketMessage.Close(closeStatus, result.CloseStatusDescription);
             }
 
+            var nextLength = messageLength + result.Count;
+            if (_maxPayload is { } maxPayload && nextLength > maxPayload)
+            {
+                throw await CloseAndCreatePayloadTooLargeExceptionAsync(nextLength, maxPayload).ConfigureAwait(false);
+            }
+
             payload.Write(buffer, 0, result.Count);
+            messageLength = nextLength;
             if (!result.EndOfMessage)
             {
                 continue;
@@ -52,12 +84,69 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
 
             if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Text)
             {
-                return EngineIoWebSocketMessage.FromText(
-                    Encoding.UTF8.GetString(payload.GetBuffer(), 0, checked((int)payload.Length)));
+                string text;
+                try
+                {
+                    text = _strictUtf8.GetString(
+                        payload.GetBuffer(),
+                        0,
+                        checked((int)payload.Length));
+                }
+                catch (DecoderFallbackException)
+                {
+                    throw await CloseAndCreateInvalidUtf8ExceptionAsync().ConfigureAwait(false);
+                }
+
+                return EngineIoWebSocketMessage.FromText(text);
             }
 
             return EngineIoWebSocketMessage.FromBinary(payload.ToArray());
         }
+    }
+
+    private int GetReceiveBufferSize(long messageLength)
+    {
+        if (_maxPayload is not { } maxPayload)
+        {
+            return ReceiveBufferSize;
+        }
+
+        var remaining = maxPayload - messageLength;
+        return remaining >= ReceiveBufferSize
+            ? ReceiveBufferSize
+            : (int)(remaining + 1);
+    }
+
+    private async Task<EngineIoWebSocketPayloadTooLargeException> CloseAndCreatePayloadTooLargeExceptionAsync(
+        long payloadLength,
+        long maxPayload)
+    {
+        try
+        {
+            await CloseAsync(WebSocketTransport.MessageTooBigStatus, string.Empty, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The payload error is still reported to the caller even if the host close fails.
+        }
+
+        return new EngineIoWebSocketPayloadTooLargeException(payloadLength, maxPayload);
+    }
+
+    private async Task<InvalidDataException> CloseAndCreateInvalidUtf8ExceptionAsync()
+    {
+        try
+        {
+            await CloseAsync(WebSocketTransport.InvalidPayloadStatus, string.Empty, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Protocol error handling is best-effort and must still surface the frame error.
+        }
+
+        return new InvalidDataException("Text frame contains invalid UTF-8.");
     }
 
     public async Task SendTextAsync(string text, CancellationToken cancellationToken = default)
