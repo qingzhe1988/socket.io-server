@@ -57,6 +57,8 @@ public class InMemoryAdapter : IAdapter
     /// <inheritdoc />
     public virtual TimeProvider TimeProvider => _timeProvider;
 
+    internal IAdapterNamespace NamespaceView => _namespace;
+
     /// <inheritdoc />
     public virtual Task InitAsync(CancellationToken cancellationToken = default)
     {

@@ -16,9 +16,10 @@ namespace Queeny.Registry.Protocol.SocketIo;
 /// short-circuits, and synchronous throws or rejected middleware tasks are normalized into
 /// <see cref="SocketIoMiddlewareException"/> values sent through <c>CONNECT_ERROR</c>.
 /// </remarks>
-public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, ISocketIoClientNamespaceHandler
+public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, ISocketIoClientNamespaceHandler, IAdapterAckIdAllocator
 {
     private readonly object _gate = new();
+    private int _nextAckId;
     private readonly SocketIoServerOptions _options;
     private readonly string _name;
     private readonly IAdapter _adapter;
@@ -134,40 +135,56 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
         }
     }
 
-    /// <inheritdoc />
-    public IBroadcastOperator To(string room) =>
-        throw new NotSupportedException("Broadcast operators are implemented in Todo 19.");
+    int IAdapterAckIdAllocator.NextAckId() => Interlocked.Increment(ref _nextAckId) - 1;
 
     /// <inheritdoc />
-    public IBroadcastOperator In(string room) =>
-        throw new NotSupportedException("Broadcast operators are implemented in Todo 19.");
+    public IBroadcastOperator To(string room) => CreateBroadcastOperator().To(room);
 
     /// <inheritdoc />
-    public IBroadcastOperator Except(string room) =>
-        throw new NotSupportedException("Broadcast operators are implemented in Todo 19.");
+    public IBroadcastOperator To(IReadOnlyCollection<string> rooms) => CreateBroadcastOperator().To(rooms);
 
     /// <inheritdoc />
-    public IBroadcastOperator Local() =>
-        throw new NotSupportedException("Broadcast operators are implemented in Todo 19.");
+    public IBroadcastOperator In(string room) => CreateBroadcastOperator().In(room);
 
     /// <inheritdoc />
-    public IBroadcastOperator Timeout(int timeoutMs) =>
-        throw new NotSupportedException("Broadcast operators are implemented in Todo 19.");
+    public IBroadcastOperator In(IReadOnlyCollection<string> rooms) => CreateBroadcastOperator().In(rooms);
+
+    /// <inheritdoc />
+    public IBroadcastOperator Except(string room) => CreateBroadcastOperator().Except(room);
+
+    /// <inheritdoc />
+    public IBroadcastOperator Except(IReadOnlyCollection<string> rooms) => CreateBroadcastOperator().Except(rooms);
+
+    /// <inheritdoc />
+    public IBroadcastOperator Local() => CreateBroadcastOperator().Local();
+
+    /// <inheritdoc />
+    public IBroadcastOperator Timeout(int timeoutMs) => CreateBroadcastOperator().Timeout(timeoutMs);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ISocketIoRemoteSocket>> FetchSocketsAsync(
         CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Socket fetching is implemented in Todo 19.");
+        CreateBroadcastOperator().FetchSocketsAsync(cancellationToken);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<ISocketIoRemoteSocket>> FetchSocketsAsync(
         int timeoutMs,
         CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Socket fetching is implemented in Todo 19.");
+        CreateBroadcastOperator().Timeout(timeoutMs).FetchSocketsAsync(cancellationToken);
 
     /// <inheritdoc />
     public Task DisconnectSocketsAsync(bool close = false, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Namespace disconnect operations are implemented in Todo 19.");
+        CreateBroadcastOperator().DisconnectSocketsAsync(close, cancellationToken);
+
+    internal BroadcastOperator CreateBroadcastOperator() =>
+        new(
+            _adapter,
+            this,
+            this,
+            _name,
+            new HashSet<string>(StringComparer.Ordinal),
+            new HashSet<string>(StringComparer.Ordinal),
+            new BroadcastFlags());
 
     /// <inheritdoc />
     public async Task<SocketIoClientConnectResult> ConnectAsync(

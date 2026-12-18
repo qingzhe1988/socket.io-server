@@ -51,7 +51,7 @@ public partial class SocketIoSocket
         }
 
         var client = _client!;
-        var ackId = Interlocked.Increment(ref _nextAckId) - 1;
+        var ackId = AllocateAckId();
         var encoded = BinaryEncoder.EncodeEvent(
             eventName,
             args ?? Array.Empty<object?>(),
@@ -105,7 +105,7 @@ public partial class SocketIoSocket
                 await DispatchEventAsync(packet).ConfigureAwait(false);
                 break;
             case SocketIoPacketType.Ack:
-                ResolveInboundAck(packet);
+                await ResolveInboundAckAsync(packet).ConfigureAwait(false);
                 break;
         }
     }
@@ -257,7 +257,7 @@ public partial class SocketIoSocket
         };
     }
 
-    private void ResolveInboundAck(SocketIoDecodedPacket packet)
+    private async Task ResolveInboundAckAsync(SocketIoDecodedPacket packet)
     {
         if (!packet.Id.HasValue)
         {
@@ -274,7 +274,22 @@ public partial class SocketIoSocket
         }
 
         entry.DisposeTimer();
-        entry.Completion.TrySetResult(SocketIoAckResult.FromArgs(ExtractAckArgs(packet.Payload)));
+        var args = ExtractAckArgs(packet.Payload);
+        if (entry.Callback is not null)
+        {
+            try
+            {
+                await entry.Callback(args).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Broadcast acknowledgement listeners must not break inbound packet processing.
+            }
+
+            return;
+        }
+
+        entry.Completion.TrySetResult(SocketIoAckResult.FromArgs(args));
     }
 
     private PendingAck RegisterPendingAck(int ackId, int timeoutMs, TimeProvider timeProvider)
@@ -370,7 +385,10 @@ public partial class SocketIoSocket
         foreach (var entry in entries)
         {
             entry.DisposeTimer();
-            entry.Completion.TrySetResult(SocketIoAckResult.Failure(error));
+            if (entry.Callback is null)
+            {
+                entry.Completion.TrySetResult(SocketIoAckResult.Failure(error));
+            }
         }
     }
 
@@ -401,8 +419,15 @@ public partial class SocketIoSocket
 
     private sealed class PendingAck
     {
+        public PendingAck(Func<object?[], Task>? callback = null)
+        {
+            Callback = callback;
+        }
+
         public TaskCompletionSource<SocketIoAckResult> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Func<object?[], Task>? Callback { get; }
 
         public ITimer? Timer { get; set; }
 

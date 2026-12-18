@@ -127,13 +127,25 @@ public interface ISocketIoNamespace
     /// <param name="room">Room name.</param>
     IBroadcastOperator To(string room);
 
+    /// <summary>Creates a broadcast operator targeting multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    IBroadcastOperator To(IReadOnlyCollection<string> rooms);
+
     /// <summary>Alias of <see cref="To"/> targeting a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator In(string room);
 
+    /// <summary>Alias of <see cref="To(IReadOnlyCollection{String})"/>.</summary>
+    /// <param name="rooms">Room names.</param>
+    IBroadcastOperator In(IReadOnlyCollection<string> rooms);
+
     /// <summary>Creates a broadcast operator excluding a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator Except(string room);
+
+    /// <summary>Creates a broadcast operator excluding multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    IBroadcastOperator Except(IReadOnlyCollection<string> rooms);
 
     /// <summary>Creates a broadcast operator restricted to the local server.</summary>
     IBroadcastOperator Local();
@@ -166,13 +178,25 @@ public interface IBroadcastOperator
     /// <param name="room">Room name.</param>
     IBroadcastOperator To(string room);
 
+    /// <summary>Targets multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    IBroadcastOperator To(IReadOnlyCollection<string> rooms);
+
     /// <summary>Alias of <see cref="To"/> targeting a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator In(string room);
 
+    /// <summary>Alias of <see cref="To(IReadOnlyCollection{String})"/>.</summary>
+    /// <param name="rooms">Room names.</param>
+    IBroadcastOperator In(IReadOnlyCollection<string> rooms);
+
     /// <summary>Excludes a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator Except(string room);
+
+    /// <summary>Excludes multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    IBroadcastOperator Except(IReadOnlyCollection<string> rooms);
 
     /// <summary>Restricts delivery to the local server, bypassing cross-node adapters.</summary>
     IBroadcastOperator Local();

@@ -14,7 +14,7 @@ namespace Queeny.Registry.Protocol.SocketIo;
 /// Event dispatch from inbound EVENT/ACK packets and outbound emit/ack plumbing belong to Todo 18;
 /// this type exposes listener registration plus the reserved lifecycle/error seams those layers use.
 /// </remarks>
-public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
+public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISocketIoRemoteSocket, IBroadcastAckCleaner
 {
     private static readonly IReadOnlySet<string> EmptyRooms =
         Array.Empty<string>().ToFrozenSet(StringComparer.Ordinal);
@@ -113,6 +113,9 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
 
     /// <inheritdoc />
     public bool Connected => _connected;
+
+    /// <inheritdoc />
+    public bool IsLocal => true;
 
     /// <inheritdoc />
     public ISocketIoConnection Conn => _connection;
@@ -331,17 +334,6 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
 
         await ServerDisconnectAsync(cancellationToken).ConfigureAwait(false);
     }
-
-    Task IAdapterLocalSocket.DeliverAsync(
-        AdapterBroadcastPacket packet,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException("Adapter broadcast delivery is implemented in Todo 19.");
-
-    Task IAdapterLocalSocket.DeliverWithAckAsync(
-        AdapterBroadcastPacket packet,
-        Func<object?[], Task> ack,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException("Adapter broadcast delivery is implemented in Todo 19.");
 
     internal IReadOnlyList<SocketIoEventHandler> SnapshotAnyListeners()
     {
@@ -592,7 +584,7 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket
         entries.Add(new ListenerEntry(handler, once));
     }
 
-    private static void ValidateEmitEventName(string eventName)
+    internal static void ValidateEmitEventName(string eventName)
     {
         if (string.IsNullOrEmpty(eventName))
         {
