@@ -123,6 +123,27 @@ public sealed class SocketIoClient : IAsyncDisposable
     {
     }
 
+    /// <summary>
+    /// Creates a bridge whose handshake template is hydrated from the originating Engine.IO HTTP
+    /// request (headers normalized to lower-case, URL query parameters and secure/xdomain flags).
+    /// </summary>
+    /// <param name="connection">Engine.IO connection whose message/close events are observed.</param>
+    /// <param name="options">Server options supplying connect timeout and time source.</param>
+    /// <param name="namespaces">Static namespace registry.</param>
+    /// <param name="request">Engine.IO handshake request metadata.</param>
+    public SocketIoClient(
+        EngineIoConnection connection,
+        SocketIoServerOptions options,
+        ISocketIoClientNamespaceRegistry namespaces,
+        EngineIoHttpRequest request)
+        : this(
+            connection ?? throw new ArgumentNullException(nameof(connection)),
+            options,
+            namespaces,
+            CreateHandshakeTemplate(request, connection))
+    {
+    }
+
     /// <summary>Engine.IO connection id (Node <c>client.id = conn.id</c>).</summary>
     public string Id => _connection.Sid;
 
@@ -589,7 +610,18 @@ public sealed class SocketIoClient : IAsyncDisposable
             await handler
                 .OnSocketConnectedAsync(this, result.Socket, CancellationToken.None)
                 .ConfigureAwait(false);
-            SocketConnected?.Invoke(connection);
+            bool stillConnected;
+            lock (_gate)
+            {
+                stillConnected = _connectionsBySocketId.TryGetValue(socketId, out var current)
+                    && ReferenceEquals(current, connection);
+            }
+
+            if (stillConnected)
+            {
+                SocketConnected?.Invoke(connection);
+            }
+
             return;
         }
 
@@ -840,11 +872,23 @@ public sealed class SocketIoClient : IAsyncDisposable
         }
 
         var template = _handshakeTemplate;
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in template.Headers)
+        {
+            headers[pair.Key.ToLowerInvariant()] = pair.Value;
+        }
+
+        var query = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in template.Query)
+        {
+            query[pair.Key] = pair.Value;
+        }
+
         return new SocketIoHandshake
         {
             Auth = auth,
-            Headers = new Dictionary<string, string>(template.Headers, StringComparer.OrdinalIgnoreCase),
-            Query = new Dictionary<string, string>(template.Query, StringComparer.Ordinal),
+            Headers = headers,
+            Query = query,
             Address = string.IsNullOrEmpty(template.Address)
                 ? _connection.RemoteAddress
                 : template.Address,
@@ -853,6 +897,112 @@ public sealed class SocketIoClient : IAsyncDisposable
             Secure = template.Secure,
             Xdomain = template.Xdomain,
         };
+    }
+
+    private static SocketIoHandshake CreateHandshakeTemplate(
+        EngineIoHttpRequest request,
+        EngineIoConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in request.Headers)
+        {
+            headers[pair.Key.ToLowerInvariant()] = pair.Value;
+        }
+
+        var query = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in EngineIoRequestQuery.GetQuery(request))
+        {
+            query[pair.Key] = pair.Value;
+        }
+
+        var xdomain = headers.TryGetValue("origin", out var origin) && !string.IsNullOrEmpty(origin);
+        var address = string.IsNullOrEmpty(request.RemoteAddress)
+            ? connection.RemoteAddress ?? string.Empty
+            : request.RemoteAddress;
+        return new SocketIoHandshake
+        {
+            Auth = new JsonObject(),
+            Headers = headers,
+            Query = query,
+            Address = address,
+            Issued = connection.TimeProvider.GetUtcNow().ToUnixTimeMilliseconds(),
+            Url = request.Url,
+            Secure = request.Secure,
+            Xdomain = xdomain,
+        };
+    }
+
+    internal SocketIoClientNamespaceConnection? RemoveConnectionForSocket(SocketIoSocket socket)
+    {
+        ArgumentNullException.ThrowIfNull(socket);
+        lock (_gate)
+        {
+            if (!_connectionsBySocketId.TryGetValue(socket.Id, out var connection)
+                || !ReferenceEquals(connection.Socket, socket))
+            {
+                return null;
+            }
+
+            _connectionsBySocketId.Remove(socket.Id);
+            if (_connectionsByNamespace.TryGetValue(connection.Namespace, out var current)
+                && ReferenceEquals(current, connection))
+            {
+                _connectionsByNamespace.Remove(connection.Namespace);
+            }
+
+            return connection;
+        }
+    }
+
+    internal void NotifySocketDisconnected(
+        SocketIoClientNamespaceConnection connection,
+        string reason,
+        string? description)
+    {
+        try
+        {
+            SocketDisconnected?.Invoke(connection, reason, description);
+        }
+        catch (Exception)
+        {
+            // Subscriber failures must not break server-initiated cleanup.
+        }
+    }
+
+    internal async Task DisconnectAllSocketsAndCloseAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        List<SocketIoSocket> sockets;
+        lock (_gate)
+        {
+            if (_closed)
+            {
+                return;
+            }
+
+            sockets = _connectionsByNamespace.Values
+                .Select(connection => connection.Socket)
+                .Distinct()
+                .ToList();
+        }
+
+        foreach (var socket in sockets)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                await socket.ServerDisconnectAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Continue disconnecting the remaining namespace sockets.
+            }
+        }
+
+        await CloseAsync(ForcedServerCloseReason, cancellationToken).ConfigureAwait(false);
     }
 
     private Task SendConnectAckAsync(string @namespace, string socketId)
