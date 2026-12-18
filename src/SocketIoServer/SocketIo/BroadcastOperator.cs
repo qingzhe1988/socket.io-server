@@ -31,11 +31,9 @@ public partial class BroadcastOperator : IBroadcastOperator
     private static readonly IReadOnlySet<string> EmptyRooms =
         new HashSet<string>(StringComparer.Ordinal);
 
-    private static int _standaloneAckId = 1_000_000_000;
-
     private readonly IAdapter _adapter;
     private readonly IAdapterNamespace? _namespaceView;
-    private readonly IAdapterAckIdAllocator? _ackIds;
+    private readonly IAdapterAckIdAllocator _ackIds;
     private readonly string _namespaceName;
     private readonly IReadOnlySet<string> _rooms;
     private readonly IReadOnlySet<string> _exceptRooms;
@@ -57,11 +55,12 @@ public partial class BroadcastOperator : IBroadcastOperator
         {
             _namespaceView = inMemory.NamespaceView;
             _namespaceName = _namespaceView.Name;
-            _ackIds = _namespaceView as IAdapterAckIdAllocator;
+            _ackIds = _namespaceView as IAdapterAckIdAllocator ?? new StandaloneAckIdAllocator();
         }
         else
         {
             _namespaceName = "/";
+            _ackIds = new StandaloneAckIdAllocator();
         }
 
         _rooms = NormalizeRoomSet(rooms, nameof(rooms));
@@ -80,7 +79,7 @@ public partial class BroadcastOperator : IBroadcastOperator
     {
         _adapter = adapter;
         _namespaceView = namespaceView;
-        _ackIds = ackIds;
+        _ackIds = ackIds ?? new StandaloneAckIdAllocator();
         _namespaceName = string.IsNullOrEmpty(namespaceName) ? "/" : namespaceName;
         _rooms = new HashSet<string>(rooms, StringComparer.Ordinal);
         _exceptRooms = new HashSet<string>(exceptRooms, StringComparer.Ordinal);
@@ -488,15 +487,7 @@ public partial class BroadcastOperator : IBroadcastOperator
 
     private BroadcastOptions BuildOptions() => new(_rooms, _exceptRooms, _flags);
 
-    private int AllocateAckId()
-    {
-        if (_ackIds is not null)
-        {
-            return _ackIds.NextAckId();
-        }
-
-        return Interlocked.Increment(ref _standaloneAckId) - 1;
-    }
+    private int AllocateAckId() => _ackIds.NextAckId();
 
     private void CleanupBroadcastAck(int packetId)
     {
@@ -638,5 +629,12 @@ public partial class BroadcastOperator : IBroadcastOperator
         }
 
         return await operation.ConfigureAwait(false);
+    }
+
+    private sealed class StandaloneAckIdAllocator : IAdapterAckIdAllocator
+    {
+        private int _nextAckId = 1_000_000_000;
+
+        public int NextAckId() => Interlocked.Increment(ref _nextAckId) - 1;
     }
 }

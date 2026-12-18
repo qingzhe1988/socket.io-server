@@ -4,11 +4,23 @@ namespace Queeny.Registry.Protocol.SocketIo;
 
 public partial class SocketIoNamespace
 {
-    internal void ReplaceAdapter(IAdapter adapter)
+    internal IAdapter ReplaceAdapter(IAdapter adapter)
     {
         ArgumentNullException.ThrowIfNull(adapter);
-        Volatile.Write(ref _adapter, adapter);
-        ObserveAdapterInit(adapter.InitAsync());
+        var previous = Interlocked.Exchange(ref _adapter, adapter);
+        Task initTask;
+        try
+        {
+            initTask = adapter.InitAsync() ?? Task.CompletedTask;
+        }
+        catch (Exception exception)
+        {
+            ObserveAdapterInit(Task.FromException(exception));
+            return previous;
+        }
+
+        ObserveAdapterInit(initTask);
+        return previous;
     }
 
     internal async Task ShutdownForServerCloseAsync(string reason, CancellationToken cancellationToken)

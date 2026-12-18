@@ -6,9 +6,11 @@ using Queeny.Registry.Protocol.Abstractions;
 using Queeny.Registry.Protocol.Adapters;
 using Queeny.Registry.Protocol.EngineIo;
 using Queeny.Registry.Protocol.Options;
+using Queeny.Registry.Protocol.Redis;
 using Queeny.Registry.Protocol.SocketIo;
 using Queeny.Registry.Protocol.Tests.EngineIo;
 using Xunit;
+using RedisFakePubSub = Queeny.Registry.Protocol.Tests.Redis.FakeRedisClassicPubSub;
 
 namespace Queeny.Registry.Protocol.Tests.SocketIo;
 
@@ -478,6 +480,168 @@ public sealed class SocketIoServerTests
         Assert.Same(beforeAlpha, alpha.Adapter);
 
         await server.CloseAsync();
+    }
+
+    [Fact]
+    public async Task SetAdapter_ClosesPartiallyCreatedAdaptersOnFailure_AndClosesReplacedAdaptersOnSwap()
+    {
+        var time = new ManualTimeProvider();
+        var initial = new List<TrackingAdapter>();
+        var options = new SocketIoServerOptions
+        {
+            TimeProvider = time,
+            AdapterFactory = ns =>
+            {
+                var adapter = new TrackingAdapter(ns, time);
+                initial.Add(adapter);
+                return adapter;
+            },
+        };
+        var server = new SocketIoServer(options);
+        var alpha = server.Of("/alpha");
+        Assert.Equal(2, initial.Count);
+        foreach (var adapter in initial)
+        {
+            adapter.ResetCounts();
+        }
+
+        var partialThrow = new List<TrackingAdapter>();
+        var throwError = Assert.Throws<InvalidOperationException>(() => server.SetAdapter(ns =>
+        {
+            if (string.Equals(ns.Name, "/alpha", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("factory failed");
+            }
+
+            var adapter = new TrackingAdapter(ns, time);
+            partialThrow.Add(adapter);
+            return adapter;
+        }));
+        Assert.Equal("factory failed", throwError.Message);
+        var createdBeforeThrow = Assert.Single(partialThrow);
+        Assert.Equal("/", createdBeforeThrow.NamespaceName);
+        Assert.Equal(1, createdBeforeThrow.CloseCount);
+        Assert.All(initial, adapter => Assert.Equal(0, adapter.CloseCount));
+        Assert.Same(initial[0], server.Sockets.Adapter);
+        Assert.Same(initial[1], alpha.Adapter);
+
+        var partialNull = new List<TrackingAdapter>();
+        var nullError = Assert.Throws<InvalidOperationException>(() => server.SetAdapter(ns =>
+        {
+            if (string.Equals(ns.Name, "/alpha", StringComparison.Ordinal))
+            {
+                return null!;
+            }
+
+            var adapter = new TrackingAdapter(ns, time);
+            partialNull.Add(adapter);
+            return adapter;
+        }));
+        Assert.Equal("AdapterFactory returned null.", nullError.Message);
+        var createdBeforeNull = Assert.Single(partialNull);
+        Assert.Equal(1, createdBeforeNull.CloseCount);
+        Assert.All(initial, adapter => Assert.Equal(0, adapter.CloseCount));
+
+        var replacement = new List<TrackingAdapter>();
+        server.SetAdapter(ns =>
+        {
+            var adapter = new TrackingAdapter(ns, time);
+            replacement.Add(adapter);
+            return adapter;
+        });
+
+        Assert.Equal(2, replacement.Count);
+        Assert.All(replacement, adapter => Assert.Equal(0, adapter.CloseCount));
+        Assert.All(replacement, adapter => Assert.Equal(1, adapter.InitCount));
+        Assert.All(initial, adapter => Assert.Equal(1, adapter.CloseCount));
+        Assert.All(initial, adapter => Assert.Equal(0, adapter.InitCount));
+        Assert.Same(replacement[0], server.Sockets.Adapter);
+        Assert.Same(replacement[1], alpha.Adapter);
+
+        await server.CloseAsync();
+        Assert.All(initial, adapter => Assert.Equal(1, adapter.CloseCount));
+        Assert.All(replacement, adapter => Assert.Equal(1, adapter.CloseCount));
+    }
+
+    [Fact]
+    public async Task SetAdapter_WhenServerClosesDuringCreation_ClosesCreatedAdaptersAndRejects()
+    {
+        var time = new ManualTimeProvider();
+        var server = new SocketIoServer(new SocketIoServerOptions { TimeProvider = time });
+        var alpha = server.Of("/alpha");
+        var created = new List<TrackingAdapter>();
+        Task? closeTask = null;
+        var error = Assert.Throws<InvalidOperationException>(() => server.SetAdapter(ns =>
+        {
+            var adapter = new TrackingAdapter(ns, time);
+            created.Add(adapter);
+            closeTask ??= server.CloseAsync();
+            return adapter;
+        }));
+
+        Assert.Equal("SocketIoServer is closed.", error.Message);
+        Assert.Equal(2, created.Count);
+        Assert.All(created, adapter => Assert.Equal(1, adapter.CloseCount));
+        Assert.IsType<InMemoryAdapter>(server.Sockets.Adapter);
+        Assert.IsType<InMemoryAdapter>(alpha.Adapter);
+        Assert.NotNull(closeTask);
+        await closeTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var invoked = 0;
+        Assert.Throws<InvalidOperationException>(() => server.SetAdapter(ns =>
+        {
+            invoked++;
+            return new TrackingAdapter(ns, time);
+        }));
+        Assert.Equal(0, invoked);
+    }
+
+    [Fact]
+    public async Task SetAdapter_SwapsRedisAdapters_ClosesReplacedSubscriptionsAndDetachesHandlers()
+    {
+        var time = new ManualTimeProvider();
+        var oldBroker = new RedisFakePubSub();
+        var newBroker = new RedisFakePubSub();
+        var redisOptions = new RedisClassicAdapterOptions { TimeProvider = time };
+        var options = new SocketIoServerOptions
+        {
+            TimeProvider = time,
+            AdapterFactory = ns => new RedisClassicAdapter(ns, oldBroker, redisOptions),
+        };
+        var server = new SocketIoServer(options);
+        var alpha = server.Of("/alpha");
+
+        Assert.Equal(8, oldBroker.ActiveSubscriptionCount);
+        Assert.Equal(2, EventSubscriberCount(oldBroker, nameof(RedisFakePubSub.ConnectionFailed)));
+        Assert.Equal(2, EventSubscriberCount(oldBroker, nameof(RedisFakePubSub.ConnectionRestored)));
+
+        server.SetAdapter(ns => new RedisClassicAdapter(ns, newBroker, redisOptions));
+
+        Assert.Equal(0, oldBroker.ActiveSubscriptionCount);
+        Assert.True(oldBroker.DisposeCalled);
+        Assert.Equal(2, oldBroker.DisposeCallCount);
+        Assert.Equal(0, EventSubscriberCount(oldBroker, nameof(RedisFakePubSub.ConnectionFailed)));
+        Assert.Equal(0, EventSubscriberCount(oldBroker, nameof(RedisFakePubSub.ConnectionRestored)));
+        Assert.Equal(8, newBroker.ActiveSubscriptionCount);
+        Assert.Equal(2, EventSubscriberCount(newBroker, nameof(RedisFakePubSub.ConnectionFailed)));
+        Assert.Equal(2, EventSubscriberCount(newBroker, nameof(RedisFakePubSub.ConnectionRestored)));
+        Assert.IsType<RedisClassicAdapter>(server.Sockets.Adapter);
+        Assert.IsType<RedisClassicAdapter>(alpha.Adapter);
+
+        await server.CloseAsync();
+
+        Assert.Equal(0, newBroker.ActiveSubscriptionCount);
+        Assert.True(newBroker.DisposeCalled);
+        Assert.Equal(2, newBroker.DisposeCallCount);
+        Assert.Equal(0, EventSubscriberCount(newBroker, nameof(RedisFakePubSub.ConnectionFailed)));
+        Assert.Equal(0, EventSubscriberCount(newBroker, nameof(RedisFakePubSub.ConnectionRestored)));
+    }
+
+    private static int EventSubscriberCount(object target, string eventName)
+    {
+        var field = target.GetType().GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        return field!.GetValue(target) is Delegate handlers ? handlers.GetInvocationList().Length : 0;
     }
 
     [Fact]

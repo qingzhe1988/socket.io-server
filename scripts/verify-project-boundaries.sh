@@ -29,6 +29,234 @@ ALLOWED_TEST_REFERENCES = ALLOWED_PROJECTS
 COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 TAG_RE = re.compile(r"<(PackageReference|ProjectReference|FrameworkReference)\b([^>]*)>", re.S | re.I)
 ATTR_RE = re.compile(r"""\b(Include|Version)\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
+CS_MODIFIERS = {
+    "public", "private", "protected", "internal", "static", "readonly", "volatile",
+    "new", "unsafe", "extern", "const", "required", "file", "sealed", "abstract",
+    "partial", "virtual", "override", "async", "fixed",
+}
+CS_NON_FIELD_KEYWORDS = {
+    "class", "struct", "interface", "record", "enum", "delegate", "event",
+    "operator", "implicit", "explicit", "this",
+}
+
+
+def is_cs_identifier(text: str) -> bool:
+    return bool(text) and (text[0].isalpha() or text[0] in "_@")
+
+
+def skip_cs_char_literal(text: str, index: int) -> tuple[int, int]:
+    newlines = 0
+    length = len(text)
+    while index < length:
+        ch = text[index]
+        if ch == "\\":
+            if index + 1 < length and text[index + 1] == "\n":
+                newlines += 1
+            index += 2
+            continue
+        if ch == "'":
+            return index + 1, newlines
+        if ch == "\n":
+            return index, newlines + 1
+        index += 1
+    return index, newlines
+
+
+def skip_cs_quoted_string(text: str, index: int, verbatim: bool, interpolated: bool) -> tuple[int, int]:
+    newlines = 0
+    length = len(text)
+    while index < length:
+        ch = text[index]
+        if interpolated and ch == "{":
+            if index + 1 < length and text[index + 1] == "{":
+                index += 2
+                continue
+            index += 1
+            depth = 1
+            while index < length and depth > 0:
+                inner = text[index]
+                if inner == "\n":
+                    newlines += 1
+                    index += 1
+                    continue
+                if inner == '"':
+                    index, nested = skip_cs_quoted_string(text, index + 1, False, False)
+                    newlines += nested
+                    continue
+                if inner == "'":
+                    index, nested = skip_cs_char_literal(text, index + 1)
+                    newlines += nested
+                    continue
+                if inner == "$" and index + 1 < length and text[index + 1] == '"':
+                    index, nested = skip_cs_quoted_string(text, index + 2, False, True)
+                    newlines += nested
+                    continue
+                if inner == "@" and index + 1 < length and text[index + 1] == '"':
+                    index, nested = skip_cs_quoted_string(text, index + 2, True, False)
+                    newlines += nested
+                    continue
+                if inner == "{":
+                    depth += 1
+                elif inner == "}":
+                    depth -= 1
+                index += 1
+            continue
+        if interpolated and ch == "}" and index + 1 < length and text[index + 1] == "}":
+            index += 2
+            continue
+        if not verbatim and ch == "\\":
+            if index + 1 < length and text[index + 1] == "\n":
+                newlines += 1
+            index += 2
+            continue
+        if verbatim and ch == '"' and index + 1 < length and text[index + 1] == '"':
+            index += 2
+            continue
+        if ch == '"':
+            return index + 1, newlines
+        if ch == "\n":
+            newlines += 1
+        index += 1
+    return index, newlines
+
+
+def tokenize_csharp(text: str) -> list[tuple[str, int]]:
+    tokens: list[tuple[str, int]] = []
+    index = 0
+    length = len(text)
+    line = 1
+    line_start = True
+    while index < length:
+        ch = text[index]
+        if ch == "\n":
+            line += 1
+            index += 1
+            line_start = True
+            continue
+        if ch.isspace():
+            index += 1
+            continue
+        if line_start and ch == "#":
+            while index < length and text[index] != "\n":
+                index += 1
+            continue
+        line_start = False
+        if ch == "/" and index + 1 < length and text[index + 1] == "/":
+            while index < length and text[index] != "\n":
+                index += 1
+            continue
+        if ch == "/" and index + 1 < length and text[index + 1] == "*":
+            index += 2
+            while index < length:
+                if text[index] == "\n":
+                    line += 1
+                if text[index] == "*" and index + 1 < length and text[index + 1] == "/":
+                    index += 2
+                    break
+                index += 1
+            continue
+        if ch == '"':
+            index, newlines = skip_cs_quoted_string(text, index + 1, False, False)
+            line += newlines
+            continue
+        if ch == "'":
+            index, newlines = skip_cs_char_literal(text, index + 1)
+            line += newlines
+            continue
+        if ch == "@" and index + 1 < length and text[index + 1] == '"':
+            index, newlines = skip_cs_quoted_string(text, index + 2, True, False)
+            line += newlines
+            continue
+        if ch == "$" and index + 1 < length and text[index + 1] == '"':
+            index, newlines = skip_cs_quoted_string(text, index + 2, False, True)
+            line += newlines
+            continue
+        if ch == "$" and index + 2 < length and text[index + 1] == "@" and text[index + 2] == '"':
+            index, newlines = skip_cs_quoted_string(text, index + 3, True, True)
+            line += newlines
+            continue
+        if ch == "@" and index + 2 < length and text[index + 1] == "$" and text[index + 2] == '"':
+            index, newlines = skip_cs_quoted_string(text, index + 3, True, True)
+            line += newlines
+            continue
+        if ch.isalpha() or ch in "_@":
+            start = index
+            if ch == "@":
+                index += 1
+            while index < length and (text[index].isalnum() or text[index] == "_"):
+                index += 1
+            tokens.append((text[start:index], line))
+            continue
+        if ch.isdigit():
+            while index < length and (text[index].isalnum() or text[index] in "_."):
+                index += 1
+            continue
+        if ch == "=" and index + 1 < length and text[index + 1] == ">":
+            tokens.append(("=>", line))
+            index += 2
+            continue
+        tokens.append((ch, line))
+        index += 1
+    return tokens
+
+
+def find_static_mutable_fields(text: str) -> list[tuple[int, str]]:
+    tokens = tokenize_csharp(text)
+    results: list[tuple[int, str]] = []
+    for index, (token, line) in enumerate(tokens):
+        if token != "static":
+            continue
+        start = index
+        while start > 0 and tokens[start - 1][0] in CS_MODIFIERS:
+            start -= 1
+        if start > 0 and tokens[start - 1][0] not in ("{", "}", ";", "]"):
+            continue
+        skip = any(tokens[m][0] in ("readonly", "const") for m in range(start, index))
+        next_index = index + 1
+        while next_index < len(tokens) and tokens[next_index][0] in CS_MODIFIERS:
+            if tokens[next_index][0] in ("readonly", "const"):
+                skip = True
+            next_index += 1
+        if skip or next_index >= len(tokens) or tokens[next_index][0] in CS_NON_FIELD_KEYWORDS:
+            continue
+        is_field = False
+        identifier_count = 0
+        angle = paren = bracket = 0
+        name = ""
+        for token_index in range(next_index, len(tokens)):
+            current = tokens[token_index][0]
+            if angle == 0 and paren == 0 and bracket == 0:
+                if current in CS_NON_FIELD_KEYWORDS:
+                    break
+                if current == "(":
+                    if identifier_count == 0:
+                        paren += 1
+                        continue
+                    break
+                if current in ("{", "=>", "}"):
+                    break
+                if current in ("=", ";", ","):
+                    is_field = identifier_count >= 2
+                    break
+            if current == "(":
+                paren += 1
+            elif current == ")" and paren > 0:
+                paren -= 1
+            elif current == "[":
+                bracket += 1
+            elif current == "]" and bracket > 0:
+                bracket -= 1
+            elif current == "<" and paren == 0 and bracket == 0:
+                angle += 1
+            elif current == ">" and angle > 0 and paren == 0 and bracket == 0:
+                angle -= 1
+            if is_cs_identifier(current) and angle == 0 and bracket == 0:
+                identifier_count += 1
+                if paren == 0:
+                    name = current
+        if is_field:
+            results.append((line, name))
+    return results
 
 
 def relative(path: str) -> str:
@@ -186,10 +414,18 @@ for dirpath, dirnames, filenames in os.walk(CORE_SOURCE_ROOT):
             continue
         source_files_checked += 1
         with open(path, encoding="utf-8") as handle:
-            for line_no, line in enumerate(handle, 1):
-                for pattern, message in SOURCE_RULES:
-                    if pattern.search(line):
-                        report(path, line_no, message)
+            raw_source = handle.read()
+        for line_no, line in enumerate(raw_source.splitlines(), 1):
+            for pattern, message in SOURCE_RULES:
+                if pattern.search(line):
+                    report(path, line_no, message)
+        for line_no, field_name in find_static_mutable_fields(raw_source):
+            report(
+                path,
+                line_no,
+                f"static mutable field '{field_name}' is forbidden in core sources; "
+                "use instance/adapter-owned state or an injected source",
+            )
 
 if errors:
     print(f"Project boundary verification FAILED ({len(errors)} violation(s)):", file=sys.stderr)
@@ -199,7 +435,7 @@ if errors:
 
 print(
     f"Project boundary verification passed: checked {len(projects)} project(s) and "
-    f"{source_files_checked} core source file(s); core has zero PackageReference and no "
-    "forbidden project/framework/source references."
+    f"{source_files_checked} core source file(s); core has zero PackageReference, no forbidden "
+    "project/framework/source references, and no static mutable fields."
 )
 PY

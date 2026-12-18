@@ -155,6 +155,504 @@ public sealed class DiagnosticsTests
         Assert.DoesNotContain("<FrameworkReference", coreProject, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CoreSources_ExcludeStaticMutableGlobals()
+    {
+        var root = FindRepoRoot();
+        var coreRoot = Path.Combine(root, "src", "SocketIoServer");
+        var legacyMetricsPath = Path.GetFullPath(Path.Combine(coreRoot, "Metrics", "RegistryMetrics.cs"));
+        var violations = new List<string>();
+        var files = Directory
+            .EnumerateFiles(coreRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !IsBuildOutput(path))
+            .Where(path => !string.Equals(Path.GetFullPath(path), legacyMetricsPath, StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var source = File.ReadAllText(file);
+            var relative = Path.GetRelativePath(root, file);
+            foreach (var (line, name) in FindStaticMutableFields(source))
+            {
+                violations.Add(
+                    $"{relative}:{line}: static mutable field '{name}' is forbidden in core sources; " +
+                    "use instance/adapter-owned state or an injected source.");
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Core sources must not declare static mutable fields:" + Environment.NewLine +
+            string.Join(Environment.NewLine, violations));
+    }
+
+    [Fact]
+    public void StaticMutableFieldAudit_FlagsMutableStatics_AndAllowsReadonlyConstantsAndInstanceState()
+    {
+        const string source = """
+            namespace Demo;
+
+            public sealed class Sample
+            {
+                private const int ConstantValue = 1;
+                private static readonly int ReadonlyScalar = 2;
+                private static readonly int[] ReadonlyArray = System.Array.Empty<int>();
+                private int _instance;
+                public static int Property { get; set; }
+                public static int Method() => 1;
+                private static int _mutableScalar;
+                private static int[] _mutableArray = new int[1];
+                internal static System.Collections.Generic.Dictionary<string, int> MutableMap = new();
+                private static
+                    int _multiLine;
+                public void Run()
+                {
+                    System.Func<int, int> func = static value => value + 1;
+                    static int Local() => 1;
+                    var text = "private static int _notAField;";
+                    // private static int _commentedOut;
+                    /* private static int _alsoCommentedOut; */
+                }
+            }
+            """;
+
+        var fields = FindStaticMutableFields(source);
+
+        Assert.Equal(
+            new[] { "_mutableScalar", "_mutableArray", "MutableMap", "_multiLine" },
+            fields.Select(field => field.Name).ToArray());
+        Assert.Equal(new[] { 11, 12, 13, 14 }, fields.Select(field => field.Line).ToArray());
+    }
+
+    private static IReadOnlyList<(int Line, string Name)> FindStaticMutableFields(string source)
+    {
+        var tokens = Tokenize(source);
+        var results = new List<(int Line, string Name)>();
+        var modifiers = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "public", "private", "protected", "internal", "static", "readonly", "volatile",
+            "new", "unsafe", "extern", "const", "required", "file", "sealed", "abstract",
+            "partial", "virtual", "override", "async", "fixed",
+        };
+        var nonFieldKeywords = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "class", "struct", "interface", "record", "enum", "delegate", "event",
+            "operator", "implicit", "explicit", "this",
+        };
+
+        for (var index = 0; index < tokens.Count; index++)
+        {
+            if (!string.Equals(tokens[index].Text, "static", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var start = index;
+            while (start > 0 && modifiers.Contains(tokens[start - 1].Text))
+            {
+                start--;
+            }
+
+            if (start > 0 && tokens[start - 1].Text is not ("{" or "}" or ";" or "]"))
+            {
+                continue;
+            }
+
+            var skip = false;
+            for (var modifierIndex = start; modifierIndex < index; modifierIndex++)
+            {
+                if (tokens[modifierIndex].Text is "readonly" or "const")
+                {
+                    skip = true;
+                }
+            }
+
+            var next = index + 1;
+            while (next < tokens.Count && modifiers.Contains(tokens[next].Text))
+            {
+                if (tokens[next].Text is "readonly" or "const")
+                {
+                    skip = true;
+                }
+
+                next++;
+            }
+
+            if (skip || next >= tokens.Count || nonFieldKeywords.Contains(tokens[next].Text))
+            {
+                continue;
+            }
+
+            var isField = false;
+            var identifierCount = 0;
+            var angleDepth = 0;
+            var parenDepth = 0;
+            var bracketDepth = 0;
+            var name = string.Empty;
+            for (var tokenIndex = next; tokenIndex < tokens.Count; tokenIndex++)
+            {
+                var text = tokens[tokenIndex].Text;
+                if (angleDepth == 0 && parenDepth == 0 && bracketDepth == 0)
+                {
+                    if (nonFieldKeywords.Contains(text))
+                    {
+                        break;
+                    }
+
+                    if (text == "(")
+                    {
+                        if (identifierCount == 0)
+                        {
+                            parenDepth++;
+                            continue;
+                        }
+
+                        break;
+                    }
+
+                    if (text is "{" or "=>" or "}")
+                    {
+                        break;
+                    }
+
+                    if (text is "=" or ";" or ",")
+                    {
+                        isField = identifierCount >= 2;
+                        break;
+                    }
+                }
+
+                if (text == "(")
+                {
+                    parenDepth++;
+                }
+                else if (text == ")" && parenDepth > 0)
+                {
+                    parenDepth--;
+                }
+                else if (text == "[")
+                {
+                    bracketDepth++;
+                }
+                else if (text == "]" && bracketDepth > 0)
+                {
+                    bracketDepth--;
+                }
+                else if (text == "<" && parenDepth == 0 && bracketDepth == 0)
+                {
+                    angleDepth++;
+                }
+                else if (text == ">" && angleDepth > 0 && parenDepth == 0 && bracketDepth == 0)
+                {
+                    angleDepth--;
+                }
+
+                if (IsIdentifier(text) && angleDepth == 0 && bracketDepth == 0)
+                {
+                    identifierCount++;
+                    if (parenDepth == 0)
+                    {
+                        name = text;
+                    }
+                }
+            }
+
+            if (isField)
+            {
+                results.Add((tokens[index].Line, name));
+            }
+        }
+
+        return results;
+    }
+
+    private static bool IsIdentifier(string text) =>
+        text.Length > 0 && (char.IsLetter(text[0]) || text[0] is '_' or '@');
+
+    private static List<SourceToken> Tokenize(string source)
+    {
+        var tokens = new List<SourceToken>();
+        var line = 1;
+        var index = 0;
+        var lineStart = true;
+        while (index < source.Length)
+        {
+            var ch = source[index];
+            if (ch == '\n')
+            {
+                line++;
+                index++;
+                lineStart = true;
+                continue;
+            }
+
+            if (char.IsWhiteSpace(ch))
+            {
+                index++;
+                continue;
+            }
+
+            if (lineStart && ch == '#')
+            {
+                while (index < source.Length && source[index] != '\n')
+                {
+                    index++;
+                }
+
+                continue;
+            }
+
+            lineStart = false;
+            if (ch == '/' && index + 1 < source.Length && source[index + 1] == '/')
+            {
+                while (index < source.Length && source[index] != '\n')
+                {
+                    index++;
+                }
+
+                continue;
+            }
+
+            if (ch == '/' && index + 1 < source.Length && source[index + 1] == '*')
+            {
+                index += 2;
+                while (index < source.Length)
+                {
+                    if (source[index] == '\n')
+                    {
+                        line++;
+                    }
+
+                    if (source[index] == '*' && index + 1 < source.Length && source[index + 1] == '/')
+                    {
+                        index += 2;
+                        break;
+                    }
+
+                    index++;
+                }
+
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                index = SkipQuotedString(source, index + 1, ref line, verbatim: false, interpolated: false);
+                continue;
+            }
+
+            if (ch == '\'')
+            {
+                index = SkipCharLiteral(source, index + 1, ref line);
+                continue;
+            }
+
+            if (ch == '@' && index + 1 < source.Length && source[index + 1] == '"')
+            {
+                index = SkipQuotedString(source, index + 2, ref line, verbatim: true, interpolated: false);
+                continue;
+            }
+
+            if (ch == '$' && index + 1 < source.Length && source[index + 1] == '"')
+            {
+                index = SkipQuotedString(source, index + 2, ref line, verbatim: false, interpolated: true);
+                continue;
+            }
+
+            if (ch == '$' && index + 2 < source.Length && source[index + 1] == '@' && source[index + 2] == '"')
+            {
+                index = SkipQuotedString(source, index + 3, ref line, verbatim: true, interpolated: true);
+                continue;
+            }
+
+            if (ch == '@' && index + 2 < source.Length && source[index + 1] == '$' && source[index + 2] == '"')
+            {
+                index = SkipQuotedString(source, index + 3, ref line, verbatim: true, interpolated: true);
+                continue;
+            }
+
+            if (char.IsLetter(ch) || ch == '_' || ch == '@')
+            {
+                var start = index;
+                if (ch == '@')
+                {
+                    index++;
+                }
+
+                while (index < source.Length
+                    && (char.IsLetterOrDigit(source[index]) || source[index] == '_'))
+                {
+                    index++;
+                }
+
+                tokens.Add(new SourceToken(source[start..index], line));
+                continue;
+            }
+
+            if (char.IsDigit(ch))
+            {
+                while (index < source.Length
+                    && (char.IsLetterOrDigit(source[index]) || source[index] is '_' or '.'))
+                {
+                    index++;
+                }
+
+                continue;
+            }
+
+            if (ch == '=' && index + 1 < source.Length && source[index + 1] == '>')
+            {
+                tokens.Add(new SourceToken("=>", line));
+                index += 2;
+                continue;
+            }
+
+            tokens.Add(new SourceToken(ch.ToString(), line));
+            index++;
+        }
+
+        return tokens;
+    }
+
+    private static int SkipQuotedString(
+        string source,
+        int index,
+        ref int line,
+        bool verbatim,
+        bool interpolated)
+    {
+        while (index < source.Length)
+        {
+            var ch = source[index];
+            if (interpolated && ch == '{')
+            {
+                if (index + 1 < source.Length && source[index + 1] == '{')
+                {
+                    index += 2;
+                    continue;
+                }
+
+                index++;
+                var depth = 1;
+                while (index < source.Length && depth > 0)
+                {
+                    var inner = source[index];
+                    if (inner == '\n')
+                    {
+                        line++;
+                        index++;
+                        continue;
+                    }
+
+                    if (inner == '"')
+                    {
+                        index = SkipQuotedString(source, index + 1, ref line, verbatim: false, interpolated: false);
+                        continue;
+                    }
+
+                    if (inner == '\'')
+                    {
+                        index = SkipCharLiteral(source, index + 1, ref line);
+                        continue;
+                    }
+
+                    if (inner == '$' && index + 1 < source.Length && source[index + 1] == '"')
+                    {
+                        index = SkipQuotedString(source, index + 2, ref line, verbatim: false, interpolated: true);
+                        continue;
+                    }
+
+                    if (inner == '@' && index + 1 < source.Length && source[index + 1] == '"')
+                    {
+                        index = SkipQuotedString(source, index + 2, ref line, verbatim: true, interpolated: false);
+                        continue;
+                    }
+
+                    if (inner == '{')
+                    {
+                        depth++;
+                    }
+                    else if (inner == '}')
+                    {
+                        depth--;
+                    }
+
+                    index++;
+                }
+
+                continue;
+            }
+
+            if (interpolated && ch == '}' && index + 1 < source.Length && source[index + 1] == '}')
+            {
+                index += 2;
+                continue;
+            }
+
+            if (!verbatim && ch == '\\')
+            {
+                if (index + 1 < source.Length && source[index + 1] == '\n')
+                {
+                    line++;
+                }
+
+                index += 2;
+                continue;
+            }
+
+            if (verbatim && ch == '"' && index + 1 < source.Length && source[index + 1] == '"')
+            {
+                index += 2;
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                return index + 1;
+            }
+
+            if (ch == '\n')
+            {
+                line++;
+            }
+
+            index++;
+        }
+
+        return index;
+    }
+
+    private static int SkipCharLiteral(string source, int index, ref int line)
+    {
+        while (index < source.Length)
+        {
+            var ch = source[index];
+            if (ch == '\\')
+            {
+                index += 2;
+                continue;
+            }
+
+            if (ch == '\'')
+            {
+                return index + 1;
+            }
+
+            if (ch == '\n')
+            {
+                line++;
+                return index;
+            }
+
+            index++;
+        }
+
+        return index;
+    }
+
+    private readonly record struct SourceToken(string Text, int Line);
+
     private static bool IsBuildOutput(string path)
     {
         var parts = path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

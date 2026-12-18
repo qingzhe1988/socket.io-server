@@ -139,25 +139,86 @@ public partial class SocketIoServer : ISocketIoServer, ISocketIoClientNamespaceR
         }
 
         var created = new IAdapter[namespaces.Length];
-        for (var index = 0; index < namespaces.Length; index++)
+        var createdCount = 0;
+        var installed = new HashSet<IAdapter>(ReferenceEqualityComparer.Instance);
+        try
         {
-            created[index] = adapterFactory(namespaces[index])
-                ?? throw new InvalidOperationException("AdapterFactory returned null.");
-        }
-
-        lock (_namespacesGate)
-        {
-            if (_closing || _closed)
+            for (; createdCount < namespaces.Length; createdCount++)
             {
-                throw new InvalidOperationException("SocketIoServer is closed.");
+                created[createdCount] = adapterFactory(namespaces[createdCount])
+                    ?? throw new InvalidOperationException("AdapterFactory returned null.");
             }
 
-            _adapterFactory = adapterFactory;
-        }
+            List<IAdapter> replaced;
+            lock (_lifecycleGate)
+            {
+                if (_closing || _closed)
+                {
+                    throw new InvalidOperationException("SocketIoServer is closed.");
+                }
 
-        for (var index = 0; index < namespaces.Length; index++)
+                lock (_namespacesGate)
+                {
+                    _adapterFactory = adapterFactory;
+                }
+
+                var installedSet = new HashSet<IAdapter>(created, ReferenceEqualityComparer.Instance);
+                replaced = new List<IAdapter>(namespaces.Length);
+                for (var index = 0; index < namespaces.Length; index++)
+                {
+                    replaced.Add(namespaces[index].ReplaceAdapter(created[index]));
+                    installed.Add(created[index]);
+                }
+
+                replaced.RemoveAll(installedSet.Contains);
+            }
+
+            CloseAdaptersBestEffort(replaced);
+        }
+        catch
         {
-            namespaces[index].ReplaceAdapter(created[index]);
+            CloseAdaptersBestEffort(created.Take(createdCount).Where(adapter => !installed.Contains(adapter)));
+            throw;
+        }
+    }
+
+    private static void CloseAdaptersBestEffort(IEnumerable<IAdapter> adapters)
+    {
+        var seen = new HashSet<IAdapter>(ReferenceEqualityComparer.Instance);
+        foreach (var adapter in adapters)
+        {
+            if (!seen.Add(adapter))
+            {
+                continue;
+            }
+
+            try
+            {
+                var closeTask = adapter.CloseAsync(CancellationToken.None);
+                if (closeTask is null)
+                {
+                    continue;
+                }
+
+                if (closeTask.IsCompleted)
+                {
+                    if (closeTask.IsFaulted)
+                    {
+                        _ = closeTask.Exception;
+                    }
+
+                    continue;
+                }
+
+                _ = closeTask.ContinueWith(
+                    static task => _ = task.Exception,
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+            catch (Exception)
+            {
+            }
         }
     }
 
