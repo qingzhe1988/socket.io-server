@@ -1,0 +1,86 @@
+name: Interop CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: interop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interop:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:interop')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tests/interop/package-lock.json
+
+      - name: Restore .NET
+        run: dotnet restore SocketIoServer.slnx
+
+      - name: Build .NET
+        run: dotnet build SocketIoServer.slnx --no-restore
+
+      - name: Install pinned Node interop dependencies
+        run: npm ci --prefix tests/interop
+
+      - name: Install Playwright Chromium
+        run: tests/interop/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Pull pinned Redis image
+        run: docker pull redis:7.4-alpine
+
+      - name: Verify interop prerequisites
+        run: node tests/interop/verify-prereqs.mjs
+
+      - name: Protocol suites (Engine.IO v4 + Socket.IO v5)
+        run: node tests/interop/protocol-suites/run-all.mjs
+
+      - name: Node client interop matrix
+        run: node tests/interop/clients/run-all.mjs
+
+      - name: Tunnel stream interop
+        run: node tests/interop/tunnel-stream.mjs
+
+      - name: Playwright browser interop
+        run: node tests/interop/browser/run-browser.mjs
+
+      - name: Start Redis (Docker)
+        run: bash tests/interop/scripts/redis-up.sh
+
+      - name: Redis classic mixed-cluster interop
+        run: node tests/interop/redis-cluster/run-all.mjs
+
+      - name: Stop Redis
+        if: always()
+        run: bash tests/interop/scripts/redis-down.sh || true
+
+      - name: Upload interop results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interop-results
+          path: tests/interop/.tmp/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
