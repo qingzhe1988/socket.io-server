@@ -60,9 +60,9 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
         while (true)
         {
             var receiveBuffer = new ArraySegment<byte>(buffer, 0, GetReceiveBufferSize(messageLength));
-            var result = await _webSocket
-                .ReceiveAsync(receiveBuffer, cancellationToken)
-                .ConfigureAwait(false);
+            var receiveTask = _webSocket.ReceiveAsync(receiveBuffer, CancellationToken.None);
+            ObserveReceiveFaults(receiveTask);
+            var result = await receiveTask.WaitAsync(cancellationToken).ConfigureAwait(false);
             if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
             {
                 int? closeStatus = result.CloseStatus.HasValue ? (int)result.CloseStatus.Value : null;
@@ -230,6 +230,18 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
         {
             _sendLock.Release();
         }
+    }
+
+    private static void ObserveReceiveFaults(Task receiveTask)
+    {
+        // Canceling an in-flight Kestrel WebSocket receive aborts the transport and can reset TCP
+        // before an already-sent close frame reaches the peer. WaitAsync stops the receive loop
+        // without canceling the host receive; this continuation observes its eventual teardown fault.
+        _ = receiveTask.ContinueWith(
+            static task => { _ = task.Exception; },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private static System.Net.WebSockets.WebSocketCloseStatus? MapCloseStatus(int statusCode)
