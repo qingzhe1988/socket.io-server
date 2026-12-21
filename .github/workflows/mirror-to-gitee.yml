@@ -66,6 +66,7 @@ jobs:
           esac
           EOF
           chmod 700 "$ASKPASS"
+          export GITEE_USER GITEE_TOKEN
           export GIT_ASKPASS="$ASKPASS"
           export GIT_TERMINAL_PROMPT=0
 
