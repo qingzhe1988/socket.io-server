@@ -33,6 +33,6 @@
     "socket.io-client-4-8-4": "npm:socket.io-client@4.8.4",
     "socket.io-redis-adapter-8-1-0": "npm:@socket.io/redis-adapter@8.1.0",
     "socket.io-redis-adapter-8-3-0": "npm:@socket.io/redis-adapter@8.3.0",
-    "ws": "8.21.0"
+    "ws": "8.23.0"
   }
 }
