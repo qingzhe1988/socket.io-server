@@ -123,6 +123,7 @@ GitHub 仓库需要的 secret：
 - `.github/dependabot.yml` 每周检查 GitHub Actions、`src/SocketIoServer.Redis` 和 `tests/SocketIoServer.Tests` 的依赖，并自动创建 PR；PR 仍需通过 `CI / build-test` 后合并。
 - GitHub 仓库已启用 Vulnerability alerts 与 Dependabot security updates。
 - `tests/interop` 的固定版本 Node 依赖为有意 pin（保证互操作测试可复现），未纳入自动升级；升级时需同步更新 fixtures 并重跑互操作套件。
+- `tests/interop/protocol-suites/**` 内 vendored 官方协议套件的 `package.json`/`package-lock.json` 仅为来源 provenance 保留，实际依赖统一由 `tests/interop/package.json` 安装；`.github/dependabot.yml` 通过 npm `exclude-paths` 排除这两个 manifest 目录，避免 security updates 为 vendored 副本创建无关 PR。
 
 ### 备选：Gitee 原生仓库镜像（仅在以 Gitee 为主仓时使用）
 
