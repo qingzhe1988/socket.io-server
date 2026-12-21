@@ -410,6 +410,14 @@ dotnet run --project tests/SocketIoServer.TestHost -- --mode all --urls http://1
 
 `node tests/interop/verify-prereqs.mjs` prints a JSON report and exits non-zero naming the exact missing prerequisite (Node, npm, .NET SDK, Docker, image, Chromium, vendored suite files, pinned npm dependencies). `npm test --prefix tests/interop` is equivalent to that prerequisite check.
 
+### Optional interop CI (GitHub Actions)
+
+Normal push / PR runs execute only the required `CI / build-test` check. The full interop suite is available as an opt-in `Interop CI` workflow (`.github/workflows/interop.yml`), not a required branch-protection check:
+
+- Trigger it by adding the `ci:interop` label to a PR, or manually via GitHub **Actions → Interop CI → Run workflow**.
+- The job is pinned to `ubuntu-24.04` (required by the pinned Playwright 1.54.1), installs pinned Node dependencies and Playwright Chromium, pulls `redis:7.4-alpine`, and runs the protocol suites, Node client matrix, tunnel, browser matrix and Redis classic mixed-cluster matrix in sequence.
+- `tests/interop/.tmp/` result artifacts are uploaded on success or failure (retained for 14 days); the Redis container is cleaned up after the test run.
+
 ## Non-goals and dropped features
 
 - No WebTransport, Engine.IO v3 / EIO3 (`allowEIO3`, parser-v3), JSONP or Socket.IO v2, and no EIO v3 protocol suite.
