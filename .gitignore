@@ -22,3 +22,7 @@ tests/interop/.tmp/
 tests/interop/**/test-results/
 tests/interop/**/playwright-report/
 tests/interop/**/blob-report/
+
+# OpenCode / local agent working files (do not commit)
+.omo/
+docs/WORKLIST.md
