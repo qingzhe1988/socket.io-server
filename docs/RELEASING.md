@@ -75,47 +75,58 @@ bash tests/interop/scripts/redis-up.sh && node tests/interop/redis-cluster/run-a
 
 （详见 `README.md` 的测试说明；完成后删除本地 `tests/interop/node_modules` 或按需保留。）
 
-## 4. 提交、推送与 Gitee/GitHub 自动镜像同步
+## 4. 分支保护、PR 流程与 Gitee/GitHub 自动镜像
 
-仓库同时托管在 GitHub（主仓，NuGet Trusted Publishing 使用）与 Gitee（同步镜像）：
+GitHub 是唯一主仓（NuGet Trusted Publishing 使用），Gitee 是自动镜像。`master` 已启用分支保护：
+
+- 禁止直接 push、force push 与删除，管理员同样受约束
+- 合并必须通过 Pull Request（无需额外 approval，但必须通过 CI）
+- 必须通过 CI 状态检查 `build-test`（`.github/workflows/ci.yml`）
+- 合并到 `master` 后由 `.github/workflows/mirror-to-gitee.yml` 自动把 `master` 与 tags 同步到 Gitee
+
+### 日常开发 PR 流程
 
 ```bash
+git fetch github
+git checkout -b feature/<short-description> github/master
+# edit, test, commit...
 git add <changed files>
-git commit -m "docs: prepare release x.y.z"
-git push github master
+git commit -m "<type>: <summary>"
+git push -u github feature/<short-description>
 ```
 
-### GitHub → Gitee 自动镜像（已配置 workflow）
+在 GitHub 创建 Pull Request → 等 `CI / build-test` 变为 success → 合并到 `master`。合并后 GitHub Actions 会自动镜像到 Gitee。
 
-`.github/workflows/mirror-to-gitee.yml` 会在推送到 GitHub `master` 或推送 `v*` tag 时，自动把 `master` 与全部 tag 推送到 Gitee。
+- 本机远端：`github` = GitHub 主仓，`origin` = Gitee 镜像（fetch/备用）；不要直接向 Gitee `master` push 绕过评审
+- 合并后本地同步：`git checkout master && git pull github master`
+- 直接 push `master` 会被 GitHub 分支保护拒绝，这是预期行为
 
-首次启用需要在 GitHub 仓库添加 secret：
+### GitHub → Gitee 自动镜像配置（已启用）
+
+`.github/workflows/mirror-to-gitee.yml` 在推送到 GitHub `master` 或推送 `v*` tag 时，自动把 `master` 与全部 tag 推送到 Gitee。
+
+GitHub 仓库需要的 secret：
 
 1. Gitee → 头像 → **设置 → 私人令牌** → 生成新令牌（至少包含仓库读写/`projects` 权限，建议同时勾选 `user_info`）；必须是私人令牌，不要使用账号登录密码
 2. GitHub 仓库 → **Settings → Secrets and variables → Actions** → New repository secret
    - Name：`GITEE_TOKEN`
-   - Value：上一步生成的 Gitee 私人令牌
-   - `GITEE_USERNAME` 通常无需配置（workflow 默认使用 Gitee 官方推荐的私有令牌格式 `oauth2:<token>`）
+   - Value：原始 Gitee 私人令牌（不要带 `oauth2:`、引号或 URL）
+   - `GITEE_USERNAME` 无需配置（workflow 默认使用 `oauth2`）
 3. 在 GitHub **Actions → Mirror to Gitee → Run workflow** 手动运行一次，或下次推送自动触发
 
-> 若出现 `remote: Unauthorized / Authentication failed`：确认 `GITEE_TOKEN` 是 Gitee 私人令牌（不是账号密码）且包含 `projects` 权限；Secret 中只填原始令牌（不要填 URL、`oauth2:` 前缀或账号用户名），并保持 `GITEE_USERNAME` 留空使用 `oauth2`。可先用 `git ls-remote "https://oauth2:<token>@gitee.com/qingzhe1988/socket.io-server.git"` 或 Gitee API `/api/v5/user?access_token=<token>` 验证令牌；若确认有效后仍失败，检查是否把旧令牌/带引号或 URL 的内容填入了 Secret。
+> 若出现 `remote: Unauthorized / Authentication failed`：确认 `GITEE_TOKEN` 是 Gitee 私人令牌（不是账号密码）且包含 `projects` 权限；Secret 中只填原始令牌；并保持 `GITEE_USERNAME` 留空使用 `oauth2`。可先用 `git ls-remote "https://oauth2:<token>@gitee.com/qingzhe1988/socket.io-server.git"` 验证令牌。若配置了错误的 `GITEE_USERNAME`（如 `qingzhe1988` 而非 `oauth2`），也可能导致认证失败。
 
 未配置 `GITEE_TOKEN` 时，mirror workflow 会给出 warning 并跳过（不会失败）；配置后下一次 push 或手动重跑即可完成同步。镜像使用非强制 push：如果 Gitee 出现分叉提交会失败并报警，避免静默覆盖。
 
-### 本机双推送（已配置）
+### 自动依赖与安全更新
 
-本机仓库已为 `origin` 配置两个 push URL（Gitee + GitHub）：
-
-```bash
-git push origin master   # 同时推送到 Gitee 与 GitHub
-git push origin vX.Y.Z   # tag 同样双推
-```
-
-也可以显式使用 `git push github master`，由 GitHub Actions 再镜像到 Gitee。建议以 GitHub 为主仓，避免直接在 Gitee 提交导致两仓分叉。
+- `.github/dependabot.yml` 每周检查 GitHub Actions、`src/SocketIoServer.Redis` 和 `tests/SocketIoServer.Tests` 的依赖，并自动创建 PR；PR 仍需通过 `CI / build-test` 后合并。
+- GitHub 仓库已启用 Vulnerability alerts 与 Dependabot security updates。
+- `tests/interop` 的固定版本 Node 依赖为有意 pin（保证互操作测试可复现），未纳入自动升级；升级时需同步更新 fixtures 并重跑互操作套件。
 
 ### 备选：Gitee 原生仓库镜像（仅在以 Gitee 为主仓时使用）
 
-如果不使用上面的 GitHub Actions 方案，也可以在 Gitee 仓库 → **管理 → 仓库镜像管理** 添加 **Push 方向** 镜像（提交到 Gitee 后自动同步到 GitHub），需要 GitHub 私人令牌（`repo` 权限）。Gitee 官方提示双向镜像存在代码丢失风险，**不要同时启用两个方向**，应明确选择单一主仓。
+如果不使用 GitHub Actions 方案，也可以在 Gitee 仓库 → **管理 → 仓库镜像管理** 添加 **Push 方向** 镜像（提交到 Gitee 后自动同步到 GitHub），需要 GitHub 私人令牌（`repo` 权限）。Gitee 官方提示双向镜像存在代码丢失风险，**不要同时启用两个方向**，应明确选择单一主仓。
 
 CI workflow（`.github/workflows/ci.yml`）会在 push/PR 时执行构建、xunit 全量测试和项目边界检查。
 
@@ -147,9 +158,10 @@ Tag 应指向与本次发布 workflow 相同的 commit（可通过 Actions run �
 
 ```bash
 git tag -a vX.Y.Z <published-commit> -m "vX.Y.Z"
-git push origin vX.Y.Z
 git push github vX.Y.Z
 ```
+
+tag 推送到 GitHub 后由 `Mirror to Gitee` 自动同步到 Gitee。
 
 然后在 GitHub 仓库 **Releases** 创建 `vX.Y.Z` Release：
 
