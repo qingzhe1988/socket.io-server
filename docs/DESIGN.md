@@ -6,7 +6,7 @@
 > 评审：高准确度双评审（Momus + 独立 Oracle）3 轮，最终均 `OKAY`
 > 对应已评审工作计划：`.omo/plans/socketio-full-port.md`（SHA-256 `f0d2f1765f610344b11182b1781e1b4b1c381d0c69b5777455f43ea757d45d3f`）
 > 交付信息：NuGet `Qingzhe1988.SocketIoServer*` `1.0.0`；GitHub Release `v1.0.0`；发布流程见 `docs/RELEASING.md`，变更记录见 `CHANGELOG.md`，性能对比见 `docs/PERFORMANCE.md`
-> 目标框架：`net10.0`；核心库零第三方 NuGet 依赖；Redis 适配器独立引入 `StackExchange.Redis 3.1.13`
+> 目标框架：`net10.0`；核心库零第三方 NuGet 依赖；Redis 适配器独立引入 `StackExchange.Redis 3.6.0`
 
 ---
 
@@ -95,7 +95,7 @@
 
 **约束与默认值**
 
-- 平台/依赖：`net10.0` 跨平台（Linux Kestrel 生产、macOS/Windows 开发），无 OS 特定 API/原生二进制；核心 BCL-only 零第三方 NuGet；AspNetCore 仅 `FrameworkReference Microsoft.AspNetCore.App`；Redis 隔离项目 `StackExchange.Redis 3.1.13`；测试允许免费 OSS（xunit 2.9.3、Microsoft.NET.Test.Sdk 17.14.0、xunit.runner.visualstudio 3.0.2；Node harness 固定版本；Playwright 1.54.1；Docker Redis `redis:7.4-alpine`）；无付费/云依赖。
+- 平台/依赖：`net10.0` 跨平台（Linux Kestrel 生产、macOS/Windows 开发），无 OS 特定 API/原生二进制；核心 BCL-only 零第三方 NuGet；AspNetCore 仅 `FrameworkReference Microsoft.AspNetCore.App`；Redis 隔离项目 `StackExchange.Redis 3.6.0`；测试允许免费 OSS（xunit 2.9.3、Microsoft.NET.Test.Sdk 18.13.0、xunit.runner.visualstudio 4.0.2；Node harness 固定版本；Playwright 1.54.1；Docker Redis `redis:7.4-alpine`）；无付费/云依赖。
 - 安全/合规：无内置鉴权/cookie，鉴权由 middleware 实现；默认不记录 auth/headers/secret；Redis 假定受信本地/密码网络、无 TLS 假设；TLS 证书来自配置；显式 CORS；文档提示多节点 polling 需 sticky sessions；仓库无硬编码 secret。
 - 规模/性能：正确性优先，无吞吐 SLA；有界队列与 pending-ack map 清理；支持 1e8/104857600/Infinity 配置边界；adapter 视图/广播并发冒烟测试；无忙等。
 - 兼容/发布：Node Socket.IO 4.4.1–4.8.3 客户端 + 4.8.4 参考；Engine.IO 6.6.13 参考；Redis adapter 8.1.0/8.3.0 peer；本地 C# 项目排除；保留 `SocketIo.Protocol.*` 命名空间习惯；更新 README.md + README.en.md；NuGet 打包/发布与版本策略见 `docs/RELEASING.md`、`CHANGELOG.md` 与 `src/Directory.Build.props`。
@@ -141,7 +141,7 @@ SocketIoServer.slnx
 │   │   ├── UseSocketIo 中间件            # HTTP polling + WS upgrade 路径隔离、Kestrel body 限制
 │   │   ├── StandaloneHost*               # 独立 HTTP/HTTPS listener、TLS、生命周期/重绑
 │   │   └── HostOptionsObservability*     # 选项接入、引擎事件、日志/观测、消费核心 CORS
-│   └── SocketIoServer.Redis/             # classic Redis adapter：StackExchange.Redis 3.1.13 隔离
+│   └── SocketIoServer.Redis/             # classic Redis adapter：StackExchange.Redis 3.6.0 隔离
 │       ├── RedisClassicAdapter*          # options/channels/subscriptions/uid/serverCount/close
 │       └── RedisRequestHandlers*         # RequestType 0-9、广播/fetch/serverSideEmit/ack
 ├── tests/

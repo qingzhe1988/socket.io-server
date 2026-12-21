@@ -6,7 +6,7 @@
 
 A .NET 10 Socket.IO server implementation with Engine.IO v4 (WebSocket, HTTP long-polling, polling-to-WebSocket upgrade), the Socket.IO v5 application layer, a Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0, and ASP.NET Core 10 middleware plus a standalone HTTP/HTTPS listener host.
 
-The core project `SocketIoServer` has zero third-party NuGet dependencies. `SocketIoServer.AspNetCore` uses only `FrameworkReference Microsoft.AspNetCore.App`, and `SocketIoServer.Redis` isolates its `StackExchange.Redis 3.1.13` reference. Namespaces follow the `SocketIo.Protocol.*` convention. The implementation is verified by the official Engine.IO v4 (25/25) and Socket.IO v5 (32/32) protocol suites, a Node client matrix, a Playwright Chromium browser matrix, and a Docker Redis mixed-cluster matrix. Local C# sibling projects are out of compatibility and interop scope.
+The core project `SocketIoServer` has zero third-party NuGet dependencies. `SocketIoServer.AspNetCore` uses only `FrameworkReference Microsoft.AspNetCore.App`, and `SocketIoServer.Redis` isolates its `StackExchange.Redis 3.6.0` reference. Namespaces follow the `SocketIo.Protocol.*` convention. The implementation is verified by the official Engine.IO v4 (25/25) and Socket.IO v5 (32/32) protocol suites, a Node client matrix, a Playwright Chromium browser matrix, and a Docker Redis mixed-cluster matrix. Local C# sibling projects are out of compatibility and interop scope.
 
 ## NuGet packages
 
@@ -16,7 +16,7 @@ Targets `net10.0`; current release version `1.0.0`:
 | --- | --- |
 | [`Qingzhe1988.SocketIoServer`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer) | Core Engine.IO v4 / Socket.IO v5 server, in-memory adapter, and MsgPack/Redis DTOs; zero third-party dependencies |
 | [`Qingzhe1988.SocketIoServer.AspNetCore`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.AspNetCore) | ASP.NET Core 10 `UseSocketIo` middleware and `SocketIoStandaloneHost` HTTP/HTTPS listener |
-| [`Qingzhe1988.SocketIoServer.Redis`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.Redis) | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 (depends on `StackExchange.Redis` 3.1.13) |
+| [`Qingzhe1988.SocketIoServer.Redis`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.Redis) | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 (depends on `StackExchange.Redis` 3.6.0) |
 
 ```bash
 dotnet add package Qingzhe1988.SocketIoServer
@@ -44,7 +44,7 @@ SocketIoServer.slnx
 │   │   ├── UseSocketIo middleware         # mounts polling + WebSocket upgrade per path, aligns Kestrel body limit
 │   │   ├── SocketIoStandaloneHost         # standalone HTTP/HTTPS listener, TLS, bind/rebind/pause/restart lifecycle
 │   │   └── HostOptionsObservability       # CORS reuse and engine observability
-│   └── SocketIoServer.Redis/              # Redis classic adapter, isolated StackExchange.Redis 3.1.13 reference
+│   └── SocketIoServer.Redis/              # Redis classic adapter, isolated StackExchange.Redis 3.6.0 reference
 ├── tests/
 │   ├── SocketIoServer.Tests/              # xunit 2.9.3: unit, integration, contract, host, Redis, regression and docs-check
 │   ├── SocketIoServer.TestHost/           # configurable scenario host for scenario, protocol-suite and Redis modes
@@ -426,7 +426,7 @@ Normal push / PR runs execute only the required `CI / build-test` check. The ful
 - No `serveClient` static asset serving, cookie behavior (`Cookie=true` rejected), or compression implementation (compression options are documented no-ops).
 - No `socket.use`, `onAnyOutgoing`, `prependAny`, `listenersAny`, deprecated `allSockets`, or public `socketsJoin`/`socketsLeave` (adapter `AddSockets`/`DelSockets` remain only for Redis REMOTE_JOIN/REMOTE_LEAVE wire compatibility); no public socket-level `to`/`in`/`except`/`local`/`timeout`/`broadcast`/`volatile`/`compress`, and no `socket.send`/`socket.write`; no Node lowercase `emitWithAck` alias, custom Redis parser, typed generic event-map layer, room metadata events, or registry-specific metrics/DI/options-binding framework.
 - No local C# project compatibility, interop or migration: no references to inactive local C# registry/SDTU refactor projects or `../scoket.io-client` as build/test dependencies or peers; no C# `SocketIOClient` 4.0.5 or `TunnelProxy` interop tests, and no registry business logic rewrite.
-- No SignalR, uWebSockets `attachApp`, Node cluster IPC, OS-specific APIs, paid/cloud services, or an automated NuGet publishing/CI release pipeline.
+- No SignalR, uWebSockets `attachApp`, Node cluster IPC, OS-specific APIs or paid/cloud services; NuGet publishing is available via the manual GitHub Actions Trusted Publishing workflow (see `docs/RELEASING.md`), with no automatic/tag-triggered release or automatic version bumping.
 
 ## Operational notes
 

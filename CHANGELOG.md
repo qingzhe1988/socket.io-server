@@ -2,6 +2,14 @@
 
 本文件记录所有重要变更。
 
+## [Unreleased]
+
+### 变更
+
+- 升级 Redis 适配器依赖 `StackExchange.Redis` 至 `3.6.0`，同步边界检查、文档与测试；升级测试依赖 `Microsoft.NET.Test.Sdk 18.13.0` 与 `xunit.runner.visualstudio 4.0.2`。
+- GitHub Actions workflows 升级至 `actions/checkout@v7`、`actions/setup-dotnet@v6`、`actions/setup-node@v7`、`actions/upload-artifact@v7`；新增按 `ci:interop` 标签或手动 `workflow_dispatch` 触发的可选 `Interop CI`。
+- 调整 Dependabot：保留 GitHub Actions / NuGet 每周更新与 Vulnerability alerts，关闭 automated security fixes 并移除 npm 条目，避免固定测试依赖产生无用 PR 或失败动态任务；修正 README 中 NuGet 发布流水线的非目标描述。
+
 ## [1.0.0] - 2026-12-21
 
 首个正式版本，已发布到 NuGet.org：
