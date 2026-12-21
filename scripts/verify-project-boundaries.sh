@@ -331,8 +331,8 @@ for csproj in projects:
                     report(csproj, line, f"Redis project may only reference StackExchange.Redis (forbidden package '{include}')")
                 else:
                     version = attrs.get("version", "").strip()
-                    if version != "3.1.13":
-                        report(csproj, line, f"Redis StackExchange.Redis version must be 3.1.13 (found '{version}')")
+                    if version != "3.6.0":
+                        report(csproj, line, f"Redis StackExchange.Redis version must be 3.6.0 (found '{version}')")
             else:
                 lower_include = include.replace("\\", "/").lower()
                 if any(marker in lower_include for marker in EXCLUDED_SIBLING_MARKERS):

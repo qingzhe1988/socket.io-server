@@ -8,7 +8,7 @@ An unofficial community .NET 10 Socket.IO server implementation with Engine.IO v
 | --- | --- |
 | `Qingzhe1988.SocketIoServer` | Core Engine.IO v4 / Socket.IO v5 server, in-memory adapter, and MsgPack/Redis wire DTOs. Zero third-party dependencies. |
 | `Qingzhe1988.SocketIoServer.AspNetCore` | ASP.NET Core 10 `UseSocketIo` middleware and `SocketIoStandaloneHost` HTTP/HTTPS listener with TLS. |
-| `Qingzhe1988.SocketIoServer.Redis` | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 mixed clusters (depends on `StackExchange.Redis` 3.1.13). |
+| `Qingzhe1988.SocketIoServer.Redis` | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 mixed clusters (depends on `StackExchange.Redis` 3.6.0). |
 
 Target framework: `net10.0` (.NET 10). `Qingzhe1988.SocketIoServer.AspNetCore` requires the `Microsoft.AspNetCore.App` shared framework. Package IDs use the `Qingzhe1988.` prefix to avoid claiming generic names.
 

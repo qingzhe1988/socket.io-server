@@ -6,7 +6,7 @@
 
 面向 .NET 10 的 Socket.IO 服务端实现，提供 Engine.IO v4（WebSocket、HTTP long-polling、polling 到 WebSocket 升级）、Socket.IO v5 应用层、与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器，以及 ASP.NET Core 10 中间件与独立 HTTP/HTTPS 监听器宿主。
 
-核心项目 `SocketIoServer` 零第三方 NuGet 依赖；`SocketIoServer.AspNetCore` 只使用 `FrameworkReference Microsoft.AspNetCore.App`；`SocketIoServer.Redis` 独立引用 `StackExchange.Redis 3.1.13`。命名空间沿用 `SocketIo.Protocol.*`。实现已通过官方 Engine.IO v4（25/25）与 Socket.IO v5（32/32）协议套件、Node 客户端矩阵、Playwright Chromium 浏览器矩阵以及 Docker Redis 混合集群矩阵验证。本地 C# 兄弟项目不在兼容与互操作范围内。
+核心项目 `SocketIoServer` 零第三方 NuGet 依赖；`SocketIoServer.AspNetCore` 只使用 `FrameworkReference Microsoft.AspNetCore.App`；`SocketIoServer.Redis` 独立引用 `StackExchange.Redis 3.6.0`。命名空间沿用 `SocketIo.Protocol.*`。实现已通过官方 Engine.IO v4（25/25）与 Socket.IO v5（32/32）协议套件、Node 客户端矩阵、Playwright Chromium 浏览器矩阵以及 Docker Redis 混合集群矩阵验证。本地 C# 兄弟项目不在兼容与互操作范围内。
 
 ## NuGet 包
 
@@ -16,7 +16,7 @@
 | --- | --- |
 | [`Qingzhe1988.SocketIoServer`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer) | 核心 Engine.IO v4 / Socket.IO v5 服务端、InMemory 适配器与 MsgPack/Redis DTO；零第三方依赖 |
 | [`Qingzhe1988.SocketIoServer.AspNetCore`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.AspNetCore) | ASP.NET Core 10 `UseSocketIo` 中间件与 `SocketIoStandaloneHost` HTTP/HTTPS 监听器 |
-| [`Qingzhe1988.SocketIoServer.Redis`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.Redis) | 与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器（依赖 `StackExchange.Redis 3.1.13`） |
+| [`Qingzhe1988.SocketIoServer.Redis`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.Redis) | 与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器（依赖 `StackExchange.Redis 3.6.0`） |
 
 ```bash
 dotnet add package Qingzhe1988.SocketIoServer
@@ -44,7 +44,7 @@ SocketIoServer.slnx
 │   │   ├── UseSocketIo 中间件             # 按 path 挂载 polling + WebSocket upgrade，Kestrel 请求体上限对齐
 │   │   ├── SocketIoStandaloneHost         # 独立 HTTP/HTTPS 监听器、TLS、绑定/重绑/暂停/重启生命周期
 │   │   └── HostOptionsObservability       # CORS 复用与引擎观测
-│   └── SocketIoServer.Redis/              # Redis classic 适配器，隔离引用 StackExchange.Redis 3.1.13
+│   └── SocketIoServer.Redis/              # Redis classic 适配器，隔离引用 StackExchange.Redis 3.6.0
 ├── tests/
 │   ├── SocketIoServer.Tests/              # xunit 2.9.3：单元、集成、契约、宿主、Redis、回归与 docs-check
 │   ├── SocketIoServer.TestHost/           # 可配置场景宿主，支持场景模式、协议套件模式与 Redis 模式
@@ -426,7 +426,7 @@ dotnet run --project tests/SocketIoServer.TestHost -- --mode all --urls http://1
 - 不提供 `serveClient` 静态资源托管、cookie 行为（`Cookie=true` 拒绝）、压缩实现（压缩选项为文档化 no-op）。
 - 不提供 `socket.use`、`onAnyOutgoing`、`prependAny`、`listenersAny`、已废弃 `allSockets`、公开 `socketsJoin`/`socketsLeave`（adapter `AddSockets`/`DelSockets` 仅为 Redis REMOTE_JOIN/REMOTE_LEAVE 线兼容保留）；不提供公开 socket 级 `to`/`in`/`except`/`local`/`timeout`/`broadcast`/`volatile`/`compress` 或 `socket.send`/`socket.write`；不提供 Node 小写 `emitWithAck` 别名、自定义 Redis parser、强类型泛型事件映射层、房间元数据事件或 registry 专用 metrics/DI/options-binding 框架。
 - 不包含本地 C# 项目的兼容、互操作或迁移：不引用未启用的本地旧 C# registry/SDTU 重构项目或 `../scoket.io-client` 作为构建/测试依赖或对端；不提供 C# `SocketIOClient` 4.0.5 或 `TunnelProxy` 互操作测试，也不重写 registry 业务逻辑。
-- 不包含 SignalR、uWebSockets `attachApp`、Node cluster IPC、OS 特定 API、付费/云服务或 NuGet 自动发布/CI 发布流水线。
+- 不包含 SignalR、uWebSockets `attachApp`、Node cluster IPC、OS 特定 API 或付费/云服务；NuGet 发布通过 GitHub Actions 手动作业与 Trusted Publishing 完成（见 `docs/RELEASING.md`），不做自动触发发布或自动版本递增。
 
 ## 运行与运维说明
 

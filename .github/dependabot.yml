@@ -17,16 +17,3 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-
-  # The protocol-suite manifests are vendored provenance copies; their
-  # dependencies are managed centrally in tests/interop/package.json.
-  - package-ecosystem: "npm"
-    directories:
-      - "/tests/interop/protocol-suites/engine.io-protocol/v4-test-suite"
-      - "/tests/interop/protocol-suites/socket.io-protocol/v5-test-suite"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 0
-    exclude-paths:
-      - "*"
-      - "**/*"
