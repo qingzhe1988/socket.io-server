@@ -45,7 +45,7 @@ io.on("connection", (socket) => {
   });
 });
 
-httpServer.listen(0, "127.0.0.1", () => {
+httpServer.listen({ port: 0, host: "127.0.0.1", backlog: 4096 }, () => {
   console.log(`BENCH_READY ${httpServer.address().port}`);
 });
 

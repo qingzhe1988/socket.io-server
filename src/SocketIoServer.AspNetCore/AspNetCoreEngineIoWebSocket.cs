@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using SocketIo.Protocol.Abstractions;
 using SocketIo.Protocol.EngineIo;
@@ -10,7 +11,7 @@ namespace SocketIo.Protocol.AspNetCore;
 /// payload bound while receiving (counting wire bytes: UTF-8 text including the Engine.IO type
 /// digit, raw binary length) and rejects malformed UTF-8 text with the Node/ws close codes.
 /// </summary>
-internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
+internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineIoWebSocketTextSender
 {
     private const int ReceiveBufferSize = 8 * 1024;
 
@@ -18,6 +19,7 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
     private readonly long? _maxPayload;
     private readonly UTF8Encoding _strictUtf8;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+    private readonly byte[] _receiveBuffer = new byte[ReceiveBufferSize];
 
     public AspNetCoreEngineIoWebSocket(
         System.Net.WebSockets.WebSocket webSocket,
@@ -54,54 +56,128 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
             return null;
         }
 
-        var buffer = new byte[ReceiveBufferSize];
-        using var payload = new MemoryStream();
-        long messageLength = 0;
-        while (true)
+        var first = await ReceiveIntoAsync(
+                new ArraySegment<byte>(_receiveBuffer, 0, GetReceiveBufferSize(0)),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (first.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
         {
-            var receiveBuffer = new ArraySegment<byte>(buffer, 0, GetReceiveBufferSize(messageLength));
-            var receiveTask = _webSocket.ReceiveAsync(receiveBuffer, CancellationToken.None);
-            ObserveReceiveFaults(receiveTask);
-            var result = await receiveTask.WaitAsync(cancellationToken).ConfigureAwait(false);
-            if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
-            {
-                int? closeStatus = result.CloseStatus.HasValue ? (int)result.CloseStatus.Value : null;
-                return EngineIoWebSocketMessage.Close(closeStatus, result.CloseStatusDescription);
-            }
-
-            var nextLength = messageLength + result.Count;
-            if (_maxPayload is { } maxPayload && nextLength > maxPayload)
-            {
-                throw await CloseAndCreatePayloadTooLargeExceptionAsync(nextLength, maxPayload).ConfigureAwait(false);
-            }
-
-            payload.Write(buffer, 0, result.Count);
-            messageLength = nextLength;
-            if (!result.EndOfMessage)
-            {
-                continue;
-            }
-
-            if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Text)
-            {
-                string text;
-                try
-                {
-                    text = _strictUtf8.GetString(
-                        payload.GetBuffer(),
-                        0,
-                        checked((int)payload.Length));
-                }
-                catch (DecoderFallbackException)
-                {
-                    throw await CloseAndCreateInvalidUtf8ExceptionAsync().ConfigureAwait(false);
-                }
-
-                return EngineIoWebSocketMessage.FromText(text);
-            }
-
-            return EngineIoWebSocketMessage.FromBinary(payload.ToArray());
+            return CreateCloseMessage(first);
         }
+
+        var firstLength = (long)first.Count;
+        if (_maxPayload is { } firstMaxPayload && firstLength > firstMaxPayload)
+        {
+            throw await CloseAndCreatePayloadTooLargeExceptionAsync(firstLength, firstMaxPayload).ConfigureAwait(false);
+        }
+
+        if (first.EndOfMessage)
+        {
+            return await CreateMessageAsync(first.MessageType, _receiveBuffer.AsMemory(0, first.Count))
+                .ConfigureAwait(false);
+        }
+
+        byte[]? rented = null;
+        try
+        {
+            var initialCapacity = Math.Max(ReceiveBufferSize * 2, first.Count * 2);
+            rented = ArrayPool<byte>.Shared.Rent(initialCapacity);
+            Buffer.BlockCopy(_receiveBuffer, 0, rented, 0, first.Count);
+            var messageLength = (long)first.Count;
+
+            while (true)
+            {
+                var receiveSize = GetReceiveBufferSize(messageLength);
+                var requiredCapacity = messageLength + receiveSize;
+                if (requiredCapacity > rented.Length)
+                {
+                    var nextCapacity = Math.Min(
+                        int.MaxValue,
+                        Math.Max(requiredCapacity, (long)rented.Length * 2));
+                    var next = ArrayPool<byte>.Shared.Rent((int)nextCapacity);
+                    Buffer.BlockCopy(rented, 0, next, 0, (int)messageLength);
+                    ArrayPool<byte>.Shared.Return(rented);
+                    rented = next;
+                }
+
+                var result = await ReceiveIntoAsync(
+                        new ArraySegment<byte>(rented, (int)messageLength, receiveSize),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
+                {
+                    return CreateCloseMessage(result);
+                }
+
+                var nextLength = messageLength + result.Count;
+                if (_maxPayload is { } maxPayload && nextLength > maxPayload)
+                {
+                    throw await CloseAndCreatePayloadTooLargeExceptionAsync(nextLength, maxPayload).ConfigureAwait(false);
+                }
+
+                messageLength = nextLength;
+                if (!result.EndOfMessage)
+                {
+                    continue;
+                }
+
+                return await CreateMessageAsync(
+                        result.MessageType,
+                        rented.AsMemory(0, (int)messageLength))
+                    .ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+    }
+
+    private async ValueTask<System.Net.WebSockets.WebSocketReceiveResult> ReceiveIntoAsync(
+        ArraySegment<byte> buffer,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var receiveTask = _webSocket.ReceiveAsync(buffer, CancellationToken.None);
+        try
+        {
+            return await receiveTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            ObserveReceiveFaults(receiveTask);
+            throw;
+        }
+    }
+
+    private static EngineIoWebSocketMessage CreateCloseMessage(System.Net.WebSockets.WebSocketReceiveResult result) =>
+        EngineIoWebSocketMessage.Close(
+            result.CloseStatus.HasValue ? (int)result.CloseStatus.Value : null,
+            result.CloseStatusDescription);
+
+    private async Task<EngineIoWebSocketMessage> CreateMessageAsync(
+        System.Net.WebSockets.WebSocketMessageType messageType,
+        ReadOnlyMemory<byte> payload)
+    {
+        if (messageType == System.Net.WebSockets.WebSocketMessageType.Text)
+        {
+            string text;
+            try
+            {
+                text = _strictUtf8.GetString(payload.Span);
+            }
+            catch (DecoderFallbackException)
+            {
+                throw await CloseAndCreateInvalidUtf8ExceptionAsync().ConfigureAwait(false);
+            }
+
+            return EngineIoWebSocketMessage.FromText(text);
+        }
+
+        return EngineIoWebSocketMessage.FromBinary(payload.ToArray());
     }
 
     private int GetReceiveBufferSize(long messageLength)
@@ -152,15 +228,49 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
     public async Task SendTextAsync(string text, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(text);
-        await SendAsync(Encoding.UTF8.GetBytes(text), System.Net.WebSockets.WebSocketMessageType.Text, cancellationToken)
-            .ConfigureAwait(false);
+        var byteCount = Encoding.UTF8.GetByteCount(text);
+        var buffer = ArrayPool<byte>.Shared.Rent(Math.Max(byteCount, 1));
+        try
+        {
+            var length = Encoding.UTF8.GetBytes(text, buffer);
+            await SendAsync(
+                    buffer.AsMemory(0, length),
+                    System.Net.WebSockets.WebSocketMessageType.Text,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
     }
 
-    public async Task SendBinaryAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
+    public async Task SendEngineIoTextAsync(
+        EngineIoPacketType type,
+        string data,
+        CancellationToken cancellationToken = default)
     {
-        await SendAsync(data.ToArray(), System.Net.WebSockets.WebSocketMessageType.Binary, cancellationToken)
-            .ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(data);
+        var byteCount = 1 + Encoding.UTF8.GetByteCount(data);
+        var buffer = ArrayPool<byte>.Shared.Rent(Math.Max(byteCount, 1));
+        try
+        {
+            buffer[0] = (byte)('0' + (int)type);
+            var written = Encoding.UTF8.GetBytes(data, buffer.AsSpan(1));
+            await SendAsync(
+                    buffer.AsMemory(0, 1 + written),
+                    System.Net.WebSockets.WebSocketMessageType.Text,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
     }
+
+    public Task SendBinaryAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) =>
+        SendAsync(data, System.Net.WebSockets.WebSocketMessageType.Binary, cancellationToken);
 
     public async Task CloseAsync(int statusCode, string? reason = null, CancellationToken cancellationToken = default)
     {
@@ -207,14 +317,18 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket
         }
     }
 
-    private async Task SendAsync(byte[] payload, System.Net.WebSockets.WebSocketMessageType messageType, CancellationToken cancellationToken)
+    private async Task SendAsync(ReadOnlyMemory<byte> payload, System.Net.WebSockets.WebSocketMessageType messageType, CancellationToken cancellationToken)
     {
         if (_webSocket.State != System.Net.WebSockets.WebSocketState.Open)
         {
             return;
         }
 
-        await _sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        if (!_sendLock.Wait(0))
+        {
+            await _sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
             if (_webSocket.State != System.Net.WebSockets.WebSocketState.Open)

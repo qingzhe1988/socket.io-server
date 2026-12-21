@@ -365,7 +365,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 
 ## Performance comparison
 
-Local microbenchmark results and methodology comparing this .NET server with Node.js `socket.io` 4.8.4 over WebSocket echo and room broadcast workloads are in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md). In this run Node.js led on handshakes, single-client echo latency and small-message throughput, while .NET led on 64-client room broadcast fan-out; results are single-machine and sensitive to load/warmup (see the document and `benchmarks/results/benchmark-latest.json`). Reproduce with `npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`.
+Local microbenchmark results and methodology comparing this .NET server with Node.js `socket.io` 4.8.4 over WebSocket echo and room broadcast workloads are in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md). After the 1.1.0 P0 hot-path optimizations, .NET led in this run on concurrent 64B echo, 4KiB/64KiB text and binary echo, and 64-client room broadcast; single-client echo throughput is close to Node with lower p99 (slightly higher p50). See the same-machine before/after comparison in the document; results are single-machine and sensitive to client contention, system load and platform (see `benchmarks/results/benchmark-latest.json`). Reproduce with `npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs` (`--server csharp|node|both`, `--trials N` supported).
 
 ## Build, test and prerequisites
 

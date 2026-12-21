@@ -96,7 +96,7 @@ public static class EngineIoParser
     public static IReadOnlyList<EngineIoPacket> DecodePayload(string payload, long? maxPayload = null)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        EnsureWithinMaxPayload(Encoding.UTF8.GetByteCount(payload), maxPayload);
+        EnsureWithinMaxPayloadUtf16(payload, maxPayload);
 
         if (payload.Length == 0)
         {
@@ -130,7 +130,7 @@ public static class EngineIoParser
     public static EngineIoPacket DecodeTextFrame(string raw, long? maxPayload = null)
     {
         ArgumentNullException.ThrowIfNull(raw);
-        EnsureWithinMaxPayload(Encoding.UTF8.GetByteCount(raw), maxPayload);
+        EnsureWithinMaxPayloadUtf16(raw, maxPayload);
         return DecodePacketCore(raw);
     }
 
@@ -195,7 +195,7 @@ public static class EngineIoParser
     public static EngineIoPacket DecodeBinaryFrame(ReadOnlySpan<byte> raw, long? maxPayload = null)
     {
         EnsureWithinMaxPayload(raw.Length, maxPayload);
-        return new EngineIoPacket(EngineIoPacketType.Message, raw.ToArray());
+        return EngineIoPacket.CreateOwnedBinary(raw.ToArray());
     }
 
     /// <summary>
@@ -230,6 +230,27 @@ public static class EngineIoParser
             throw new InvalidDataException(
                 $"Engine.IO payload of {encodedByteLength} bytes exceeds maxHttpBufferSize ({maxPayload.Value} bytes).");
         }
+    }
+
+    private static void EnsureWithinMaxPayloadUtf16(string text, long? maxPayload)
+    {
+        if (maxPayload is null)
+        {
+            return;
+        }
+
+        if (maxPayload <= 0)
+        {
+            EnsureWithinMaxPayload(0, maxPayload);
+            return;
+        }
+
+        if ((long)text.Length <= maxPayload.Value / 3)
+        {
+            return;
+        }
+
+        EnsureWithinMaxPayload(Encoding.UTF8.GetByteCount(text), maxPayload);
     }
 
     private static EngineIoPacket DecodePacketCore(string raw)

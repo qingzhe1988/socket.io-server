@@ -95,6 +95,309 @@ public static class SocketIoParser
                 "maxAttachments must be a positive integer.");
         }
 
+        ParseHeader(
+            raw,
+            maxAttachments,
+            out var type,
+            out var @namespace,
+            out var id,
+            out var attachments,
+            out var payloadIndex);
+
+        string data;
+        if (payloadIndex < raw.Length)
+        {
+            var payload = ParseJson(raw[payloadIndex..]);
+            if (!IsPayloadValid(type, payload, payloadPresent: true))
+            {
+                throw ParseError($"Invalid payload for Socket.IO packet type '{type}'.");
+            }
+
+            data = SerializeJson(payload);
+        }
+        else
+        {
+            if (!IsPayloadValid(type, null, payloadPresent: false))
+            {
+                throw ParseError($"Missing payload for Socket.IO packet type '{type}'.");
+            }
+
+            data = string.Empty;
+        }
+
+        return new SocketIoPacket(type, @namespace, data, id, attachments);
+    }
+
+    internal static SocketIoDecodedPacket DecodeNonBinaryForReconstructor(string raw, int maxAttachments)
+    {
+        ArgumentNullException.ThrowIfNull(raw);
+        if (maxAttachments < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(maxAttachments),
+                maxAttachments,
+                "maxAttachments must be a positive integer.");
+        }
+
+        ParseHeader(
+            raw,
+            maxAttachments,
+            out var type,
+            out var @namespace,
+            out var id,
+            out var attachments,
+            out var payloadIndex);
+
+        if (payloadIndex >= raw.Length)
+        {
+            if (!IsPayloadValid(type, null, payloadPresent: false))
+            {
+                throw ParseError($"Missing payload for Socket.IO packet type '{type}'.");
+            }
+
+            return new SocketIoDecodedPacket(type, @namespace, id, null, attachments);
+        }
+
+        if (type is SocketIoPacketType.Event or SocketIoPacketType.Ack
+            && TryParseSimpleJsonArray(raw.AsSpan(payloadIndex), out var simplePayload)
+            && IsSimplePayloadValid(type, simplePayload))
+        {
+            return new SocketIoDecodedPacket(type, @namespace, id, simplePayload, attachments);
+        }
+
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(raw.AsMemory(payloadIndex), JsonReadOptions);
+        }
+        catch (JsonException exception)
+        {
+            throw ParseError("Invalid Socket.IO JSON payload.", exception);
+        }
+        catch (ArgumentException exception)
+        {
+            throw ParseError("Invalid Socket.IO JSON payload.", exception);
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (!IsPayloadValidElement(type, root, payloadPresent: true))
+            {
+                throw ParseError($"Invalid payload for Socket.IO packet type '{type}'.");
+            }
+
+            object? payload;
+            try
+            {
+                payload = ProtocolValue.FromJsonElement(root);
+            }
+            catch (Exception exception) when (exception is ArgumentException or NotSupportedException or JsonException)
+            {
+                throw ParseError("Invalid Socket.IO JSON payload.", exception);
+            }
+
+            return new SocketIoDecodedPacket(type, @namespace, id, payload, attachments);
+        }
+    }
+
+    private static bool TryParseSimpleJsonArray(ReadOnlySpan<char> json, out object?[] values)
+    {
+        values = Array.Empty<object?>();
+        var index = 0;
+        SkipJsonWhitespace(json, ref index);
+        if (index >= json.Length || json[index] != '[')
+        {
+            return false;
+        }
+
+        index++;
+        SkipJsonWhitespace(json, ref index);
+        if (index < json.Length && json[index] == ']')
+        {
+            index++;
+            SkipJsonWhitespace(json, ref index);
+            return index == json.Length;
+        }
+
+        var items = new object?[4];
+        var count = 0;
+        while (true)
+        {
+            SkipJsonWhitespace(json, ref index);
+            if (index >= json.Length || !TryParseSimpleJsonValue(json, ref index, out var value))
+            {
+                return false;
+            }
+
+            if (count == items.Length)
+            {
+                Array.Resize(ref items, items.Length * 2);
+            }
+
+            items[count++] = value;
+            SkipJsonWhitespace(json, ref index);
+            if (index >= json.Length)
+            {
+                return false;
+            }
+
+            if (json[index] == ',')
+            {
+                index++;
+                continue;
+            }
+
+            if (json[index] != ']')
+            {
+                return false;
+            }
+
+            index++;
+            break;
+        }
+
+        SkipJsonWhitespace(json, ref index);
+        if (index != json.Length)
+        {
+            return false;
+        }
+
+        if (count != items.Length)
+        {
+            Array.Resize(ref items, count);
+        }
+
+        values = items;
+        return true;
+    }
+
+    private static bool TryParseSimpleJsonValue(
+        ReadOnlySpan<char> json,
+        ref int index,
+        out object? value)
+    {
+        value = null;
+        var current = json[index];
+        if (current == '"')
+        {
+            var start = index + 1;
+            var end = start;
+            while (end < json.Length && json[end] != '"')
+            {
+                var character = json[end];
+                if (character < ' ' || character > '~' || character == '\\')
+                {
+                    return false;
+                }
+
+                end++;
+            }
+
+            if (end >= json.Length)
+            {
+                return false;
+            }
+
+            value = json[start..end].ToString();
+            index = end + 1;
+            return true;
+        }
+
+        if (current == '-' || (current >= '0' && current <= '9'))
+        {
+            var start = index;
+            if (current == '-')
+            {
+                index++;
+            }
+
+            if (index >= json.Length)
+            {
+                return false;
+            }
+
+            var digitsStart = index;
+            while (index < json.Length && json[index] >= '0' && json[index] <= '9')
+            {
+                index++;
+            }
+
+            if (index == digitsStart
+                || (index - digitsStart > 1 && json[digitsStart] == '0')
+                || (index < json.Length && json[index] is '.' or 'e' or 'E'))
+            {
+                return false;
+            }
+
+            if (!long.TryParse(
+                    json[start..index],
+                    NumberStyles.AllowLeadingSign,
+                    CultureInfo.InvariantCulture,
+                    out var number))
+            {
+                return false;
+            }
+
+            value = number;
+            return true;
+        }
+
+        if (MatchesLiteral(json, index, "true"))
+        {
+            value = true;
+            index += 4;
+            return true;
+        }
+
+        if (MatchesLiteral(json, index, "false"))
+        {
+            value = false;
+            index += 5;
+            return true;
+        }
+
+        if (MatchesLiteral(json, index, "null"))
+        {
+            index += 4;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool MatchesLiteral(ReadOnlySpan<char> json, int index, ReadOnlySpan<char> literal) =>
+        json.Length - index >= literal.Length
+        && json.Slice(index, literal.Length).SequenceEqual(literal);
+
+    private static void SkipJsonWhitespace(ReadOnlySpan<char> json, ref int index)
+    {
+        while (index < json.Length && json[index] is ' ' or '\t' or '\r' or '\n')
+        {
+            index++;
+        }
+    }
+
+    private static bool IsSimplePayloadValid(SocketIoPacketType type, object?[] payload) =>
+        type switch
+        {
+            SocketIoPacketType.Event =>
+                payload.Length > 0
+                && ((payload[0] is string name && !ReservedEventNames.Contains(name))
+                    || payload[0] is long),
+            SocketIoPacketType.Ack => true,
+            _ => false,
+        };
+
+    private static void ParseHeader(
+        string raw,
+        int maxAttachments,
+        out SocketIoPacketType type,
+        out string @namespace,
+        out int? id,
+        out int attachments,
+        out int payloadIndex)
+    {
         if (raw.Length == 0)
         {
             throw ParseError("Empty Socket.IO packet.");
@@ -106,9 +409,9 @@ public static class SocketIoParser
             throw ParseError($"Unknown Socket.IO packet type '{typeCharacter}'.");
         }
 
-        var type = (SocketIoPacketType)(typeCharacter - '0');
+        type = (SocketIoPacketType)(typeCharacter - '0');
         var index = 1;
-        var attachments = 0;
+        attachments = 0;
 
         if (IsBinary(type))
         {
@@ -154,7 +457,7 @@ public static class SocketIoParser
             index++;
         }
 
-        var @namespace = "/";
+        @namespace = "/";
         if (index < raw.Length && raw[index] == '/')
         {
             var start = index;
@@ -176,7 +479,7 @@ public static class SocketIoParser
             }
         }
 
-        int? id = null;
+        id = null;
         if (index < raw.Length && IsAsciiDigit(raw[index]))
         {
             var start = index;
@@ -194,28 +497,7 @@ public static class SocketIoParser
             id = parsedId;
         }
 
-        string data;
-        if (index < raw.Length)
-        {
-            var payload = ParseJson(raw[index..]);
-            if (!IsPayloadValid(type, payload, payloadPresent: true))
-            {
-                throw ParseError($"Invalid payload for Socket.IO packet type '{type}'.");
-            }
-
-            data = SerializeJson(payload);
-        }
-        else
-        {
-            if (!IsPayloadValid(type, null, payloadPresent: false))
-            {
-                throw ParseError($"Missing payload for Socket.IO packet type '{type}'.");
-            }
-
-            data = string.Empty;
-        }
-
-        return new SocketIoPacket(type, @namespace, data, id, attachments);
+        payloadIndex = index;
     }
 
     /// <summary>
@@ -230,44 +512,7 @@ public static class SocketIoParser
     {
         ArgumentNullException.ThrowIfNull(packet);
 
-        if ((byte)packet.Type > (byte)SocketIoPacketType.BinaryAck)
-        {
-            throw ParseError($"Unknown Socket.IO packet type '{(byte)packet.Type}'.");
-        }
-
-        if (!IsValidNamespace(packet.Namespace))
-        {
-            throw ParseError($"Invalid namespace '{packet.Namespace}'.");
-        }
-
-        if (packet.Id is < 0)
-        {
-            throw ParseError("Acknowledgement id must be non-negative.");
-        }
-
-        if (packet.Attachments < 0)
-        {
-            throw ParseError("Binary attachment count must be non-negative.");
-        }
-
-        var isBinary = IsBinary(packet.Type);
-        if (isBinary)
-        {
-            if (packet.Attachments < 1)
-            {
-                throw ParseError($"{packet.Type} requires at least one binary attachment.");
-            }
-
-            if (packet.Attachments > MaxAttachments)
-            {
-                throw ParseError(
-                    $"Too many binary attachments: {packet.Attachments} exceeds limit {MaxAttachments}.");
-            }
-        }
-        else if (packet.Attachments != 0)
-        {
-            throw ParseError($"{packet.Type} cannot declare binary attachments.");
-        }
+        ValidateEncodeEnvelope(packet.Type, packet.Namespace, packet.Id, packet.Attachments, out var isBinary);
 
         string json;
         if (!string.IsNullOrEmpty(packet.Data))
@@ -290,28 +535,153 @@ public static class SocketIoParser
             json = string.Empty;
         }
 
-        var builder = new StringBuilder();
-        builder.Append((char)('0' + (int)packet.Type));
+        return BuildHeader(packet.Type, packet.Namespace, json, packet.Id, packet.Attachments, isBinary);
+    }
 
+    internal static string EncodeValidatedPayload(
+        SocketIoPacketType type,
+        string @namespace,
+        JsonNode? payload,
+        string canonicalJson,
+        int? id,
+        int attachments)
+    {
+        ValidateEncodeEnvelope(type, @namespace, id, attachments, out var isBinary);
+        if (!IsPayloadValid(type, payload, payloadPresent: true))
+        {
+            throw ParseError($"Invalid payload for Socket.IO packet type '{type}'.");
+        }
+
+        return BuildHeader(type, @namespace, canonicalJson, id, attachments, isBinary);
+    }
+
+    internal static string EncodeValidatedPayload(
+        SocketIoPacketType type,
+        string @namespace,
+        string canonicalJson,
+        int? id,
+        int attachments)
+    {
+        ValidateEncodeEnvelope(type, @namespace, id, attachments, out var isBinary);
+        return BuildHeader(type, @namespace, canonicalJson, id, attachments, isBinary);
+    }
+
+    internal static void ValidateEventNameForEncode(SocketIoPacketType type, string eventName)
+    {
+        if (ReservedEventNames.Contains(eventName))
+        {
+            throw ParseError($"Invalid payload for Socket.IO packet type '{type}'.");
+        }
+    }
+
+    private static void ValidateEncodeEnvelope(
+        SocketIoPacketType type,
+        string @namespace,
+        int? id,
+        int attachments,
+        out bool isBinary)
+    {
+        if ((byte)type > (byte)SocketIoPacketType.BinaryAck)
+        {
+            throw ParseError($"Unknown Socket.IO packet type '{(byte)type}'.");
+        }
+
+        if (!IsValidNamespace(@namespace))
+        {
+            throw ParseError($"Invalid namespace '{@namespace}'.");
+        }
+
+        if (id is < 0)
+        {
+            throw ParseError("Acknowledgement id must be non-negative.");
+        }
+
+        if (attachments < 0)
+        {
+            throw ParseError("Binary attachment count must be non-negative.");
+        }
+
+        isBinary = IsBinary(type);
         if (isBinary)
         {
-            builder.Append(packet.Attachments.ToString(CultureInfo.InvariantCulture));
-            builder.Append('-');
-        }
+            if (attachments < 1)
+            {
+                throw ParseError($"{type} requires at least one binary attachment.");
+            }
 
-        if (!string.Equals(packet.Namespace, "/", StringComparison.Ordinal))
+            if (attachments > MaxAttachments)
+            {
+                throw ParseError(
+                    $"Too many binary attachments: {attachments} exceeds limit {MaxAttachments}.");
+            }
+        }
+        else if (attachments != 0)
         {
-            builder.Append(packet.Namespace);
-            builder.Append(',');
+            throw ParseError($"{type} cannot declare binary attachments.");
         }
+    }
 
-        if (packet.Id.HasValue)
+    private static string BuildHeader(
+        SocketIoPacketType type,
+        string @namespace,
+        string json,
+        int? id,
+        int attachments,
+        bool isBinary)
+    {
+        var attachmentDigits = isBinary ? CountDigits(attachments) + 1 : 0;
+        var namespaceLength = string.Equals(@namespace, "/", StringComparison.Ordinal)
+            ? 0
+            : @namespace.Length + 1;
+        var idDigits = id.HasValue ? CountDigits(id.Value) : 0;
+        var totalLength = 1 + attachmentDigits + namespaceLength + idDigits + json.Length;
+        return string.Create(
+            totalLength,
+            (type, @namespace, json, id, attachments, isBinary, namespaceLength),
+            static (span, state) =>
+            {
+                var offset = 0;
+                span[offset++] = (char)('0' + (int)state.type);
+                if (state.isBinary)
+                {
+                    state.attachments.TryFormat(
+                        span[offset..],
+                        out var written,
+                        provider: CultureInfo.InvariantCulture);
+                    offset += written;
+                    span[offset++] = '-';
+                }
+
+                if (state.namespaceLength > 0)
+                {
+                    state.@namespace.AsSpan().CopyTo(span[offset..]);
+                    offset += state.@namespace.Length;
+                    span[offset++] = ',';
+                }
+
+                if (state.id.HasValue)
+                {
+                    state.id.Value.TryFormat(
+                        span[offset..],
+                        out var written,
+                        provider: CultureInfo.InvariantCulture);
+                    offset += written;
+                }
+
+                state.json.AsSpan().CopyTo(span[offset..]);
+            });
+    }
+
+    private static int CountDigits(int value)
+    {
+        var digits = 1;
+        while (value >= 10)
         {
-            builder.Append(packet.Id.Value.ToString(CultureInfo.InvariantCulture));
+            value /= 10;
+            digits++;
         }
 
-        builder.Append(json);
-        return builder.ToString();
+        return digits;
     }
 
     /// <summary>
@@ -348,6 +718,52 @@ public static class SocketIoParser
         type is SocketIoPacketType.BinaryEvent or SocketIoPacketType.BinaryAck;
 
     private static bool IsAsciiDigit(char character) => character >= '0' && character <= '9';
+
+    private static bool IsPayloadValidElement(SocketIoPacketType type, JsonElement payload, bool payloadPresent)
+    {
+        switch (type)
+        {
+            case SocketIoPacketType.Connect:
+                return !payloadPresent || payload.ValueKind == JsonValueKind.Object;
+
+            case SocketIoPacketType.Disconnect:
+                return !payloadPresent;
+
+            case SocketIoPacketType.ConnectError:
+                return payloadPresent
+                    && payload.ValueKind is JsonValueKind.String or JsonValueKind.Object;
+
+            case SocketIoPacketType.Event:
+            case SocketIoPacketType.BinaryEvent:
+                if (!payloadPresent
+                    || payload.ValueKind != JsonValueKind.Array
+                    || payload.GetArrayLength() == 0)
+                {
+                    return false;
+                }
+
+                var eventName = payload[0];
+                if (eventName.ValueKind == JsonValueKind.Number)
+                {
+                    return true;
+                }
+
+                if (eventName.ValueKind == JsonValueKind.String)
+                {
+                    var name = eventName.GetString();
+                    return name is not null && !ReservedEventNames.Contains(name);
+                }
+
+                return false;
+
+            case SocketIoPacketType.Ack:
+            case SocketIoPacketType.BinaryAck:
+                return payloadPresent && payload.ValueKind == JsonValueKind.Array;
+
+            default:
+                return false;
+        }
+    }
 
     private static bool IsPayloadValid(SocketIoPacketType type, JsonNode? payload, bool payloadPresent)
     {
@@ -439,7 +855,7 @@ public static class SocketIoParser
         }
     }
 
-    private static string SerializeJson(JsonNode? node) =>
+    internal static string SerializeJson(JsonNode? node) =>
         node is null ? "null" : node.ToJsonString(JsonWriteOptions);
 
     private static SocketIoParseException ParseError(string message) => new(message);

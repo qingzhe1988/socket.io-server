@@ -78,6 +78,11 @@ public sealed record EngineIoPacket
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="type"/> is not a defined packet type.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="data"/> is <see langword="null"/>.</exception>
     public EngineIoPacket(EngineIoPacketType type, byte[] data)
+        : this(type, data, takeOwnership: false)
+    {
+    }
+
+    private EngineIoPacket(EngineIoPacketType type, byte[] data, bool takeOwnership)
     {
         Type = ValidateType(type);
         if (type != EngineIoPacketType.Message)
@@ -89,7 +94,13 @@ public sealed record EngineIoPacket
 
         ArgumentNullException.ThrowIfNull(data);
         Data = string.Empty;
-        BinaryData = (byte[])data.Clone();
+        BinaryData = takeOwnership ? data : (byte[])data.Clone();
+    }
+
+    internal static EngineIoPacket CreateOwnedBinary(byte[] data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new EngineIoPacket(EngineIoPacketType.Message, data, takeOwnership: true);
     }
 
     /// <summary>

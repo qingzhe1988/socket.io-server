@@ -13,7 +13,6 @@ const csharpProject = path.join(root, "benchmarks", "SocketIoServer.BenchServer"
 const csharpDll = path.join(root, "benchmarks", "SocketIoServer.BenchServer", "bin", "Release", "net10.0", "SocketIoServer.BenchServer.dll");
 const nodeServerScript = path.join(root, "benchmarks", "node-bench-server.mjs");
 const defaultOutput = path.join(root, "benchmarks", "results", "benchmark-latest.json");
-const TRIALS = 5;
 
 if (!fs.existsSync(interopNodeModules)) {
   console.error("Missing tests/interop/node_modules. Run: npm ci --prefix tests/interop");
@@ -23,13 +22,29 @@ if (!fs.existsSync(interopNodeModules)) {
 const requireInterop = createRequire(interopPackageJson);
 const { io } = requireInterop("socket.io-client-4-8-4");
 
-const outputArgIndex = process.argv.indexOf("--output");
-const outputPath = outputArgIndex >= 0 && process.argv[outputArgIndex + 1]
-  ? path.resolve(process.argv[outputArgIndex + 1])
-  : defaultOutput;
+function readArg(name, fallback) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+
+const TRIALS = Number.parseInt(readArg("--trials", "5"), 10);
+if (!Number.isInteger(TRIALS) || TRIALS < 1) {
+  console.error("--trials must be a positive integer");
+  process.exit(1);
+}
+
+const serverSelection = readArg("--server", "both");
+if (!["both", "csharp", "node"].includes(serverSelection)) {
+  console.error("--server must be one of: both, csharp, node");
+  process.exit(1);
+}
+
+const outputPath = path.resolve(readArg("--output", defaultOutput));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nowMs = () => performance.now();
+const buffersEqual = (actual, expected) =>
+  Buffer.isBuffer(actual) && Buffer.isBuffer(expected) && actual.equals(expected);
 const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -212,7 +227,16 @@ async function echoLatencyTrial(port, payload, ops = 2000) {
   }
 }
 
-async function echoLoadTrial(port, { clients, windowSize, totalOps, payload }) {
+async function echoLoadTrial(
+  port,
+  {
+    clients,
+    windowSize,
+    totalOps,
+    payload,
+    compare = (actual, expected) => actual === expected,
+  },
+) {
   const sockets = await Promise.all(Array.from({ length: clients }, () => connectClient(port)));
   try {
     const perClient = Math.floor(totalOps / clients);
@@ -231,7 +255,7 @@ async function echoLoadTrial(port, { clients, windowSize, totalOps, payload }) {
               const t0 = nowMs();
               socket.emit("echo", payload, (response) => {
                 latencies.push(nowMs() - t0);
-                if (response !== payload) {
+                if (!compare(response, payload)) {
                   reject(new Error("echo payload mismatch"));
                   return;
                 }
@@ -316,12 +340,22 @@ async function benchmarkServer(kind) {
     await closeSockets(warmupSockets);
     await echoLatencyTrial(port, "w".repeat(64), 500);
     await echoLoadTrial(port, { clients: 16, windowSize: 16, totalOps: 4000, payload: "w".repeat(64) });
+    await echoLoadTrial(port, { clients: 1, windowSize: 1, totalOps: 20, payload: "w".repeat(64 * 1024) });
+    await echoLoadTrial(port, {
+      clients: 1,
+      windowSize: 1,
+      totalOps: 10,
+      payload: Buffer.alloc(64 * 1024, 0x61),
+      compare: buffersEqual,
+    });
     await broadcastTrial(port, { clients: 32, messages: 50, payload: "w".repeat(32) });
 
     const handshake = [];
     const latency = [];
     const echo64 = [];
     const echo4k = [];
+    const echo64k = [];
+    const echoBinary64k = [];
     const broadcast = [];
 
     for (let i = 0; i < TRIALS; i += 1) {
@@ -329,6 +363,16 @@ async function benchmarkServer(kind) {
       latency.push(await echoLatencyTrial(port, "x".repeat(64), 2000));
       echo64.push(await echoLoadTrial(port, { clients: 32, windowSize: 32, totalOps: 48000, payload: "x".repeat(64) }));
       echo4k.push(await echoLoadTrial(port, { clients: 16, windowSize: 16, totalOps: 8000, payload: "y".repeat(4096) }));
+      echo64k.push(await echoLoadTrial(port, { clients: 8, windowSize: 8, totalOps: 800, payload: "z".repeat(64 * 1024) }));
+      echoBinary64k.push(
+        await echoLoadTrial(port, {
+          clients: 8,
+          windowSize: 8,
+          totalOps: 400,
+          payload: Buffer.alloc(64 * 1024, 0x62),
+          compare: buffersEqual,
+        }),
+      );
       broadcast.push(await broadcastTrial(port, { clients: 64, messages: 200, payload: "b".repeat(128) }));
       console.log(`[benchmark] ${kind} trial ${i + 1}/${TRIALS} complete`);
     }
@@ -349,6 +393,14 @@ async function benchmarkServer(kind) {
       echo4KiB: {
         trials: echo4k,
         summary: summarize(echo4k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+      },
+      echo64KiB: {
+        trials: echo64k,
+        summary: summarize(echo64k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+      },
+      echoBinary64KiB: {
+        trials: echoBinary64k,
+        summary: summarize(echoBinary64k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
       },
       broadcast: {
         trials: broadcast,
@@ -372,11 +424,17 @@ async function main() {
     }
   }
 
-  buildCSharpServer();
-  const results = {
-    csharp: await benchmarkServer("csharp"),
-    node: await benchmarkServer("node"),
-  };
+  if (serverSelection !== "node") {
+    buildCSharpServer();
+  }
+
+  const results = {};
+  if (serverSelection !== "node") {
+    results.csharp = await benchmarkServer("csharp");
+  }
+  if (serverSelection !== "csharp") {
+    results.node = await benchmarkServer("node");
+  }
 
   const gitHead = runCapture("git", ["rev-parse", "--short", "HEAD"]);
   const gitStatus = runCapture("git", ["status", "--porcelain"]);
@@ -409,6 +467,8 @@ async function main() {
       echoLatency: "1 client, 2000 sequential echo ACK round trips, 64-byte string payload",
       echo64B: "32 clients, window 32 in-flight, 48000 total echo ACK round trips, 64-byte string payload",
       echo4KiB: "16 clients, window 16 in-flight, 8000 total echo ACK round trips, 4 KiB string payload",
+      echo64KiB: "8 clients, window 8 in-flight, 800 total echo ACK round trips, 64 KiB string payload",
+      echoBinary64KiB: "8 clients, window 8 in-flight, 400 total echo ACK round trips, 64 KiB binary payload",
       broadcast: "64 clients joined room 'bench', 1 trigger emits 200 room broadcasts; time until all 12800 deliveries observed",
     },
     results,
@@ -423,10 +483,12 @@ async function main() {
     console.log(`echoLatency: p50=${data.echoLatency.summary.p50Ms.toFixed(3)} ms p95=${data.echoLatency.summary.p95Ms.toFixed(3)} ms p99=${data.echoLatency.summary.p99Ms.toFixed(3)} ms, ${data.echoLatency.summary.opsPerSec.toFixed(0)} ops/s`);
     console.log(`echo64B: ${data.echo64B.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64B.summary.p50Ms.toFixed(3)} ms p95=${data.echo64B.summary.p95Ms.toFixed(3)} ms p99=${data.echo64B.summary.p99Ms.toFixed(3)} ms`);
     console.log(`echo4KiB: ${data.echo4KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo4KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo4KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo4KiB.summary.p99Ms.toFixed(3)} ms`);
+    console.log(`echo64KiB: ${data.echo64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo64KiB.summary.p99Ms.toFixed(3)} ms`);
+    console.log(`echoBinary64KiB: ${data.echoBinary64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echoBinary64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echoBinary64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echoBinary64KiB.summary.p99Ms.toFixed(3)} ms`);
     console.log(`broadcast: ${data.broadcast.summary.deliveriesPerSec.toFixed(0)} deliveries/s (${data.broadcast.summary.elapsedMs.toFixed(1)} ms)`);
   };
-  printSummary("C# (.NET 10)", results.csharp);
-  printSummary("Node.js (socket.io 4.8.4)", results.node);
+  if (results.csharp) printSummary("C# (.NET 10)", results.csharp);
+  if (results.node) printSummary("Node.js (socket.io 4.8.4)", results.node);
   console.log(`\nResults written to ${outputPath}`);
 }
 

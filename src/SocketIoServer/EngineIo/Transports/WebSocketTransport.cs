@@ -149,13 +149,16 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
         ArgumentNullException.ThrowIfNull(packet);
         if (packet.IsBinary)
         {
-            return SendBinaryAsync(packet.BinaryData!, cancellationToken);
+            // EngineIoPacket owns its binary payload; queue it without another defensive copy.
+            return EnqueueBinarySendAsync(packet.BinaryData!, cancellationToken);
         }
 
-        var text = packet.Encode();
-        return EnqueueSendAsync(
-            token => SendTextCoreAsync(text, token),
-            cancellationToken);
+        if (_webSocket is IEngineIoWebSocketTextSender textSender)
+        {
+            return EnqueueEngineIoTextSendAsync(textSender, packet.Type, packet.Data, cancellationToken);
+        }
+
+        return EnqueueTextSendAsync(packet.Encode(), cancellationToken);
     }
 
     /// <summary>Sends a text WebSocket frame in order with other outbound frames; no-op after close.</summary>
@@ -164,9 +167,7 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
     public Task SendTextAsync(string text, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return EnqueueSendAsync(
-            token => SendTextCoreAsync(text, token),
-            cancellationToken);
+        return EnqueueTextSendAsync(text, cancellationToken);
     }
 
     /// <summary>Sends a binary WebSocket frame in order with other outbound frames; no-op after close.</summary>
@@ -176,9 +177,7 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
     {
         // The send may run after the caller returns, so own the buffer before queueing it.
         var copy = data.ToArray();
-        return EnqueueSendAsync(
-            token => SendBinaryCoreAsync(copy, token),
-            cancellationToken);
+        return EnqueueBinarySendAsync(copy, cancellationToken);
     }
 
     /// <summary>
@@ -530,24 +529,98 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
         return new InvalidDataException(message);
     }
 
-    private async Task SendTextCoreAsync(string text, CancellationToken cancellationToken)
+    private Task SendTextCoreAsync(string text, CancellationToken cancellationToken)
     {
         if (!IsOpen)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        await _webSocket.SendTextAsync(text, cancellationToken).ConfigureAwait(false);
+        return _webSocket.SendTextAsync(text, cancellationToken);
     }
 
-    private async Task SendBinaryCoreAsync(byte[] data, CancellationToken cancellationToken)
+    private Task SendBinaryCoreAsync(byte[] data, CancellationToken cancellationToken)
     {
         if (!IsOpen)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        await _webSocket.SendBinaryAsync(data, cancellationToken).ConfigureAwait(false);
+        return _webSocket.SendBinaryAsync(data, cancellationToken);
+    }
+
+    private Task EnqueueTextSendAsync(string text, CancellationToken cancellationToken)
+    {
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            lock (_sendGate)
+            {
+                if (_sendTail.IsCompletedSuccessfully)
+                {
+                    var result = SendTextCoreAsync(text, cancellationToken);
+                    _sendTail = ObserveTail(result);
+                    return result;
+                }
+            }
+        }
+
+        return EnqueueSendAsync(token => SendTextCoreAsync(text, token), cancellationToken);
+    }
+
+    private Task EnqueueEngineIoTextSendAsync(
+        IEngineIoWebSocketTextSender textSender,
+        EngineIoPacketType type,
+        string data,
+        CancellationToken cancellationToken)
+    {
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            lock (_sendGate)
+            {
+                if (_sendTail.IsCompletedSuccessfully)
+                {
+                    var result = SendEngineIoTextCoreAsync(textSender, type, data, cancellationToken);
+                    _sendTail = ObserveTail(result);
+                    return result;
+                }
+            }
+        }
+
+        return EnqueueSendAsync(
+            token => SendEngineIoTextCoreAsync(textSender, type, data, token),
+            cancellationToken);
+    }
+
+    private Task SendEngineIoTextCoreAsync(
+        IEngineIoWebSocketTextSender textSender,
+        EngineIoPacketType type,
+        string data,
+        CancellationToken cancellationToken)
+    {
+        if (!IsOpen)
+        {
+            return Task.CompletedTask;
+        }
+
+        return textSender.SendEngineIoTextAsync(type, data, cancellationToken);
+    }
+
+    private Task EnqueueBinarySendAsync(byte[] data, CancellationToken cancellationToken)
+    {
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            lock (_sendGate)
+            {
+                if (_sendTail.IsCompletedSuccessfully)
+                {
+                    var result = SendBinaryCoreAsync(data, cancellationToken);
+                    _sendTail = ObserveTail(result);
+                    return result;
+                }
+            }
+        }
+
+        return EnqueueSendAsync(token => SendBinaryCoreAsync(data, token), cancellationToken);
     }
 
     private Task EnqueueSendAsync(
@@ -559,14 +632,30 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
         {
             var previous = _sendTail;
             result = RunChainedSendAsync(previous, operation, cancellationToken);
-            _sendTail = result.ContinueWith(
-                static task => { _ = task.Exception; },
-                CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
+            _sendTail = ObserveTail(result);
         }
 
         return result;
+    }
+
+    private static Task ObserveTail(Task task)
+    {
+        if (task.IsCompletedSuccessfully)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (task.IsFaulted)
+        {
+            _ = task.Exception;
+            return Task.CompletedTask;
+        }
+
+        return task.ContinueWith(
+            static completed => { _ = completed.Exception; },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private static async Task RunChainedSendAsync(
