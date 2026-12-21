@@ -10,7 +10,7 @@ The core project `SocketIoServer` has zero third-party NuGet dependencies. `Sock
 
 ## NuGet packages
 
-Targets `net10.0`; current release version `1.0.0`:
+Targets `net10.0`; current release version `1.0.1`:
 
 | Package | Description |
 | --- | --- |

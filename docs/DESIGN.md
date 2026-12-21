@@ -2,10 +2,10 @@
 
 > 项目：`socket.io-server`（C# / .NET 10 服务端库）
 > 参考实现：Node.js `socket.io` 4.8.4 / `engine.io` 6.6.13 / Socket.IO protocol v5 / Engine.IO protocol v4.1
-> 版本：v1.0（2026-12-17） 状态：已交付（v1.0.0，2026-12-21；NuGet 发布、GitHub Release、CI 与 Gitee 自动镜像已上线）
+> 版本：v1.0（2026-12-17） 状态：已交付（v1.0.1，2026-12-21；NuGet 发布、GitHub Release、CI 与 Gitee 自动镜像已上线）
 > 评审：高准确度双评审（Momus + 独立 Oracle）3 轮，最终均 `OKAY`
 > 对应已评审工作计划：`.omo/plans/socketio-full-port.md`（SHA-256 `f0d2f1765f610344b11182b1781e1b4b1c381d0c69b5777455f43ea757d45d3f`）
-> 交付信息：NuGet `Qingzhe1988.SocketIoServer*` `1.0.0`；GitHub Release `v1.0.0`；发布流程见 `docs/RELEASING.md`，变更记录见 `CHANGELOG.md`，性能对比见 `docs/PERFORMANCE.md`
+> 交付信息：NuGet `Qingzhe1988.SocketIoServer*` `1.0.1`（首个正式版本 `1.0.0`）；GitHub Release `v1.0.1`（首个 Release `v1.0.0`）；发布流程见 `docs/RELEASING.md`，变更记录见 `CHANGELOG.md`，性能对比见 `docs/PERFORMANCE.md`
 > 目标框架：`net10.0`；核心库零第三方 NuGet 依赖；Redis 适配器独立引入 `StackExchange.Redis 3.6.0`
 
 ---

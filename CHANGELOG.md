@@ -2,7 +2,19 @@
 
 本文件记录所有重要变更。
 
-## [Unreleased]
+## [1.0.1] - 2026-12-21
+
+补丁版本，已发布到 NuGet.org：
+
+| 包 | 版本 |
+| --- | --- |
+| `Qingzhe1988.SocketIoServer` | 1.0.1 |
+| `Qingzhe1988.SocketIoServer.AspNetCore` | 1.0.1 |
+| `Qingzhe1988.SocketIoServer.Redis` | 1.0.1 |
+
+### 修复
+
+- 修复服务端主动关闭 WebSocket 时取消挂起的接收操作导致 Kestrel 连接重置、close 帧可能丢失的竞态：改用 `WaitAsync` 停止接收循环而不取消底层 WebSocket 接收，并观察被遗留接收任务的异常。
 
 ### 变更
 
