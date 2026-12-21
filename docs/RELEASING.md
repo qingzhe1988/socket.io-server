@@ -75,16 +75,45 @@ bash tests/interop/scripts/redis-up.sh && node tests/interop/redis-cluster/run-a
 
 （详见 `README.md` 的测试说明；完成后删除本地 `tests/interop/node_modules` 或按需保留。）
 
-## 4. 提交并推送双仓库
+## 4. 提交、推送与 Gitee/GitHub 自动镜像同步
 
-仓库同时同步到 Gitee（`origin`）与 GitHub（`github`）：
+仓库同时托管在 GitHub（主仓，NuGet Trusted Publishing 使用）与 Gitee（同步镜像）：
 
 ```bash
 git add <changed files>
 git commit -m "docs: prepare release x.y.z"
-git push origin master
 git push github master
 ```
+
+### GitHub → Gitee 自动镜像（已配置 workflow）
+
+`.github/workflows/mirror-to-gitee.yml` 会在推送到 GitHub `master` 或推送 `v*` tag 时，自动把 `master` 与全部 tag 推送到 Gitee。
+
+首次启用需要在 GitHub 仓库添加 secret：
+
+1. Gitee → 头像 → **设置 → 私人令牌** → 生成新令牌（至少包含仓库读写/`projects` 权限）
+2. GitHub 仓库 → **Settings → Secrets and variables → Actions** → New repository secret
+   - Name：`GITEE_TOKEN`
+   - Value：上一步生成的 Gitee 私人令牌
+   - 可选 `GITEE_USERNAME`：Gitee 用户名（当前 workflow 默认 `qingzhe1988`，通常无需配置）
+3. 在 GitHub **Actions → Mirror to Gitee → Run workflow** 手动运行一次，或下次推送自动触发
+
+未配置 `GITEE_TOKEN` 时，mirror workflow 会给出 warning 并跳过（不会失败）；配置后下一次 push 或手动重跑即可完成同步。镜像使用非强制 push：如果 Gitee 出现分叉提交会失败并报警，避免静默覆盖。
+
+### 本机双推送（已配置）
+
+本机仓库已为 `origin` 配置两个 push URL（Gitee + GitHub）：
+
+```bash
+git push origin master   # 同时推送到 Gitee 与 GitHub
+git push origin vX.Y.Z   # tag 同样双推
+```
+
+也可以显式使用 `git push github master`，由 GitHub Actions 再镜像到 Gitee。建议以 GitHub 为主仓，避免直接在 Gitee 提交导致两仓分叉。
+
+### 备选：Gitee 原生仓库镜像（仅在以 Gitee 为主仓时使用）
+
+如果不使用上面的 GitHub Actions 方案，也可以在 Gitee 仓库 → **管理 → 仓库镜像管理** 添加 **Push 方向** 镜像（提交到 Gitee 后自动同步到 GitHub），需要 GitHub 私人令牌（`repo` 权限）。Gitee 官方提示双向镜像存在代码丢失风险，**不要同时启用两个方向**，应明确选择单一主仓。
 
 CI workflow（`.github/workflows/ci.yml`）会在 push/PR 时执行构建、xunit 全量测试和项目边界检查。
 

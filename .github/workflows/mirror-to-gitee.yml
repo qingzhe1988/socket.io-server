@@ -1,0 +1,60 @@
+name: Mirror to Gitee
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-to-gitee
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout full history and tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push master and tags to Gitee
+        shell: bash
+        env:
+          GITEE_USERNAME: ${{ secrets.GITEE_USERNAME }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITEE_TOKEN:-}" ]; then
+            echo "::warning::GITEE_TOKEN secret is not configured; skipping Gitee mirror."
+            echo "Create a Gitee personal access token with repository write permission and add it as GitHub secret GITEE_TOKEN."
+            exit 0
+          fi
+
+          GITEE_USER="${GITEE_USERNAME:-qingzhe1988}"
+          REMOTE="https://gitee.com/qingzhe1988/socket.io-server.git"
+          ASKPASS="$(mktemp)"
+          cleanup() {
+            rm -f "$ASKPASS"
+          }
+          trap cleanup EXIT
+          cat > "$ASKPASS" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' "$GITEE_USER" ;;
+            *Password*) printf '%s\n' "$GITEE_TOKEN" ;;
+          esac
+          EOF
+          chmod 700 "$ASKPASS"
+          export GIT_ASKPASS="$ASKPASS"
+          export GIT_TERMINAL_PROMPT=0
+
+          git fetch origin --prune --tags
+          git push "$REMOTE" refs/remotes/origin/master:refs/heads/master
+          git push "$REMOTE" --tags

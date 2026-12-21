@@ -24,7 +24,7 @@ dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
 dotnet add package Qingzhe1988.SocketIoServer.Redis
 ```
 
-本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。代码仓库同步到 Gitee 与 GitHub，发布通过 GitHub Actions Trusted Publishing（`.github/workflows/publish-nuget.yml`）完成，无需长期保存 NuGet API Key。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，完整发布流程（版本、Trusted Publishing、tag/Release）见 [`docs/RELEASING.md`](docs/RELEASING.md)。
+本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。代码仓库以 GitHub 为主仓并自动镜像同步到 Gitee（`.github/workflows/mirror-to-gitee.yml`），发布通过 GitHub Actions Trusted Publishing（`.github/workflows/publish-nuget.yml`）完成，无需长期保存 NuGet API Key。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，完整发布流程（版本、Trusted Publishing、tag/Release）见 [`docs/RELEASING.md`](docs/RELEASING.md)。
 
 ## 架构与项目
 
