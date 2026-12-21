@@ -1,3 +1,4 @@
+# Publishes the three Qingzhe1988.SocketIoServer packages to NuGet.org via Trusted Publishing (GitHub OIDC).
 name: Publish NuGet packages
 
 on:
