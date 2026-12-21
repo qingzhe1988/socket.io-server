@@ -454,7 +454,8 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 }
                 else if (message.Type == EngineIoWebSocketMessageType.Binary)
                 {
-                    packet = EngineIoParser.DecodeBinaryFrame(message.Data, _options.MaxHttpBufferSize);
+                    EngineIoParser.EnsureWithinMaxPayload(message.Data.Length, _options.MaxHttpBufferSize);
+                    packet = EngineIoPacket.CreateOwnedBinary(message.Data);
                 }
                 else
                 {

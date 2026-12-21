@@ -81,20 +81,18 @@ public sealed class BinaryReconstructor
             throw new SocketIoParseException("got plaintext data when reconstructing a packet");
         }
 
-        var packet = SocketIoParser.Decode(raw, MaxAttachments);
-        if (IsBinary(packet.Type))
+        if (raw.Length > 0 && (raw[0] == '5' || raw[0] == '6'))
         {
-            _pendingHeader = packet;
-            _attachments.Clear();
-            return null;
+            var packet = SocketIoParser.Decode(raw, MaxAttachments);
+            if (IsBinary(packet.Type))
+            {
+                _pendingHeader = packet;
+                _attachments.Clear();
+                return null;
+            }
         }
 
-        return new SocketIoDecodedPacket(
-            packet.Type,
-            packet.Namespace,
-            packet.Id,
-            DecodeTextPayload(packet),
-            0);
+        return SocketIoParser.DecodeNonBinaryForReconstructor(raw, MaxAttachments);
     }
 
     /// <summary>
@@ -116,7 +114,7 @@ public sealed class BinaryReconstructor
             throw new SocketIoParseException("got binary data when not reconstructing a packet");
         }
 
-        _attachments.Add((byte[])attachment.Clone());
+        _attachments.Add(attachment);
         if (_attachments.Count < _pendingHeader.Attachments)
         {
             return null;

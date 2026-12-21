@@ -365,7 +365,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 
 ## 性能对比
 
-与 Node.js `socket.io` 4.8.4 在同一台开发机、相同 WebSocket echo/广播场景下的本地 microbenchmark 结果与方法见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)。摘要：本次测试中 Node.js 在握手/单连接 echo 延迟和小消息吞吐上领先，.NET 在 64 客户端房间广播 fan-out 上领先；结果受单机客户端竞争、预热和平台影响，详见文档与 `benchmarks/results/benchmark-latest.json`。复现：`npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`。
+与 Node.js `socket.io` 4.8.4 在同一台开发机、相同 WebSocket echo/广播场景下的本地 microbenchmark 结果与方法见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)。摘要：1.1.0 P0 热路径优化后，本轮 .NET 在并发 64B echo、4KiB/64KiB 文本与二进制 echo、64 客户端房间广播上领先，单连接 echo 吞吐接近 Node 且 p99 更低（p50 略高）；相对 1.0.1 基线的同机对照见文档。结果受单机客户端竞争、系统负载和平台影响，详见文档与 `benchmarks/results/benchmark-latest.json`。复现：`npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`（支持 `--server csharp|node|both`、`--trials N`）。
 
 ## 构建、测试与前提
 

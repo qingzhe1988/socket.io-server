@@ -79,7 +79,8 @@ public static class BinaryEncoder
             SocketIoPacketType.BinaryEvent,
             @namespace,
             payload,
-            id);
+            id,
+            eventName);
     }
 
     /// <summary>
@@ -106,12 +107,29 @@ public static class BinaryEncoder
         SocketIoPacketType binaryType,
         string @namespace,
         object?[] payload,
-        int? id)
+        int? id,
+        string? eventName = null)
     {
-        var node = Deconstruct(payload, out var attachments);
+        var json = ProtocolValue.SerializeWithAttachments(payload, out var attachments);
+        if (attachments.Count > MaxAttachments)
+        {
+            throw new SocketIoParseException(
+                $"Too many binary attachments: {attachments.Count} exceeds limit {MaxAttachments}.");
+        }
+
         var type = attachments.Count > 0 ? binaryType : textType;
-        var json = node is null ? "null" : node.ToJsonString();
+        if (eventName is not null)
+        {
+            SocketIoParser.ValidateEventNameForEncode(type, eventName);
+        }
+
         var packet = new SocketIoPacket(type, @namespace, json, id, attachments.Count);
-        return new SocketIoEncodedPacket(packet.Encode(), attachments, packet);
+        var header = SocketIoParser.EncodeValidatedPayload(
+            type,
+            @namespace,
+            json,
+            id,
+            attachments.Count);
+        return new SocketIoEncodedPacket(header, attachments, packet);
     }
 }

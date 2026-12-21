@@ -347,7 +347,7 @@ public sealed class SocketIoClient : IAsyncDisposable
     /// <summary>Sends a pre-encoded Socket.IO header followed by its binary attachments in wire order.</summary>
     /// <param name="encodedPacket">Encoded header and attachments.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task SendEncodedAsync(
+    public Task SendEncodedAsync(
         SocketIoEncodedPacket encodedPacket,
         CancellationToken cancellationToken = default)
     {
@@ -356,11 +356,25 @@ public sealed class SocketIoClient : IAsyncDisposable
 
         if (IsClosed)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        await _connection.SendFrameAsync(
-            new EngineIoPacket(EngineIoPacketType.Message, encodedPacket.Header)).ConfigureAwait(false);
+        var headerTask = _connection.SendFrameAsync(
+            new EngineIoPacket(EngineIoPacketType.Message, encodedPacket.Header));
+        if (encodedPacket.Attachments.Count == 0)
+        {
+            return headerTask;
+        }
+
+        return SendAttachmentsAsync(encodedPacket, headerTask, cancellationToken);
+    }
+
+    private async Task SendAttachmentsAsync(
+        SocketIoEncodedPacket encodedPacket,
+        Task headerTask,
+        CancellationToken cancellationToken)
+    {
+        await headerTask.ConfigureAwait(false);
         foreach (var attachment in encodedPacket.Attachments)
         {
             cancellationToken.ThrowIfCancellationRequested();

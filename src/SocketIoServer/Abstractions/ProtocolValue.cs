@@ -1,5 +1,8 @@
+using System.Buffers;
 using System.Collections;
 using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -22,6 +25,151 @@ public static class ProtocolValue
     {
         MaxDepth = MaxDepth,
     };
+
+    private static readonly JsonWriterOptions AttachmentWriterOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        MaxDepth = MaxDepth,
+        Indented = false,
+    };
+
+    internal static string SerializeWithAttachments(object? value, out IReadOnlyList<byte[]> attachments)
+    {
+        if (TrySerializeSimpleJson(value, out var simpleJson))
+        {
+            attachments = Array.Empty<byte[]>();
+            return simpleJson;
+        }
+
+        var collected = new List<byte[]>();
+        var buffer = new ArrayBufferWriter<byte>(256);
+        using (var writer = new Utf8JsonWriter(buffer, AttachmentWriterOptions))
+        {
+            WriteValueWithAttachments(
+                writer,
+                value,
+                collected,
+                new HashSet<object>(ReferenceEqualityComparer.Instance),
+                0,
+                nameof(value));
+            writer.Flush();
+        }
+
+        attachments = collected.Count == 0 ? Array.Empty<byte[]>() : collected.ToArray();
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private static bool TrySerializeSimpleJson(object? value, out string json)
+    {
+        if (!TryMeasureSimpleJson(value, 0, out var length))
+        {
+            json = string.Empty;
+            return false;
+        }
+
+        json = string.Create(
+            length,
+            value,
+            static (span, state) =>
+            {
+                var offset = 0;
+                WriteSimpleJson(span, ref offset, state, 0);
+            });
+        return true;
+    }
+
+    private static bool TryMeasureSimpleJson(object? value, int depth, out int length)
+    {
+        length = 0;
+        if (depth > MaxDepth)
+        {
+            return false;
+        }
+
+        switch (value)
+        {
+            case null:
+                length = 4;
+                return true;
+            case bool:
+                length = 4;
+                return true;
+            case string text:
+                return TryMeasureSimpleString(text, out length);
+            case object?[] array:
+                long total = 2 + Math.Max(0, array.Length - 1);
+                for (var index = 0; index < array.Length; index++)
+                {
+                    if (!TryMeasureSimpleJson(array[index], depth + 1, out var itemLength))
+                    {
+                        return false;
+                    }
+
+                    total += itemLength;
+                }
+
+                if (total > int.MaxValue)
+                {
+                    return false;
+                }
+
+                length = (int)total;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool TryMeasureSimpleString(string text, out int length)
+    {
+        foreach (var character in text)
+        {
+            if (character < ' ' || character > '~' || character is '"' or '\\')
+            {
+                length = 0;
+                return false;
+            }
+        }
+
+        length = text.Length + 2;
+        return true;
+    }
+
+    private static void WriteSimpleJson(Span<char> destination, ref int offset, object? value, int depth)
+    {
+        switch (value)
+        {
+            case null:
+                "null".AsSpan().CopyTo(destination[offset..]);
+                offset += 4;
+                return;
+            case bool boolean:
+                var literal = boolean ? "true" : "false";
+                literal.AsSpan().CopyTo(destination[offset..]);
+                offset += literal.Length;
+                return;
+            case string text:
+                destination[offset++] = '"';
+                text.AsSpan().CopyTo(destination[offset..]);
+                offset += text.Length;
+                destination[offset++] = '"';
+                return;
+            case object?[] array:
+                destination[offset++] = '[';
+                for (var index = 0; index < array.Length; index++)
+                {
+                    if (index > 0)
+                    {
+                        destination[offset++] = ',';
+                    }
+
+                    WriteSimpleJson(destination, ref offset, array[index], depth + 1);
+                }
+
+                destination[offset++] = ']';
+                return;
+        }
+    }
 
     /// <summary>
     /// Converts a supported CLR, JSON or MsgPack-style value into a new JSON tree.
@@ -947,6 +1095,290 @@ public static class ProtocolValue
             }
 
             return values.ToArray();
+        }
+        finally
+        {
+            active.Remove(sequence);
+        }
+    }
+
+    private static void WriteValueWithAttachments(
+        Utf8JsonWriter writer,
+        object? value,
+        List<byte[]> attachments,
+        HashSet<object> active,
+        int depth,
+        string paramName)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+            return;
+        }
+
+        CheckDepth(depth, paramName);
+
+        switch (value)
+        {
+            case byte[] bytes:
+            {
+                var index = attachments.Count;
+                attachments.Add(CloneBytes(bytes));
+                writer.WriteStartObject();
+                writer.WriteBoolean(PlaceholderKey, true);
+                writer.WriteNumber(PlaceholderNumberKey, index);
+                writer.WriteEndObject();
+                return;
+            }
+            case JsonNode node:
+                WriteNodeWithAttachments(writer, node, attachments, active, depth, paramName);
+                return;
+            case JsonElement element:
+                WriteNodeWithAttachments(
+                    writer,
+                    JsonElementToJsonNode(element, paramName)!,
+                    attachments,
+                    active,
+                    depth,
+                    paramName);
+                return;
+            case bool boolean:
+                writer.WriteBooleanValue(boolean);
+                return;
+            case string text:
+                writer.WriteStringValue(text);
+                return;
+            case sbyte number:
+                writer.WriteNumberValue(number);
+                return;
+            case byte number:
+                writer.WriteNumberValue(number);
+                return;
+            case short number:
+                writer.WriteNumberValue(number);
+                return;
+            case ushort number:
+                writer.WriteNumberValue(number);
+                return;
+            case int number:
+                writer.WriteNumberValue(number);
+                return;
+            case uint number:
+                writer.WriteNumberValue(number);
+                return;
+            case long number:
+                writer.WriteNumberValue(number);
+                return;
+            case ulong number:
+                writer.WriteNumberValue(number);
+                return;
+            case float number:
+                ValidateFinite(number, paramName);
+                writer.WriteNumberValue(number);
+                return;
+            case double number:
+                ValidateFinite(number, paramName);
+                writer.WriteNumberValue(number);
+                return;
+            case decimal number:
+                writer.WriteNumberValue(number);
+                return;
+            case IDictionary<string, object?> dictionary:
+                WriteDictionaryWithAttachments(writer, dictionary, attachments, active, depth, paramName);
+                return;
+            case IReadOnlyDictionary<string, object?> readOnlyDictionary:
+                WriteDictionaryWithAttachments(writer, readOnlyDictionary, attachments, active, depth, paramName);
+                return;
+            case IDictionary nonGenericDictionary:
+                WriteNonGenericDictionaryWithAttachments(writer, nonGenericDictionary, attachments, active, depth, paramName);
+                return;
+            case IEnumerable sequence:
+                WriteSequenceWithAttachments(writer, sequence, attachments, active, depth, paramName);
+                return;
+            default:
+                throw UnsupportedType(value, paramName);
+        }
+    }
+
+    private static void WriteNodeWithAttachments(
+        Utf8JsonWriter writer,
+        JsonNode node,
+        List<byte[]> attachments,
+        HashSet<object> active,
+        int depth,
+        string paramName)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                if (!active.Add(obj))
+                {
+                    throw CyclicReference(paramName);
+                }
+
+                try
+                {
+                    writer.WriteStartObject();
+                    foreach (var pair in obj)
+                    {
+                        writer.WritePropertyName(pair.Key);
+                        WriteValueWithAttachments(
+                            writer,
+                            pair.Value,
+                            attachments,
+                            active,
+                            depth + 1,
+                            paramName);
+                    }
+
+                    writer.WriteEndObject();
+                }
+                finally
+                {
+                    active.Remove(obj);
+                }
+
+                return;
+
+            case JsonArray array:
+                if (!active.Add(array))
+                {
+                    throw CyclicReference(paramName);
+                }
+
+                try
+                {
+                    writer.WriteStartArray();
+                    foreach (var item in array)
+                    {
+                        WriteValueWithAttachments(
+                            writer,
+                            item,
+                            attachments,
+                            active,
+                            depth + 1,
+                            paramName);
+                    }
+
+                    writer.WriteEndArray();
+                }
+                finally
+                {
+                    active.Remove(array);
+                }
+
+                return;
+
+            case JsonValue jsonValue:
+                _ = ReadJsonValue(jsonValue, paramName);
+                jsonValue.WriteTo(writer);
+                return;
+
+            default:
+                throw new NotSupportedException($"Unsupported JSON node type '{node.GetType().FullName}'.");
+        }
+    }
+
+    private static void WriteDictionaryWithAttachments(
+        Utf8JsonWriter writer,
+        IEnumerable<KeyValuePair<string, object?>> pairs,
+        List<byte[]> attachments,
+        HashSet<object> active,
+        int depth,
+        string paramName)
+    {
+        if (!active.Add(pairs))
+        {
+            throw CyclicReference(paramName);
+        }
+
+        try
+        {
+            writer.WriteStartObject();
+            foreach (var pair in pairs)
+            {
+                writer.WritePropertyName(pair.Key);
+                WriteValueWithAttachments(
+                    writer,
+                    pair.Value,
+                    attachments,
+                    active,
+                    depth + 1,
+                    paramName);
+            }
+
+            writer.WriteEndObject();
+        }
+        finally
+        {
+            active.Remove(pairs);
+        }
+    }
+
+    private static void WriteNonGenericDictionaryWithAttachments(
+        Utf8JsonWriter writer,
+        IDictionary dictionary,
+        List<byte[]> attachments,
+        HashSet<object> active,
+        int depth,
+        string paramName)
+    {
+        if (!active.Add(dictionary))
+        {
+            throw CyclicReference(paramName);
+        }
+
+        try
+        {
+            writer.WriteStartObject();
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                writer.WritePropertyName(RequireStringKey(entry.Key));
+                WriteValueWithAttachments(
+                    writer,
+                    entry.Value,
+                    attachments,
+                    active,
+                    depth + 1,
+                    paramName);
+            }
+
+            writer.WriteEndObject();
+        }
+        finally
+        {
+            active.Remove(dictionary);
+        }
+    }
+
+    private static void WriteSequenceWithAttachments(
+        Utf8JsonWriter writer,
+        IEnumerable sequence,
+        List<byte[]> attachments,
+        HashSet<object> active,
+        int depth,
+        string paramName)
+    {
+        if (!active.Add(sequence))
+        {
+            throw CyclicReference(paramName);
+        }
+
+        try
+        {
+            writer.WriteStartArray();
+            foreach (var item in sequence)
+            {
+                WriteValueWithAttachments(
+                    writer,
+                    item,
+                    attachments,
+                    active,
+                    depth + 1,
+                    paramName);
+            }
+
+            writer.WriteEndArray();
         }
         finally
         {

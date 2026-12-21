@@ -339,7 +339,9 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
     {
         lock (_listenerGate)
         {
-            return _anyListeners.ToArray();
+            return _anyListeners.Count == 0
+                ? Array.Empty<SocketIoEventHandler>()
+                : _anyListeners.ToArray();
         }
     }
 
@@ -453,15 +455,45 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
         Func<object?[], Task>? ack,
         bool isolateExceptions)
     {
-        List<ListenerEntry> snapshot;
+        List<ListenerEntry>? snapshot = null;
+        SocketIoEventHandler? singleHandler = null;
         lock (_listenerGate)
         {
-            snapshot = _listeners.TryGetValue(eventName, out var entries)
-                ? new List<ListenerEntry>(entries)
-                : new List<ListenerEntry>();
+            if (!_listeners.TryGetValue(eventName, out var entries) || entries.Count == 0)
+            {
+                return;
+            }
+
+            if (entries.Count == 1 && !entries[0].Once)
+            {
+                singleHandler = entries[0].Handler;
+            }
+            else
+            {
+                snapshot = new List<ListenerEntry>(entries);
+            }
         }
 
-        foreach (var entry in snapshot)
+        if (singleHandler is not null)
+        {
+            var context = new SocketIoEventContext(eventName, args, ack);
+            try
+            {
+                var task = singleHandler(context);
+                if (task is not null)
+                {
+                    await task.ConfigureAwait(false);
+                }
+            }
+            catch (Exception) when (isolateExceptions)
+            {
+                // Reserved lifecycle/error listener failures must not break cleanup or dispatch.
+            }
+
+            return;
+        }
+
+        foreach (var entry in snapshot!)
         {
             if (entry.Once)
             {
