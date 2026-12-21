@@ -1,8 +1,8 @@
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
 
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// Adapts an ASP.NET Core <see cref="System.Net.WebSockets.WebSocket"/> to the host-agnostic

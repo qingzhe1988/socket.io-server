@@ -1,10 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.SocketIo;
+namespace SocketIo.Protocol.Tests.SocketIo;
 
 [Trait("Category", "SocketIoCodec")]
 public sealed class SocketIoCodecTests

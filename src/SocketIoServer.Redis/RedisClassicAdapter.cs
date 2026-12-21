@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.MsgPack;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.MsgPack;
 
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 /// <summary>
 /// Core of the classic <c>@socket.io/redis-adapter</c> 8.x wire-compatible adapter. This part

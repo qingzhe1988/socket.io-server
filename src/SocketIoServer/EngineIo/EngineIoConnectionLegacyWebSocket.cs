@@ -1,8 +1,8 @@
 using System.Net.WebSockets;
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Compatibility adapter that exposes a legacy <see cref="WebSocket"/> through the host-agnostic

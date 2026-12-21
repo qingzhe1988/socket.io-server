@@ -1,12 +1,12 @@
 using System.Diagnostics;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.SocketIo;
+namespace SocketIo.Protocol.Tests.SocketIo;
 
 [Trait("Category", "ServerSideEvents")]
 public sealed class SocketIoServerSideEventTests

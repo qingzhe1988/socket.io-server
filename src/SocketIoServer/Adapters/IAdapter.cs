@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Adapters;
+namespace SocketIo.Protocol.Adapters;
 
 /// <summary>
 /// Contract for Socket.IO namespace adapters. One adapter instance is created per namespace by

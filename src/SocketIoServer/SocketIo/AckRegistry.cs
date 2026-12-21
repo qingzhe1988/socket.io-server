@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 public class AckRegistry
 {

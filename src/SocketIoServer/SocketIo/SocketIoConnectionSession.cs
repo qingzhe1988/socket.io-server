@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 public class SocketIoConnectionSession
 {

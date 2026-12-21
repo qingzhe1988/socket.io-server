@@ -1,8 +1,8 @@
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Options;
+namespace SocketIo.Protocol.Options;
 
 /// <summary>
 /// Configuration for a Socket.IO server with Node Socket.IO 4.8 / Engine.IO 6.6 defaults

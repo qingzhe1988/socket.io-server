@@ -3,9 +3,9 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Engine.IO protocol error codes matching Node Engine.IO 6.6.13 <c>Server.errors</c>.

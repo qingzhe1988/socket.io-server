@@ -1,7 +1,7 @@
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Path matching using Node Engine.IO 6.6.13 <c>Server.attach()</c> semantics:

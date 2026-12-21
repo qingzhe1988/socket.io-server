@@ -2,7 +2,25 @@
 
 面向 .NET 10 的 Socket.IO 服务端实现，提供 Engine.IO v4（WebSocket、HTTP long-polling、polling 到 WebSocket 升级）、Socket.IO v5 应用层、与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器，以及 ASP.NET Core 10 中间件与独立 HTTP/HTTPS 监听器宿主。
 
-核心项目 `SocketIoServer` 零第三方 NuGet 依赖；`SocketIoServer.AspNetCore` 只使用 `FrameworkReference Microsoft.AspNetCore.App`；`SocketIoServer.Redis` 独立引用 `StackExchange.Redis 3.1.13`。命名空间沿用 `Queeny.Registry.Protocol.*`。实现已通过官方 Engine.IO v4（25/25）与 Socket.IO v5（32/32）协议套件、Node 客户端矩阵、Playwright Chromium 浏览器矩阵以及 Docker Redis 混合集群矩阵验证。本地 C# 兄弟项目不在兼容与互操作范围内。
+核心项目 `SocketIoServer` 零第三方 NuGet 依赖；`SocketIoServer.AspNetCore` 只使用 `FrameworkReference Microsoft.AspNetCore.App`；`SocketIoServer.Redis` 独立引用 `StackExchange.Redis 3.1.13`。命名空间沿用 `SocketIo.Protocol.*`。实现已通过官方 Engine.IO v4（25/25）与 Socket.IO v5（32/32）协议套件、Node 客户端矩阵、Playwright Chromium 浏览器矩阵以及 Docker Redis 混合集群矩阵验证。本地 C# 兄弟项目不在兼容与互操作范围内。
+
+## NuGet 包
+
+面向 `net10.0`，当前发布版本 `1.0.0`：
+
+| 包 | 说明 |
+| --- | --- |
+| `Qingzhe1988.SocketIoServer` | 核心 Engine.IO v4 / Socket.IO v5 服务端、InMemory 适配器与 MsgPack/Redis DTO；零第三方依赖 |
+| `Qingzhe1988.SocketIoServer.AspNetCore` | ASP.NET Core 10 `UseSocketIo` 中间件与 `SocketIoStandaloneHost` HTTP/HTTPS 监听器 |
+| `Qingzhe1988.SocketIoServer.Redis` | 与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器（依赖 `StackExchange.Redis 3.1.13`） |
+
+```bash
+dotnet add package Qingzhe1988.SocketIoServer
+dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
+dotnet add package Qingzhe1988.SocketIoServer.Redis
+```
+
+本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。
 
 ## 架构与项目
 
@@ -31,7 +49,7 @@ SocketIoServer.slnx
 └── scripts/verify-project-boundaries.sh
 ```
 
-命名空间：核心 `Queeny.Registry.Protocol.{EngineIo,SocketIo,Adapters,MsgPack,Options,Abstractions,Diagnostics,Metrics}`；宿主 `Queeny.Registry.Protocol.AspNetCore`；Redis `Queeny.Registry.Protocol.Redis`。
+命名空间：核心 `SocketIo.Protocol.{EngineIo,SocketIo,Adapters,MsgPack,Options,Abstractions,Diagnostics,Metrics}`；宿主 `SocketIo.Protocol.AspNetCore`；Redis `SocketIo.Protocol.Redis`。
 
 数据流：客户端通过 HTTP polling 或 WebSocket 连接 `UseSocketIo`/`SocketIoStandaloneHost`，宿主把请求映射到 `EngineIoServer`，再由 `SocketIoClient` 桥接到静态 `SocketIoNamespace` 与 `SocketIoSocket`，房间与广播经由 `IAdapter`（`InMemoryAdapter` 或 `RedisClassicAdapter`）分发。
 
@@ -79,10 +97,10 @@ SocketIoServer.slnx
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
 var server = new SocketIoServer(new SocketIoServerOptions
 {
@@ -144,9 +162,9 @@ await app.RunAsync();
 ### 独立 HTTP/HTTPS 监听器
 
 ```csharp
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
 var server = new SocketIoServer(new SocketIoServerOptions
 {
@@ -177,9 +195,9 @@ await host.StopAsync();
 ### Redis Classic 适配器
 
 ```csharp
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.Redis;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.Redis;
+using SocketIo.Protocol.SocketIo;
 using StackExchange.Redis;
 
 var pub = await ConnectionMultiplexer.ConnectAsync("127.0.0.1:6379");
@@ -208,7 +226,7 @@ var server = new SocketIoServer(new SocketIoServerOptions
 
 ```csharp
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.SocketIo;
 
 var sdtus = server.Of("/sdtus");
 
@@ -328,7 +346,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - Redis 默认仅使用 notepack parser（含 JSON 首字节 `0x7b` 混合识别），不提供公开自定义 parser 选项。
 - `EmitWithAckAsync` 是批准的 C# 异步超时/ACK API；不提供 Node 风格小写 `emitWithAck` 别名。
 - `MaxHttpBufferSize = null` 表示 Node 的 Infinity/无上限语义。
-- 命名空间沿用 `Queeny.Registry.Protocol.*`，不作为旧 C# 消费者兼容义务。
+- 命名空间沿用 `SocketIo.Protocol.*`，不作为旧 C# 消费者兼容义务。
 
 ## 已验证的客户端与版本矩阵
 
@@ -391,8 +409,8 @@ dotnet run --project tests/SocketIoServer.TestHost -- --mode all --urls http://1
 - 不实现 Redis sharded adapter、`SSUBSCRIBE`/`SPUBLISH`、`ClusterAdapter`/`ClusterAdapterWithHeartbeat`。
 - 不提供 `serveClient` 静态资源托管、cookie 行为（`Cookie=true` 拒绝）、压缩实现（压缩选项为文档化 no-op）。
 - 不提供 `socket.use`、`onAnyOutgoing`、`prependAny`、`listenersAny`、已废弃 `allSockets`、公开 `socketsJoin`/`socketsLeave`（adapter `AddSockets`/`DelSockets` 仅为 Redis REMOTE_JOIN/REMOTE_LEAVE 线兼容保留）；不提供公开 socket 级 `to`/`in`/`except`/`local`/`timeout`/`broadcast`/`volatile`/`compress` 或 `socket.send`/`socket.write`；不提供 Node 小写 `emitWithAck` 别名、自定义 Redis parser、强类型泛型事件映射层、房间元数据事件或 registry 专用 metrics/DI/options-binding 框架。
-- 不包含本地 C# 项目的兼容、互操作或迁移：不引用 `../queeny-registry-refactor`、`../queeny-sdtu-refactory`、`../scoket.io-client` 作为构建/测试依赖或对端；不提供 C# `SocketIOClient` 4.0.5 或 `TunnelProxy` 互操作测试，也不重写 registry 业务逻辑。
-- 不包含 SignalR、uWebSockets `attachApp`、Node cluster IPC、OS 特定 API、付费/云服务或 NuGet 发布/版本策略。
+- 不包含本地 C# 项目的兼容、互操作或迁移：不引用未启用的本地旧 C# registry/SDTU 重构项目或 `../scoket.io-client` 作为构建/测试依赖或对端；不提供 C# `SocketIOClient` 4.0.5 或 `TunnelProxy` 互操作测试，也不重写 registry 业务逻辑。
+- 不包含 SignalR、uWebSockets `attachApp`、Node cluster IPC、OS 特定 API、付费/云服务或 NuGet 自动发布/CI 发布流水线。
 
 ## 运行与运维说明
 

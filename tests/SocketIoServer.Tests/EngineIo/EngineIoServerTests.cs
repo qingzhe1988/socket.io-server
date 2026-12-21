@@ -1,12 +1,12 @@
 using System.Text;
 using System.Text.Json;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EngineIo;
+namespace SocketIo.Protocol.Tests.EngineIo;
 
 [Trait("Category", "EngineIoServer")]
 public sealed class EngineIoServerTests

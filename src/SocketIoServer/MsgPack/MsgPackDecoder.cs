@@ -1,7 +1,7 @@
 // msgpack 解码器 — 字节级对齐 notepack.io v3.0.1
 using System.Text;
 
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 internal static class MsgPackDecoder
 {

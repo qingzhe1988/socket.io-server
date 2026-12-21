@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 public partial class SocketIoSocket
 {

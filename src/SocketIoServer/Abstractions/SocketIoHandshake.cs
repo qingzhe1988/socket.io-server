@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Queeny.Registry.Protocol.Abstractions;
+namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
 /// Socket.IO handshake metadata captured for a connected socket.

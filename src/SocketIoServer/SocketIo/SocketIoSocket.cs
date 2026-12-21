@@ -1,10 +1,10 @@
 using System.Collections.Frozen;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.EngineIo;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Concrete Socket.IO socket implementing the public <see cref="ISocketIoSocket"/> contract, the

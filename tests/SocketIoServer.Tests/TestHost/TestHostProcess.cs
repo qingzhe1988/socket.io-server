@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.TestHost;
+namespace SocketIo.Protocol.Tests.TestHost;
 
 internal sealed class TestHostProcess : IAsyncDisposable
 {

@@ -1,7 +1,7 @@
 using System.Net;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Query parsing helpers matching Node's <c>new URL(req.url, ...).searchParams</c> behavior as used by

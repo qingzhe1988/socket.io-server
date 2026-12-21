@@ -1,7 +1,7 @@
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 public partial class SocketIoSocket
 {

@@ -2,17 +2,17 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.Redis;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.Redis;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
-using RedisFakePubSub = Queeny.Registry.Protocol.Tests.Redis.FakeRedisClassicPubSub;
+using RedisFakePubSub = SocketIo.Protocol.Tests.Redis.FakeRedisClassicPubSub;
 
-namespace Queeny.Registry.Protocol.Tests.SocketIo;
+namespace SocketIo.Protocol.Tests.SocketIo;
 
 [Trait("Category", "SocketIoServer")]
 public sealed class SocketIoServerTests

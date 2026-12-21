@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Http;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// Host-side option wiring helpers that reuse core Engine.IO composition rules and keep host

@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 /// <summary>
 /// Tracks pending inter-node Redis operations (requests, acknowledgements and other waiters) with

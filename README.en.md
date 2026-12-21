@@ -2,7 +2,25 @@
 
 A .NET 10 Socket.IO server implementation with Engine.IO v4 (WebSocket, HTTP long-polling, polling-to-WebSocket upgrade), the Socket.IO v5 application layer, a Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0, and ASP.NET Core 10 middleware plus a standalone HTTP/HTTPS listener host.
 
-The core project `SocketIoServer` has zero third-party NuGet dependencies. `SocketIoServer.AspNetCore` uses only `FrameworkReference Microsoft.AspNetCore.App`, and `SocketIoServer.Redis` isolates its `StackExchange.Redis 3.1.13` reference. Namespaces follow the `Queeny.Registry.Protocol.*` convention. The implementation is verified by the official Engine.IO v4 (25/25) and Socket.IO v5 (32/32) protocol suites, a Node client matrix, a Playwright Chromium browser matrix, and a Docker Redis mixed-cluster matrix. Local C# sibling projects are out of compatibility and interop scope.
+The core project `SocketIoServer` has zero third-party NuGet dependencies. `SocketIoServer.AspNetCore` uses only `FrameworkReference Microsoft.AspNetCore.App`, and `SocketIoServer.Redis` isolates its `StackExchange.Redis 3.1.13` reference. Namespaces follow the `SocketIo.Protocol.*` convention. The implementation is verified by the official Engine.IO v4 (25/25) and Socket.IO v5 (32/32) protocol suites, a Node client matrix, a Playwright Chromium browser matrix, and a Docker Redis mixed-cluster matrix. Local C# sibling projects are out of compatibility and interop scope.
+
+## NuGet packages
+
+Targets `net10.0`; current release version `1.0.0`:
+
+| Package | Description |
+| --- | --- |
+| `Qingzhe1988.SocketIoServer` | Core Engine.IO v4 / Socket.IO v5 server, in-memory adapter, and MsgPack/Redis DTOs; zero third-party dependencies |
+| `Qingzhe1988.SocketIoServer.AspNetCore` | ASP.NET Core 10 `UseSocketIo` middleware and `SocketIoStandaloneHost` HTTP/HTTPS listener |
+| `Qingzhe1988.SocketIoServer.Redis` | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 (depends on `StackExchange.Redis` 3.1.13) |
+
+```bash
+dotnet add package Qingzhe1988.SocketIoServer
+dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
+dotnet add package Qingzhe1988.SocketIoServer.Redis
+```
+
+This is an unofficial, independent community implementation and is not affiliated with or endorsed by the Socket.IO project; package IDs use the `Qingzhe1988.` prefix to avoid claiming generic names. Each package includes `README.nuget.md`, `LICENSE` (Mulan Permissive Software License v2), and XML documentation, and produces `.snupkg` symbol packages. NuGet metadata is maintained in `src/Directory.Build.props` and the project files.
 
 ## Architecture and projects
 
@@ -31,7 +49,7 @@ SocketIoServer.slnx
 └── scripts/verify-project-boundaries.sh
 ```
 
-Namespaces: core `Queeny.Registry.Protocol.{EngineIo,SocketIo,Adapters,MsgPack,Options,Abstractions,Diagnostics,Metrics}`; host `Queeny.Registry.Protocol.AspNetCore`; Redis `Queeny.Registry.Protocol.Redis`.
+Namespaces: core `SocketIo.Protocol.{EngineIo,SocketIo,Adapters,MsgPack,Options,Abstractions,Diagnostics,Metrics}`; host `SocketIo.Protocol.AspNetCore`; Redis `SocketIo.Protocol.Redis`.
 
 Data flow: clients connect over HTTP polling or WebSocket to `UseSocketIo`/`SocketIoStandaloneHost`. The host maps requests to `EngineIoServer`, which bridges through `SocketIoClient` to static `SocketIoNamespace` and `SocketIoSocket` instances, and rooms and broadcasts are distributed through `IAdapter` (`InMemoryAdapter` or `RedisClassicAdapter`).
 
@@ -79,10 +97,10 @@ Data flow: clients connect over HTTP polling or WebSocket to `UseSocketIo`/`Sock
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
 var server = new SocketIoServer(new SocketIoServerOptions
 {
@@ -144,9 +162,9 @@ await app.RunAsync();
 ### Standalone HTTP/HTTPS listener
 
 ```csharp
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
 var server = new SocketIoServer(new SocketIoServerOptions
 {
@@ -177,9 +195,9 @@ await host.StopAsync();
 ### Redis classic adapter
 
 ```csharp
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.Redis;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.Redis;
+using SocketIo.Protocol.SocketIo;
 using StackExchange.Redis;
 
 var pub = await ConnectionMultiplexer.ConnectAsync("127.0.0.1:6379");
@@ -208,7 +226,7 @@ var server = new SocketIoServer(new SocketIoServerOptions
 
 ```csharp
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.SocketIo;
 
 var sdtus = server.Of("/sdtus");
 
@@ -328,7 +346,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - Redis uses the default notepack parser only (with JSON first-byte `0x7b` hybrid detection); there is no public custom parser option.
 - `EmitWithAckAsync` is the approved C# async timeout/ACK API; there is no Node-style lowercase `emitWithAck` alias.
 - `MaxHttpBufferSize = null` represents Node Infinity/unbounded semantics.
-- Namespaces keep the `Queeny.Registry.Protocol.*` convention and do not imply compatibility obligations to old C# consumers.
+- Namespaces keep the `SocketIo.Protocol.*` convention and do not imply compatibility obligations to old C# consumers.
 
 ## Verified client and version matrix
 
@@ -391,8 +409,8 @@ dotnet run --project tests/SocketIoServer.TestHost -- --mode all --urls http://1
 - No Redis sharded adapter, `SSUBSCRIBE`/`SPUBLISH`, `ClusterAdapter` or `ClusterAdapterWithHeartbeat`.
 - No `serveClient` static asset serving, cookie behavior (`Cookie=true` rejected), or compression implementation (compression options are documented no-ops).
 - No `socket.use`, `onAnyOutgoing`, `prependAny`, `listenersAny`, deprecated `allSockets`, or public `socketsJoin`/`socketsLeave` (adapter `AddSockets`/`DelSockets` remain only for Redis REMOTE_JOIN/REMOTE_LEAVE wire compatibility); no public socket-level `to`/`in`/`except`/`local`/`timeout`/`broadcast`/`volatile`/`compress`, and no `socket.send`/`socket.write`; no Node lowercase `emitWithAck` alias, custom Redis parser, typed generic event-map layer, room metadata events, or registry-specific metrics/DI/options-binding framework.
-- No local C# project compatibility, interop or migration: no references to `../queeny-registry-refactor`, `../queeny-sdtu-refactory`, `../scoket.io-client` as build/test dependencies or peers; no C# `SocketIOClient` 4.0.5 or `TunnelProxy` interop tests, and no registry business logic rewrite.
-- No SignalR, uWebSockets `attachApp`, Node cluster IPC, OS-specific APIs, paid/cloud services, or NuGet publish/versioning.
+- No local C# project compatibility, interop or migration: no references to inactive local C# registry/SDTU refactor projects or `../scoket.io-client` as build/test dependencies or peers; no C# `SocketIOClient` 4.0.5 or `TunnelProxy` interop tests, and no registry business logic rewrite.
+- No SignalR, uWebSockets `attachApp`, Node cluster IPC, OS-specific APIs, paid/cloud services, or an automated NuGet publishing/CI release pipeline.
 
 ## Operational notes
 

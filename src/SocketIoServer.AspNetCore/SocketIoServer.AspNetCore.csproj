@@ -4,6 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PackageId>Qingzhe1988.SocketIoServer.AspNetCore</PackageId>
+    <Title>Qingzhe1988.SocketIoServer.AspNetCore</Title>
+    <Description>Unofficial community ASP.NET Core 10 host integration for Qingzhe1988.SocketIoServer (not affiliated with or endorsed by the Socket.IO project): path-scoped UseSocketIo middleware, Kestrel request-body limit alignment, CORS parity, engine observability, and standalone HTTP/HTTPS listener with TLS.</Description>
+    <PackageTags>socket.io;aspnetcore;kestrel;websocket;cors;host;dotnet;net10</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

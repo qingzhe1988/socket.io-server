@@ -1,13 +1,13 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EdgeCases;
+namespace SocketIo.Protocol.Tests.EdgeCases;
 
 /// <summary>
 /// Socket.IO protocol/event/lifecycle edge cases (IS-2 / GAP-3) and malformed Engine.IO

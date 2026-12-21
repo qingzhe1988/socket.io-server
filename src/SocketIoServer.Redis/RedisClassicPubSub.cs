@@ -1,6 +1,6 @@
 using StackExchange.Redis;
 
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 internal interface IRedisClassicPubSub : IDisposable
 {

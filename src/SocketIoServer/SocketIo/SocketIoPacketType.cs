@@ -1,5 +1,5 @@
 // Socket.IO v5 数据包类型枚举 — 对应协议帧首字符 0-6
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Socket.IO protocol v5 packet types, encoded as the ASCII digits <c>0</c>-<c>6</c> at the start

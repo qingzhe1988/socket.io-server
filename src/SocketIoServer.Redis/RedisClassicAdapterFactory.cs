@@ -1,8 +1,8 @@
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.SocketIo;
 using StackExchange.Redis;
 
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 /// <summary>
 /// Creates per-namespace factories for the classic <c>@socket.io/redis-adapter</c> compatible

@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Abstractions;
+namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
 /// Public Socket.IO socket contract (implemented by the concrete <c>SocketIoSocket</c> type).
@@ -131,7 +131,7 @@ public interface ISocketIoNamespace
     /// <param name="rooms">Room names.</param>
     IBroadcastOperator To(IReadOnlyCollection<string> rooms);
 
-    /// <summary>Alias of <see cref="To"/> targeting a room.</summary>
+    /// <summary>Alias of <see cref="To(string)"/> targeting a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator In(string room);
 
@@ -182,7 +182,7 @@ public interface IBroadcastOperator
     /// <param name="rooms">Room names.</param>
     IBroadcastOperator To(IReadOnlyCollection<string> rooms);
 
-    /// <summary>Alias of <see cref="To"/> targeting a room.</summary>
+    /// <summary>Alias of <see cref="To(string)"/> targeting a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator In(string room);
 

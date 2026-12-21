@@ -1,10 +1,10 @@
 using System.Collections.Frozen;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.MsgPack;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.MsgPack;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 /// <summary>
 /// Request/response handlers and <see cref="IAdapter"/> operations for the classic

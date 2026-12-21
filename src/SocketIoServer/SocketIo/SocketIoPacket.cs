@@ -1,7 +1,7 @@
 // Socket.IO v5 数据包 — 对 Engine.IO message 帧的解析结果与 wire 编码/解码
 using System.Text.Json.Nodes;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Socket.IO protocol v5 packet decoded from or encoded to a text wire string.

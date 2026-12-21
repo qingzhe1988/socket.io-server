@@ -1,5 +1,5 @@
 // Redis classic adapter 请求信封（RequestType 0–7）— 严格 JSON/msgpack 编解码与字段顺序对齐 Node fixture
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>Redis classic adapter 请求信封（RequestType 0–7，含 JSON 与 msgpack 形状）。</summary>
 public sealed record RedisRequestEnvelope

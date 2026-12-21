@@ -1,7 +1,7 @@
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Internal seam allowing local sockets and operators to share one acknowledgement id sequence per

@@ -2,9 +2,9 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>JSON/msgpack 混合线路编解码与首字节探测（与 Node redis-adapter 的 0x7b 判定一致）。</summary>
 public static class RedisWireCodec

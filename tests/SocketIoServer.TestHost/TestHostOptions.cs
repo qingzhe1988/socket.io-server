@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Net;
 
-namespace Queeny.Registry.Protocol.TestHostApp;
+namespace SocketIo.Protocol.TestHostApp;
 
 internal sealed class TestHostOptions
 {

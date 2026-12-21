@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Decoded Socket.IO packet with binary placeholders replaced by <see cref="byte"/>[] values.

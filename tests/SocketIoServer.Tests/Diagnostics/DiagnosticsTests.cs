@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.Diagnostics;
+namespace SocketIo.Protocol.Tests.Diagnostics;
 
 [Trait("Category", "Diagnostics")]
 public sealed class DiagnosticsTests

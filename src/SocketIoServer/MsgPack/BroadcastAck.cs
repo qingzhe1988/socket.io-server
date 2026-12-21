@@ -1,5 +1,5 @@
 // type9 BROADCAST_ACK 跨节点响应 — notepack map {type, requestId, packet}
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>type9 BROADCAST_ACK 跨节点响应（emit ack 值回传）。
 /// 注：Type 用 int（固定 9），因 notepack 线路实际为整数 0x09（§6.2 中的 string 为规格笔误）。</summary>

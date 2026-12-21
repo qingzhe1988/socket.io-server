@@ -1,6 +1,6 @@
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Lifecycle state of an Engine.IO connection, matching Node Engine.IO 6.6.13

@@ -1,10 +1,10 @@
 // Engine.IO v4 WebSocket transport over the host-agnostic IEngineIoWebSocket seam:
 // text/binary framing, ordered sends, fragmentation reassembly, maxPayload boundary and close semantics.
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Engine.IO v4 WebSocket transport matching Node Engine.IO 6.6.13 / ws behavior over the

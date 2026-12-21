@@ -1,7 +1,7 @@
 // Engine.IO 数据包 — Engine.IO v4 协议层的文本/二进制帧表示
 using System.Text;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Engine.IO v4 packet.

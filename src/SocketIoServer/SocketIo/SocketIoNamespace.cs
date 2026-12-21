@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Concrete Socket.IO namespace implementing the public <see cref="ISocketIoNamespace"/> contract,

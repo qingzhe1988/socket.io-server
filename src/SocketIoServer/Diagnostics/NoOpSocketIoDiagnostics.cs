@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Diagnostics;
+namespace SocketIo.Protocol.Diagnostics;
 
 /// <summary>
 /// Default no-op <see cref="ISocketIoDiagnostics"/> implementation used when no diagnostics

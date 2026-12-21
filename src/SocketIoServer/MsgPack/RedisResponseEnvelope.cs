@@ -1,5 +1,5 @@
 // Redis classic adapter 响应信封（RequestType 0/1/5/6/8/9 以及 legacy {requestId}）— 严格编解码
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>Redis classic adapter 响应信封，覆盖 sockets/allRooms/fetchSockets/serverSideEmit/clientCount/broadcast ack。</summary>
 public sealed record RedisResponseEnvelope

@@ -1,5 +1,5 @@
 // type7 BROADCAST 跨节点请求 — notepack map {uid, requestId, type, packet, opts}
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>type7 BROADCAST 跨节点请求（emit 带 ack）。</summary>
 /// <param name="Uid">发送节点 uid</param>

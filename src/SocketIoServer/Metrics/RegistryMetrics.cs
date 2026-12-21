@@ -4,7 +4,7 @@
 // 协议层组件需写入计数器，而 Protocol 不能反向引用 App（会形成循环依赖）。
 using System.Threading;
 
-namespace Queeny.Registry.Protocol.Metrics;
+namespace SocketIo.Protocol.Metrics;
 
 /// <summary>
 /// 进程级 QPS 调试指标单例。计数器线程安全，Snapshot() 返回一致性快照。

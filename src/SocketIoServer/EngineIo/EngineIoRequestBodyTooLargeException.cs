@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Raised by a host HTTP request body stream when the host rejects the body because it exceeds

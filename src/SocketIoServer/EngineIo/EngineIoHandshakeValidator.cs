@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Existing Engine.IO session details consulted during request validation.

@@ -1,17 +1,17 @@
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.MsgPack;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.Redis;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
-using Queeny.Registry.Protocol.Tests.Redis;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.MsgPack;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.Redis;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Tests.Redis;
 using Xunit;
-using ManualTimeProvider = Queeny.Registry.Protocol.Tests.EngineIo.ManualTimeProvider;
+using ManualTimeProvider = SocketIo.Protocol.Tests.EngineIo.ManualTimeProvider;
 
-namespace Queeny.Registry.Protocol.Tests.EdgeCases;
+namespace SocketIo.Protocol.Tests.EdgeCases;
 
 /// <summary>
 /// Fake-clock timer boundaries (IS-1/IS-2/IS-3/IS-4; GAP-2/GAP-3/GAP-4). Every timer is asserted at

@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Options;
+namespace SocketIo.Protocol.Options;
 
 /// <summary>
 /// CORS configuration for the Socket.IO / Engine.IO handshake and polling endpoints.

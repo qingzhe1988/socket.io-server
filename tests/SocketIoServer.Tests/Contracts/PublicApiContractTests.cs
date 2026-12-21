@@ -1,14 +1,14 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.Contracts;
+namespace SocketIo.Protocol.Tests.Contracts;
 
 [Trait("Category", "Options")]
 [Trait("Category", "Contracts")]
@@ -357,7 +357,6 @@ public sealed class PublicApiContractTests
 
         Assert.DoesNotContain(referenced, name => name.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(referenced, name => name.StartsWith("StackExchange.Redis", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(referenced, name => name.Contains("queeny-", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(referenced, name => name.Contains("scoket.io-client", StringComparison.OrdinalIgnoreCase));
 
         Type[] contractTypes =
@@ -382,7 +381,7 @@ public sealed class PublicApiContractTests
 
         foreach (var type in contractTypes)
         {
-            Assert.StartsWith("Queeny.Registry.Protocol.", type.Namespace, StringComparison.Ordinal);
+            Assert.StartsWith("SocketIo.Protocol.", type.Namespace, StringComparison.Ordinal);
         }
     }
 

@@ -18,7 +18,7 @@ import sys
 root = os.path.realpath(sys.argv[1])
 errors: list[str] = []
 
-EXCLUDED_SIBLING_MARKERS = ("queeny-", "scoket.io-client", "socket.io-client")
+EXCLUDED_SIBLING_MARKERS = ("scoket.io-client", "socket.io-client")
 CORE_PROJECT = "src/SocketIoServer/SocketIoServer.csproj"
 ALLOWED_PROJECTS = {
     CORE_PROJECT,

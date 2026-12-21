@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Tests.EngineIo;
+namespace SocketIo.Protocol.Tests.EngineIo;
 
 /// <summary>
 /// Hand-rolled deterministic <see cref="TimeProvider"/> for heartbeat/state-machine tests.

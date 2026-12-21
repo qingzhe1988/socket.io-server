@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Abstractions;
+namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
 /// Host-agnostic view of an incoming Engine.IO HTTP request (polling GET/POST or WebSocket upgrade).

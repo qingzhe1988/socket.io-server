@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// Observable lifecycle state of a <see cref="SocketIoStandaloneHost"/>.

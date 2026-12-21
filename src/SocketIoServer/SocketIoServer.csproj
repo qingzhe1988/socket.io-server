@@ -4,6 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PackageId>Qingzhe1988.SocketIoServer</PackageId>
+    <Title>Qingzhe1988.SocketIoServer</Title>
+    <Description>Unofficial community .NET 10 Socket.IO v5 and Engine.IO v4 server library (not affiliated with or endorsed by the Socket.IO project): WebSocket, HTTP long-polling, upgrade, static namespaces, middleware, JSON/binary events and ACKs, rooms, broadcasts, server-side events and adapters.</Description>
+    <PackageTags>socket.io;engine.io;websocket;long-polling;realtime;server;dotnet;net10</PackageTags>
   </PropertyGroup>
 
 </Project>

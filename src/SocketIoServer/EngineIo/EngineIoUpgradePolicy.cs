@@ -1,7 +1,7 @@
 // Engine.IO polling-to-WebSocket upgrade policy: available upgrades, candidate validation and error mapping.
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Outcome of validating a candidate WebSocket upgrade against an existing Engine.IO session.

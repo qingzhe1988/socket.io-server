@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Abstractions;
+namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
 /// Error surfaced by Socket.IO namespace middleware. The optional <see cref="Data"/> payload is

@@ -1,11 +1,11 @@
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EngineIo;
+namespace SocketIo.Protocol.Tests.EngineIo;
 
 [Trait("Category", "EngineIoWebSocket")]
 public sealed class WebSocketTransportTests

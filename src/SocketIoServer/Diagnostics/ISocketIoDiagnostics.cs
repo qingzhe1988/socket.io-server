@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Diagnostics;
+namespace SocketIo.Protocol.Diagnostics;
 
 /// <summary>
 /// Optional observability hook for the Socket.IO and Engine.IO core.

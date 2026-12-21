@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.ValueModel;
+namespace SocketIo.Protocol.Tests.ValueModel;
 
 [Trait("Category", "ValueModel")]
 public sealed class ProtocolValueTests
@@ -42,8 +42,8 @@ public sealed class ProtocolValueTests
 
         // MsgPack adapter value round-trip (existing codec untouched)
         var msgPackValue = ProtocolValue.ToMsgPackValue(original);
-        var decoded = Queeny.Registry.Protocol.MsgPack.MsgPack.Decode(
-            Queeny.Registry.Protocol.MsgPack.MsgPack.Encode(msgPackValue));
+        var decoded = global::SocketIo.Protocol.MsgPack.MsgPack.Decode(
+            global::SocketIo.Protocol.MsgPack.MsgPack.Encode(msgPackValue));
         var fromMsgPack = ProtocolValue.FromMsgPackValue(decoded);
         Assert.True(ProtocolValue.DeepEquals(original, fromMsgPack));
 

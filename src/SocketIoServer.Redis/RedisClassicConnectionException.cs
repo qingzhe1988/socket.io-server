@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 /// <summary>
 /// Raised when a classic Redis adapter operation fails because the Redis pub/sub connection is

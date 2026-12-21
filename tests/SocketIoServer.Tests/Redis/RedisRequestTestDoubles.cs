@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Tests.Redis;
+namespace SocketIo.Protocol.Tests.Redis;
 
 internal static class ManualTimeProviderRedisExtensions
 {

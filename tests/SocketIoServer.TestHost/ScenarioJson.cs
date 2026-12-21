@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.TestHostApp;
+namespace SocketIo.Protocol.TestHostApp;
 
 internal static class ScenarioJson
 {
@@ -244,7 +244,7 @@ internal static class ScenarioJson
         };
     }
 
-    public static Dictionary<string, object?> SerializeSocket(Queeny.Registry.Protocol.SocketIo.SocketIoSocket socket)
+    public static Dictionary<string, object?> SerializeSocket(global::SocketIo.Protocol.SocketIo.SocketIoSocket socket)
     {
         return new Dictionary<string, object?>(StringComparer.Ordinal)
         {

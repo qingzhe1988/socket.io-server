@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
-using Queeny.Registry.Protocol.TestHostApp;
+using SocketIo.Protocol.TestHostApp;
 
-namespace Queeny.Registry.Protocol.TestHostApp;
+namespace SocketIo.Protocol.TestHostApp;
 
 internal static class Program
 {

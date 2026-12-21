@@ -1,5 +1,5 @@
 // msgpack 编解码入口 — 字节级兼容 notepack.io v3.0.1（Node 版 @socket.io/redis-adapter 跨节点协议）
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>
 /// msgpack 编解码器（纯托管、零外部依赖）。

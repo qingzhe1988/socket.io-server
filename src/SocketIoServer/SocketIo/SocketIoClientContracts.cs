@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Resolves static Socket.IO namespaces for the <see cref="SocketIoClient"/> bridge.

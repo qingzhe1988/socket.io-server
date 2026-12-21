@@ -14,7 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.AspNetCore;
+namespace SocketIo.Protocol.Tests.AspNetCore;
 
 internal sealed class TestHttpHost : IAsyncDisposable
 {

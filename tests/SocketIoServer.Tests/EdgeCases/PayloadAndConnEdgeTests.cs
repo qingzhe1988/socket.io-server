@@ -1,11 +1,11 @@
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EdgeCases;
+namespace SocketIo.Protocol.Tests.EdgeCases;
 
 /// <summary>
 /// Payload boundary regression coverage (IS-1 / GAP-2) and socket.conn packet/remoteAddress edge

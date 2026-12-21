@@ -13,22 +13,22 @@
 
 ### 1.1 背景
 
-当前仓库最初从 `queeny-registry-refactor` 抽出，只包含 Engine.IO v4 / Socket.IO v5 的早期协议原语快照（`EngineIoConnection`、`SocketIoPacket`、`MsgPack`、指标等），`SocketIoServer` 仅剩 TODO 桩，缺传输层、应用层、Adapter/Redis、ASP.NET Core 宿主与测试。
+当前仓库最初由内部 registry 重构项目整理而来，只包含 Engine.IO v4 / Socket.IO v5 的早期协议原语快照（`EngineIoConnection`、`SocketIoPacket`、`MsgPack`、指标等），`SocketIoServer` 仅剩 TODO 桩，缺传输层、应用层、Adapter/Redis、ASP.NET Core 宿主与测试。
 
 本地实际在用 Socket.IO 的 **Node.js** 服务端项目包括：
 
-- `queeny-smart-router-unit`（SDTU 状态接收：`/SDTU` legacy + `/socket.io` + `/sdtus` namespace、middleware/auth/address、JSON 事件）
-- `lakutata-component-tunnel`（+ `device-service-queeny-app` 挂载其 TunnelServer：WebSocket-only `/socket-tunnel`、`socket.join`、`in(room).fetchSockets`、`socket.data`/RemoteSocket、服务端 emit/disconnect、二进制流 `$stream-write` + 双向 ACK、可选 Redis classic HA）
-- `gateway-device-queeny-app`（rooms、`to().except().timeout().emit(ack)` 广播 ack、`serverSideEmit(+Ack)`、fetchSockets、disconnectSockets、onAny、Redis classic adapter）
-- `gateway-api-queeny-app`（`server.use` 异步 middleware、handshake auth/headers/address、`socket.data`、rooms 订阅、`disconnecting`/`disconnect`、`local.emit/local.to`、`adapter.rooms`/`serverCount`、Redis classic adapter `publishOnSpecificResponseChannel:true`、CORS credentials）
+- SDTU 路由服务（状态接收：`/SDTU` legacy + `/socket.io` + `/sdtus` namespace、middleware/auth/address、JSON 事件）
+- `lakutata-component-tunnel`（含挂载其 TunnelServer 的设备服务：WebSocket-only `/socket-tunnel`、`socket.join`、`in(room).fetchSockets`、`socket.data`/RemoteSocket、服务端 emit/disconnect、二进制流 `$stream-write` + 双向 ACK、可选 Redis classic HA）
+- gateway-device 服务（rooms、`to().except().timeout().emit(ack)` 广播 ack、`serverSideEmit(+Ack)`、fetchSockets、disconnectSockets、onAny、Redis classic adapter）
+- gateway-api 服务（`server.use` 异步 middleware、handshake auth/headers/address、`socket.data`、rooms 订阅、`disconnecting`/`disconnect`、`local.emit/local.to`、`adapter.rooms`/`serverCount`、Redis classic adapter `publishOnSpecificResponseChannel:true`、CORS credentials）
 - `lakutata-module-service`（Node 原版注册中心：handshake headers `sai/san/sau` 鉴权、rooms、`serverSideEmit`、`to(socket).timeout().emit(ack)`、`to(room).fetchSockets`、Redis adapter）
-- `report-service-queeny-app`、`lakutata-component-code-runner`（RPC 式 `invoke` 事件 + ack 回调对象）
-- `queeny-smart-terminal-unit`（SDTU hub：`attach(httpServer,{path})`、middleware、`timeout().emit` ack、`onAny`、conn packet 事件）
+- report 服务、`lakutata-component-code-runner`（RPC 式 `invoke` 事件 + ack 回调对象）
+- SDTU terminal hub 服务（`attach(httpServer,{path})`、middleware、`timeout().emit` ack、`onAny`、conn packet 事件）
 - `electric-monitor`（middleware、事件 ack 回调、CORS、`timeout().emit` 等）
 
-另有浏览器/设备客户端（`system-admin-queeny-ui`、`queeny-reusable-components`、`queeny-smart-data-terminal-unit` 等）通过 `socket.io-client` 连接上述服务端。
+另有浏览器/设备客户端（admin UI、reusable components、SDTU 客户端等）通过 `socket.io-client` 连接上述服务端。
 
-**明确排除项**：本地 C# 项目（`queeny-registry-refactor`、`queeny-sdtu-refactory`、`scoket.io-client`）尚未正式启用，不作为兼容/互操作/迁移目标，也不做 C# 客户端互操作测试。
+**明确排除项**：本地 C# 项目（未启用的 registry/SDTU 重构项目与 `scoket.io-client`）尚未正式启用，不作为兼容/互操作/迁移目标，也不做 C# 客户端互操作测试。
 
 ### 1.2 目标
 
@@ -97,9 +97,9 @@
 - 平台/依赖：`net10.0` 跨平台（Linux Kestrel 生产、macOS/Windows 开发），无 OS 特定 API/原生二进制；核心 BCL-only 零第三方 NuGet；AspNetCore 仅 `FrameworkReference Microsoft.AspNetCore.App`；Redis 隔离项目 `StackExchange.Redis 3.1.13`；测试允许免费 OSS（xunit 2.9.3、Microsoft.NET.Test.Sdk 17.14.0、xunit.runner.visualstudio 3.0.2；Node harness 固定版本；Playwright 1.54.1；Docker Redis `redis:7.4-alpine`）；无付费/云依赖。
 - 安全/合规：无内置鉴权/cookie，鉴权由 middleware 实现；默认不记录 auth/headers/secret；Redis 假定受信本地/密码网络、无 TLS 假设；TLS 证书来自配置；显式 CORS；文档提示多节点 polling 需 sticky sessions；仓库无硬编码 secret。
 - 规模/性能：正确性优先，无吞吐 SLA；有界队列与 pending-ack map 清理；支持 1e8/104857600/Infinity 配置边界；adapter 视图/广播并发冒烟测试；无忙等。
-- 兼容/发布：Node Socket.IO 4.4.1–4.8.3 客户端 + 4.8.4 参考；Engine.IO 6.6.13 参考；Redis adapter 8.1.0/8.3.0 peer；本地 C# 项目排除；保留 `Queeny.Registry.Protocol.*` 命名空间习惯；更新 README.md + README.en.md；本设计不涉及 NuGet 发布/版本策略。
+- 兼容/发布：Node Socket.IO 4.4.1–4.8.3 客户端 + 4.8.4 参考；Engine.IO 6.6.13 参考；Redis adapter 8.1.0/8.3.0 peer；本地 C# 项目排除；保留 `SocketIo.Protocol.*` 命名空间习惯；更新 README.md + README.en.md；本设计不涉及 NuGet 发布/版本策略。
 - 公开 API 契约（决定完成版摘要）：
-  - 项目/命名空间：核心 `src/SocketIoServer`（`Queeny.Registry.Protocol.{EngineIo,SocketIo,Adapters,MsgPack,Metrics,Abstractions,Options,Diagnostics}`）；宿主 `src/SocketIoServer.AspNetCore`（`Queeny.Registry.Protocol.AspNetCore`）；Redis `src/SocketIoServer.Redis`（`Queeny.Registry.Protocol.Redis`）。
+  - 项目/命名空间：核心 `src/SocketIoServer`（`SocketIo.Protocol.{EngineIo,SocketIo,Adapters,MsgPack,Metrics,Abstractions,Options,Diagnostics}`）；宿主 `src/SocketIoServer.AspNetCore`（`SocketIo.Protocol.AspNetCore`）；Redis `src/SocketIoServer.Redis`（`SocketIo.Protocol.Redis`）。
   - `SocketIoServerOptions`：`Path="/socket.io/"`、`AddTrailingSlash=true`、`Transports: IReadOnlyList<string>` 默认 `["polling","websocket"]`、`AllowUpgrades=true`、`MaxHttpBufferSize: long?` 默认 `1_000_000`（`null`=Infinity/unbounded）、`PingInterval=25000`、`PingTimeout=20000`、`UpgradeTimeout=10000`、`ConnectTimeout=45000`、`HttpCompression=true`、`PerMessageDeflate=false`、`Cookie=false`、`ServeClient=false`、`Cors: SocketIoCorsOptions?` 默认 disabled、`AdapterFactory: Func<SocketIoNamespace,IAdapter>?=null`、`HttpRequestBodyTimeout=30000`、`MaxBufferedChunks=10000`、`TimeProvider=TimeProvider.System`、`Diagnostics: ISocketIoDiagnostics` 默认 no-op。
   - 值模型：JSON 用 `System.Text.Json.Nodes.JsonNode`（`JsonValue`/`JsonObject`/`JsonArray`），二进制附件 `byte[]`，事件/ack 参数 `object?[]`；`SocketIoSocket.Data` 为可变可替换 `JsonObject`；`Handshake` 含 `Auth/Headers/Query/Address/Issued/Url/Secure/Xdomain`；`SocketIoEventContext { EventName, Args, Ack? }`、`ServerSideEventContext { EventName, Args, Ack }`；ack 回调 `Func<object?[], Task>` 单次调用。
   - `SocketIoServer`：`Of(string)`、`Sockets`、`Use(middleware)`、`On(string, ServerSideEventHandler)` 兼容别名 + `OnServerSideEvent(string, handler)`、`ServerSideEmitAsync`、`ServerSideEmitWithAckAsync`、`To/In/Except/Local/Timeout`、`FetchSocketsAsync`、`DisconnectSocketsAsync`、`SetAdapter(Func<SocketIoNamespace,IAdapter>)`、`Engine`、`TimeProvider`、`CloseAsync`。
@@ -115,7 +115,7 @@
 - 动态 namespace（正则/函数 ParentNamespace）、`cleanupEmptyChildNamespaces`、连接状态恢复/SessionAwareAdapter、`pid`/`offset`/回放、Redis sharded adapter/SSUBSCRIBE/SPUBLISH、ClusterAdapter/ClusterAdapterWithHeartbeat。
 - `serveClient` 静态资源、cookie 行为（接受 false；true 拒绝）；压缩实现（`perMessageDeflate`/`httpCompression` 接受为 no-op）。
 - 公开 socket 级 `to/in/except/local/timeout/broadcast/volatile/compress`、`socket.send/write`、`socket.use`、`onAnyOutgoing`/`prependAny`/`listenersAny`、已弃用 `allSockets`、公开 `socketsJoin/socketsLeave`（adapter `AddSockets`/`DelSockets` 仅为 Redis 对端兼容保留）；Node 风格小写 `emitWithAck` 别名（批准 `EmitWithAckAsync`）；自定义 Redis parser；强类型泛型事件映射层；房间元数据事件；registry 专用 metrics/DI/options-binding 框架。
-- 本地 C# 项目（`queeny-registry-refactor`、`queeny-sdtu-refactory`、`scoket.io-client`）的兼容/互操作/迁移、C# 客户端 SDK、registry 业务代码迁移。
+- 本地 C# 项目（未启用的 registry/SDTU 重构项目与 `scoket.io-client`）的兼容/互操作/迁移、C# 客户端 SDK、registry 业务代码迁移。
 - SignalR、uWebSockets `attachApp`、Node cluster IPC、OS 特定 API、付费/云服务、NuGet 发布、与目标无关的本地 Node 项目改动。
 
 ---
@@ -236,7 +236,7 @@ Node/C# mixed Redis cluster peers (@socket.io/redis-adapter 8.1.0/8.3.0)
 
 ### 5.5 公共 API 契约要点
 
-- 项目边界与命名空间：核心 `Queeny.Registry.Protocol.*`，宿主 `Queeny.Registry.Protocol.AspNetCore`，Redis `Queeny.Registry.Protocol.Redis`；保留既有 `Queeny.Registry.Protocol.*` 惯例（非 C# 消费者兼容义务）。
+- 项目边界与命名空间：核心 `SocketIo.Protocol.*`，宿主 `SocketIo.Protocol.AspNetCore`，Redis `SocketIo.Protocol.Redis`；保留既有 `SocketIo.Protocol.*` 惯例（非 C# 消费者兼容义务）。
 - 选项：见 §3.1 公开 API 契约（`SocketIoServerOptions` 全部字段/默认值/校验，`MaxHttpBufferSize` 使用 `long?` null=Infinity；`Transports: IReadOnlyList<string>`；`Cors: SocketIoCorsOptions?`；`Diagnostics: ISocketIoDiagnostics`；`TimeProvider`；RedisOptions 同含 `TimeProvider`）。
 - 事件模型：JSON `JsonNode`，二进制 `byte[]`，`object?[]` 参数；`SocketIoEventContext`/`ServerSideEventContext`；ack `Func<object?[], Task>` 单次调用；`Data` 可变可替换 `JsonObject`；`Handshake` 八字段；`Listeners`/`ListenerCount` 与 Node `socket.listeners(event).length` 等价。
 - Server/Namespace/Socket/BroadcastOperator：见 §3.1；不提供 Node 风格小写 `emitWithAck` 别名（使用批准 `EmitWithAckAsync`）；不提供公开 socket 级 `to/in/except/local/timeout/broadcast/volatile/compress`。
@@ -323,7 +323,7 @@ Node/C# mixed Redis cluster peers (@socket.io/redis-adapter 8.1.0/8.3.0)
 - `MaxHttpBufferSize` Infinity 表示、错误边界与心跳/超时精确行为由 Todo 1 探针 fixture 钉死，不凭猜测实现。
 - 大型 payload（1e8/100MiB/Infinity）在 C# 侧做边界/Kestrel 限制测试；Node 客户端矩阵避免 >100MB 分配，仅验证边界/句柄/握手行为。
 - 本地 C# 项目未启用，全部排除；参考 Node 源码仅只读，不修改本地 Node 项目。
-- 命名空间沿用 `Queeny.Registry.Protocol.*` 作为仓库习惯，不作为旧 C# 消费者兼容义务。
+- 命名空间沿用 `SocketIo.Protocol.*` 作为仓库习惯，不作为旧 C# 消费者兼容义务。
 
 ---
 
@@ -342,4 +342,4 @@ Node/C# mixed Redis cluster peers (@socket.io/redis-adapter 8.1.0/8.3.0)
 - 最终计划哈希：`f0d2f1765f610344b11182b1781e1b4b1c381d0c69b5777455f43ea757d45d3f`
 - 评审中修复的 blocker：`EmitWithAckAsync` 与 `emitWithAck` 表述冲突；TestHost 缺官方协议套件模式/依赖与 Redis 项目引用；TestHost 与 Redis（Todo 27/28）依赖顺序矛盾；Todo 19 Server/Namespace/Socket 广播操作与公开 API 契约冲突；Redis adapter 缺 `TimeProvider`；MsgPack/Redis 字节 fixture 无产出方；依赖矩阵/Wave 元数据漂移。
 - 评审通过后未修改计划文件；实时 SHA-256 与计划路径校验一致。
-- 评审非阻塞备注（不要求修改计划）：Todo 9 中“单 GET+单 POST 重叠 400”的措辞澄清（正常 GET+POST 可并发，重复 GET/重复 POST 才 400）；`notepack.io` 在本地实际 hoisted 至 `registry-queeny-app/node_modules/notepack.io`（按 Node 模块解析/固定安装解析）；Todo 23 的 attached `CloseAsync` 语义以公开 API 契约为准。
+- 评审非阻塞备注（不要求修改计划）：Todo 9 中“单 GET+单 POST 重叠 400”的措辞澄清（正常 GET+POST 可并发，重复 GET/重复 POST 才 400）；`notepack.io` 在本地参考项目中实际 hoisted 至其 `node_modules/notepack.io`（按 Node 模块解析/固定安装解析）；Todo 23 的 attached `CloseAsync` 语义以公开 API 契约为准。

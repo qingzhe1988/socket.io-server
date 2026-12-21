@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// CORS header helpers matching the Node <c>cors</c> package behavior used by Engine.IO 6.6.13

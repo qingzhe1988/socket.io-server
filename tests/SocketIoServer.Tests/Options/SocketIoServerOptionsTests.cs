@@ -1,12 +1,12 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.Options;
+namespace SocketIo.Protocol.Tests.Options;
 
 [Trait("Category", "Options")]
 public sealed class SocketIoServerOptionsTests

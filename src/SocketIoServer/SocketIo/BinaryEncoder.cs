@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Result of encoding a Socket.IO EVENT or ACK, including the text header and ordered binary attachments.

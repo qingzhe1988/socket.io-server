@@ -6,13 +6,13 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Microsoft.AspNetCore.Http;
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
-using CoreSocketIoServer = Queeny.Registry.Protocol.SocketIo.SocketIoServer;
+using CoreSocketIoServer = SocketIo.Protocol.SocketIo.SocketIoServer;
 
-namespace Queeny.Registry.Protocol.Tests.AspNetCore;
+namespace SocketIo.Protocol.Tests.AspNetCore;
 
 [Trait("Category", "StandaloneHost")]
 public sealed class StandaloneHostTests

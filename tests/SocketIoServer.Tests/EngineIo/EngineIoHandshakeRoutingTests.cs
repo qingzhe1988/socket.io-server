@@ -1,9 +1,9 @@
 using System.Text;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EngineIo;
+namespace SocketIo.Protocol.Tests.EngineIo;
 
 [Trait("Category", "EngineIoHandshake")]
 public sealed class EngineIoHandshakeRoutingTests
@@ -144,7 +144,7 @@ public sealed class EngineIoHandshakeRoutingTests
         Assert.Equal(EngineIoRouteAction.Preflight, route.Action);
         Assert.True(route.IsHandled);
         Assert.Null(route.Validation);
-        var response = Assert.IsType<Queeny.Registry.Protocol.Abstractions.EngineIoHttpResponse>(route.Response);
+        var response = Assert.IsType<global::SocketIo.Protocol.Abstractions.EngineIoHttpResponse>(route.Response);
         Assert.Equal(204, response.StatusCode);
         Assert.Empty(response.Body);
         Assert.Equal("*", response.Headers["Access-Control-Allow-Origin"]);
@@ -260,7 +260,7 @@ public sealed class EngineIoHandshakeRoutingTests
     public void PathMatcher_ValidatesArguments()
     {
         var options = new SocketIoServerOptions();
-        Assert.Throws<ArgumentNullException>(() => EngineIoPathMatcher.Matches((Queeny.Registry.Protocol.Abstractions.EngineIoHttpRequest)null!, options));
+        Assert.Throws<ArgumentNullException>(() => EngineIoPathMatcher.Matches((global::SocketIo.Protocol.Abstractions.EngineIoHttpRequest)null!, options));
         Assert.Throws<ArgumentNullException>(() => EngineIoPathMatcher.Matches(HandshakeTestRequests.Create(), null!));
         Assert.Throws<ArgumentNullException>(() => EngineIoPathMatcher.Matches((string)null!, "/socket.io/"));
         Assert.Throws<ArgumentException>(() => EngineIoPathMatcher.Matches("/socket.io/", " "));

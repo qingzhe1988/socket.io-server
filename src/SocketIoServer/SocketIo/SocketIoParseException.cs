@@ -1,5 +1,5 @@
 // Socket.IO v5 文本帧解析异常 — 映射为连接关闭原因 "parse error"
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Typed Socket.IO packet parse/validation error. Callers map this error to the Socket.IO close

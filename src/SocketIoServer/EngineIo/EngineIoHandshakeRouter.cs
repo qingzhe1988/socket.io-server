@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>Outcome of routing an Engine.IO HTTP request or WebSocket upgrade.</summary>
 public enum EngineIoRouteAction

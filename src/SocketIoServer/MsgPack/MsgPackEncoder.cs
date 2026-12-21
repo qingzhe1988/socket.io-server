@@ -3,7 +3,7 @@ using System.Buffers;
 using System.Collections;
 using System.Text;
 
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 internal static class MsgPackEncoder
 {

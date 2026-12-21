@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Builder;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// ASP.NET Core application builder extensions for hosting a <see cref="SocketIoServer"/>.

@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.Adapters;
+namespace SocketIo.Protocol.Tests.Adapters;
 
 [Trait("Category", "Adapter")]
 public sealed class InMemoryAdapterTests

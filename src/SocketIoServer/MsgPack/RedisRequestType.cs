@@ -1,5 +1,5 @@
 // Redis classic adapter 跨节点消息类型 — 对应 Node @socket.io/redis-adapter RequestType
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>Redis classic adapter 请求/响应消息类型（数值与 Node RequestType 枚举一致，0–9）。</summary>
 public enum RedisRequestType

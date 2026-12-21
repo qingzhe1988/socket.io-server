@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
-using Queeny.Registry.Protocol.EngineIo;
+using SocketIo.Protocol.EngineIo;
 
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// Wraps the ASP.NET Core request body stream and translates host body-limit failures (HTTP 413)

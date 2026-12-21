@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Queeny.Registry.Protocol.Abstractions;
+namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
 /// Conversion, cloning, equality, serialization and binary-attachment helpers for the Socket.IO

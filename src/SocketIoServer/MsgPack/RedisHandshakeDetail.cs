@@ -1,8 +1,8 @@
 // fetchSockets 远端握手 DTO — 顺序对齐 Node redis-adapter 响应：headers,time,address,xdomain,secure,issued,url,query,auth
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>Redis classic fetchSockets 响应中的 handshake 细节（已按 Node 行为剥离 sessionStore）。</summary>
 public sealed record RedisHandshakeDetail(

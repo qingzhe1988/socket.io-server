@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.SocketIo;
+namespace SocketIo.Protocol.Tests.SocketIo;
 
 [Trait("Category", "SocketIoBinary")]
 public sealed class SocketIoBinaryTests

@@ -1,10 +1,10 @@
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 public partial class SocketIoServer : ISocketIoServer, ISocketIoClientNamespaceRegistry
 {

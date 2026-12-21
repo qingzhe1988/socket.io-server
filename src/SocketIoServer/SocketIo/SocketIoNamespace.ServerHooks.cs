@@ -1,6 +1,6 @@
-using Queeny.Registry.Protocol.Adapters;
+using SocketIo.Protocol.Adapters;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 public partial class SocketIoNamespace
 {

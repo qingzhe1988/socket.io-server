@@ -1,5 +1,5 @@
 // msgpack/JSON 解码结果 → 强类型字段的严格转换工具
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 internal static class MsgPackValue
 {

@@ -1,15 +1,15 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.MsgPack;
-using Queeny.Registry.Protocol.Redis;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.MsgPack;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.MsgPack;
+using SocketIo.Protocol.Redis;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.MsgPack;
 using StackExchange.Redis;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.Redis;
+namespace SocketIo.Protocol.Tests.Redis;
 
 [Trait("Category", "RedisCore")]
 public sealed class RedisClassicAdapterTests

@@ -1,10 +1,10 @@
 using System.Globalization;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.MsgPack;
-using MsgPackCodec = Queeny.Registry.Protocol.MsgPack.MsgPack;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.MsgPack;
+using MsgPackCodec = SocketIo.Protocol.MsgPack.MsgPack;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.MsgPack;
+namespace SocketIo.Protocol.Tests.MsgPack;
 
 [Trait("Category", "MsgPack")]
 public sealed class MsgPackCodecTests

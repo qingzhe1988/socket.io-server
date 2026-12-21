@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Generates Engine.IO session identifiers using 15 cryptographically random bytes base64-encoded

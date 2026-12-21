@@ -1,8 +1,8 @@
-using Queeny.Registry.Protocol.Redis;
-using Queeny.Registry.Protocol.Tests.MsgPack;
+using SocketIo.Protocol.Redis;
+using SocketIo.Protocol.Tests.MsgPack;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.Redis;
+namespace SocketIo.Protocol.Tests.Redis;
 
 [Trait("Category", "RedisCore")]
 public sealed class RedisClassicAdapterOptionsTests

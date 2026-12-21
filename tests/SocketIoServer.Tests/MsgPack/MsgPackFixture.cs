@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.MsgPack;
+namespace SocketIo.Protocol.Tests.MsgPack;
 
 /// <summary>
 /// Loads the Node-generated notepack/redis-adapter wire fixture and converts fixture values into

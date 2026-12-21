@@ -1,8 +1,8 @@
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.Abstractions;
+namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
 /// Engine.IO server seam used by the Socket.IO server and host adapters.
@@ -107,7 +107,7 @@ public interface ISocketIoServer
     /// <param name="rooms">Room names.</param>
     IBroadcastOperator To(IReadOnlyCollection<string> rooms);
 
-    /// <summary>Alias of <see cref="To"/> targeting a room.</summary>
+    /// <summary>Alias of <see cref="To(string)"/> targeting a room.</summary>
     /// <param name="room">Room name.</param>
     IBroadcastOperator In(string room);
 

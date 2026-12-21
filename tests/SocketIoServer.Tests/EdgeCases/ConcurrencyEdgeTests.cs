@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EdgeCases;
+namespace SocketIo.Protocol.Tests.EdgeCases;
 
 /// <summary>
 /// Concurrency edge cases (IS-3 / GAP-4): immutable adapter rooms/sids snapshots while adapters mutate,

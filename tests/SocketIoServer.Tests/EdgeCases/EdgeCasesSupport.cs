@@ -2,15 +2,15 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EdgeCases;
+namespace SocketIo.Protocol.Tests.EdgeCases;
 
 /// <summary>
 /// Shared deterministic fixtures for the EdgeCases suite. All timers use <see cref="ManualTimeProvider"/>

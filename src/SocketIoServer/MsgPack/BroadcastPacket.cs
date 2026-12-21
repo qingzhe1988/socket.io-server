@@ -1,5 +1,5 @@
 // 跨节点 socket.io 数据包结构 — notepack map {type, data, nsp, id?}
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>跨节点广播的 socket.io 数据包（区别于线路帧解析用的 SocketIoPacket）。</summary>
 /// <param name="Type">数据包类型（EVENT=2 / BINARY_EVENT=5 等）</param>

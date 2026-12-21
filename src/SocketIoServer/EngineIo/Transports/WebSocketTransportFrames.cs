@@ -1,6 +1,6 @@
-using Queeny.Registry.Protocol.Abstractions;
+using SocketIo.Protocol.Abstractions;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>Frame kinds delivered by a low-level WebSocket frame source.</summary>
 public enum EngineIoWebSocketFrameType

@@ -1,7 +1,7 @@
 // Engine.IO v4 parser helpers — text/binary frames and polling payloads
 using System.Text;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Engine.IO v4 framing helpers matching Node Engine.IO 6.6.13 / engine.io-parser 5.2.3 behavior.

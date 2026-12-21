@@ -1,5 +1,5 @@
 // msg 广播 / type7 BROADCAST 的 rawOpts 结构 — notepack map {rooms, except, flags}
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>广播选项：目标房间、排除列表与标志位（对应 redis-adapter 的 rawOpts map）。</summary>
 /// <param name="Rooms">目标房间列表</param>

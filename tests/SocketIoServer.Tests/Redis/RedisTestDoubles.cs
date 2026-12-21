@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Queeny.Registry.Protocol.Adapters;
-using Queeny.Registry.Protocol.MsgPack;
-using Queeny.Registry.Protocol.Redis;
+using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.MsgPack;
+using SocketIo.Protocol.Redis;
 
-namespace Queeny.Registry.Protocol.Tests.Redis;
+namespace SocketIo.Protocol.Tests.Redis;
 
 internal sealed class FakeRedisNamespace : IAdapterNamespace
 {

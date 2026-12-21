@@ -1,8 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// Options for a standalone <see cref="SocketIoStandaloneHost"/> listener.
@@ -33,7 +34,7 @@ public sealed class SocketIoStandaloneHostOptions
     /// <summary>
     /// Optional Socket.IO path override for this listener. When <see langword="null"/>, the
     /// server's normalized path is used. Uses the same trailing-slash normalization as
-    /// <see cref="Queeny.Registry.Protocol.Options.SocketIoServerOptions.NormalizedPath"/>.
+    /// <see cref="SocketIoServerOptions.NormalizedPath"/>.
     /// </summary>
     public string? Path { get; init; }
 

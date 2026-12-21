@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Concrete Socket.IO socket surface. Protocol behavior is implemented by the partial

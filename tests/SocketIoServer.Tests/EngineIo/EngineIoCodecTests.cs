@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using Queeny.Registry.Protocol.EngineIo;
+using SocketIo.Protocol.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.EngineIo;
+namespace SocketIo.Protocol.Tests.EngineIo;
 
 [Trait("Category", "EngineIoCodec")]
 public sealed class EngineIoCodecTests

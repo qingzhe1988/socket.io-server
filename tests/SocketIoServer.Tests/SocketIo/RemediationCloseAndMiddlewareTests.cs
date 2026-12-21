@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
 using System.Text;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
-using Queeny.Registry.Protocol.Tests.EngineIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
+using SocketIo.Protocol.Tests.EngineIo;
 using Xunit;
 
-namespace Queeny.Registry.Protocol.Tests.SocketIo;
+namespace SocketIo.Protocol.Tests.SocketIo;
 
 /// <summary>
 /// Deterministic regressions for F2-B2 (cancellable CONNECT middleware / detached POST release) and

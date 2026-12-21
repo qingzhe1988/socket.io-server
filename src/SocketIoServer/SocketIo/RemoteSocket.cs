@@ -1,9 +1,9 @@
 using System.Collections.Frozen;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Remote socket wrapper returned by <c>FetchSocketsAsync</c> for sockets hosted by another server

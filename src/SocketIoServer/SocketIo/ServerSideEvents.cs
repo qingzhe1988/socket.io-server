@@ -1,7 +1,7 @@
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Adapters;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
 
-namespace Queeny.Registry.Protocol.SocketIo;
+namespace SocketIo.Protocol.SocketIo;
 
 /// <summary>
 /// Adapter-facing target used to dispatch an incoming server-side event received from a peer server

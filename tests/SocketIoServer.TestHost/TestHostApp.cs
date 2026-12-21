@@ -7,12 +7,12 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.TestHostApp;
+namespace SocketIo.Protocol.TestHostApp;
 
 internal sealed class TestHostRuntime : IAsyncDisposable
 {

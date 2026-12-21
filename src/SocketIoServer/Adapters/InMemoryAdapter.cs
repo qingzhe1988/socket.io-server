@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 
-namespace Queeny.Registry.Protocol.Adapters;
+namespace SocketIo.Protocol.Adapters;
 
 /// <summary>
 /// In-memory adapter implementing local room membership and broadcast delivery for one Socket.IO

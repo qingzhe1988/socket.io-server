@@ -1,5 +1,5 @@
 // msg 频道 room 广播载荷 — notepack 数组 [uid, packet, rawOpts]
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>msg 频道 room 广播载荷（<c>server.to(...).emit(...)</c> 跨节点转发）。</summary>
 /// <param name="Uid">发送节点 uid（6 字符）</param>

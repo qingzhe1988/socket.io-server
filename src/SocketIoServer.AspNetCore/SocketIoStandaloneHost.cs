@@ -12,10 +12,10 @@ using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Queeny.Registry.Protocol.EngineIo;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.EngineIo;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.AspNetCore;
+namespace SocketIo.Protocol.AspNetCore;
 
 /// <summary>
 /// Standalone HTTP/HTTPS listener hosting a <see cref="SocketIoServer"/> on its own Kestrel

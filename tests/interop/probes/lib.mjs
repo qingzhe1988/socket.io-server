@@ -11,8 +11,8 @@ export const FIXTURES_DIR = path.join(INTEROP_DIR, "fixtures");
 export const NODE_BEHAVIOR_FIXTURE = path.join(FIXTURES_DIR, "node-behavior.json");
 export const NOTEPACK_REDIS_FIXTURE = path.join(FIXTURES_DIR, "notepack-redis-wire.json");
 
-export const DEFAULT_REF_ROOT = "/Users/thinkraz/WebstormProjects/registry-queeny-app/node_modules";
-export const DEFAULT_REF_ROOT_810 = "/Users/thinkraz/WebstormProjects/lakutata-component-tunnel/node_modules";
+export const DEFAULT_REF_ROOT = path.join(INTEROP_DIR, "node_modules");
+export const DEFAULT_REF_ROOT_810 = path.join(INTEROP_DIR, "node_modules");
 
 export function getRefRoot() {
   return resolveRoot("SOCKETIO_NODE_REF_ROOT", DEFAULT_REF_ROOT);

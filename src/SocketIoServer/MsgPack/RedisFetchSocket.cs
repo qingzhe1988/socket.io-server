@@ -1,5 +1,5 @@
 // fetchSockets 远端 socket 细节 DTO — JSON 对象 {id, handshake, rooms, data}
-namespace Queeny.Registry.Protocol.MsgPack;
+namespace SocketIo.Protocol.MsgPack;
 
 /// <summary>type5 REMOTE_FETCH 响应中的单个远端 socket 描述。</summary>
 public sealed record RedisFetchSocket(

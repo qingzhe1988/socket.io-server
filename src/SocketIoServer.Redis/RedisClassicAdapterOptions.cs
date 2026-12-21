@@ -1,4 +1,4 @@
-namespace Queeny.Registry.Protocol.Redis;
+namespace SocketIo.Protocol.Redis;
 
 /// <summary>
 /// Configuration for the classic <c>@socket.io/redis-adapter</c> compatible Redis adapter.

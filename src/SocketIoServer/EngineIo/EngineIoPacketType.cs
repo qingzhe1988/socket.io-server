@@ -1,5 +1,5 @@
 // Engine.IO 数据包类型枚举 — 对应 Engine.IO v4 协议帧类型
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Engine.IO v4 packet types, encoded as the ASCII digits <c>0</c>-<c>6</c> at the start of text frames.

@@ -1,11 +1,11 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 
-namespace Queeny.Registry.Protocol.TestHostApp;
+namespace SocketIo.Protocol.TestHostApp;
 
 internal sealed class RegistryScenario
 {

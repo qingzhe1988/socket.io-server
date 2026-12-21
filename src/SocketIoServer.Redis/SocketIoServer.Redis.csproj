@@ -4,6 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PackageId>Qingzhe1988.SocketIoServer.Redis</PackageId>
+    <Title>Qingzhe1988.SocketIoServer.Redis</Title>
+    <Description>Unofficial community Redis classic adapter for Qingzhe1988.SocketIoServer (not affiliated with or endorsed by the Socket.IO project), wire-compatible with Node @socket.io/redis-adapter 8.1.0/8.3.0 mixed clusters: channels, RequestType 0-9, binary broadcasts, ACKs, fetchSockets, server-side events and serverCount.</Description>
+    <PackageTags>socket.io;redis;adapter;pubsub;cluster;realtime;dotnet;net10</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,11 +1,11 @@
 // Engine.IO connection state machine, open handshake, heartbeat and close semantics.
 using System.Net.WebSockets;
 using System.Text.Json.Nodes;
-using Queeny.Registry.Protocol.Abstractions;
-using Queeny.Registry.Protocol.Diagnostics;
-using Queeny.Registry.Protocol.Options;
+using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.Options;
 
-namespace Queeny.Registry.Protocol.EngineIo;
+namespace SocketIo.Protocol.EngineIo;
 
 /// <summary>
 /// Engine.IO v4 connection state machine matching Node Engine.IO 6.6.13 behavior for the

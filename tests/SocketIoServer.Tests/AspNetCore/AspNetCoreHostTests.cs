@@ -6,13 +6,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
-using Queeny.Registry.Protocol.AspNetCore;
-using Queeny.Registry.Protocol.Options;
-using Queeny.Registry.Protocol.SocketIo;
+using SocketIo.Protocol.AspNetCore;
+using SocketIo.Protocol.Options;
+using SocketIo.Protocol.SocketIo;
 using Xunit;
-using CoreSocketIoServer = Queeny.Registry.Protocol.SocketIo.SocketIoServer;
+using CoreSocketIoServer = SocketIo.Protocol.SocketIo.SocketIoServer;
 
-namespace Queeny.Registry.Protocol.Tests.AspNetCore;
+namespace SocketIo.Protocol.Tests.AspNetCore;
 
 [Trait("Category", "AspNetCoreHost")]
 public sealed class AspNetCoreHostTests
