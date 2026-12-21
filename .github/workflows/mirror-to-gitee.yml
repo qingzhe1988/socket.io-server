@@ -31,14 +31,26 @@ jobs:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
           set -euo pipefail
+          DQ='"'
+          SQ="'"
           GITEE_TOKEN="$(printf '%s' "${GITEE_TOKEN:-}" | tr -d '[:space:]')"
+          GITEE_TOKEN="${GITEE_TOKEN//$DQ/}"
+          GITEE_TOKEN="${GITEE_TOKEN//$SQ/}"
+          GITEE_TOKEN="${GITEE_TOKEN#oauth2:}"
+          GITEE_TOKEN="${GITEE_TOKEN#Bearer}"
           if [ -z "$GITEE_TOKEN" ]; then
             echo "::warning::GITEE_TOKEN secret is not configured; skipping Gitee mirror."
             echo "Create a Gitee personal access token with repository write permission and add it as GitHub secret GITEE_TOKEN."
             exit 0
           fi
+          if [[ "$GITEE_TOKEN" == *"://"* ]]; then
+            echo "::error::GITEE_TOKEN must be the raw Gitee personal access token, not a URL."
+            exit 1
+          fi
 
           GITEE_USER="$(printf '%s' "${GITEE_USERNAME:-oauth2}" | tr -d '[:space:]')"
+          GITEE_USER="${GITEE_USER//$DQ/}"
+          GITEE_USER="${GITEE_USER//$SQ/}"
           GITEE_USER="${GITEE_USER:-oauth2}"
           REMOTE="https://gitee.com/qingzhe1988/socket.io-server.git"
           ASKPASS="$(mktemp)"

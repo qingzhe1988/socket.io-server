@@ -98,7 +98,7 @@ git push github master
    - `GITEE_USERNAME` 通常无需配置（workflow 默认使用 Gitee 官方推荐的私有令牌格式 `oauth2:<token>`）
 3. 在 GitHub **Actions → Mirror to Gitee → Run workflow** 手动运行一次，或下次推送自动触发
 
-> 若出现 `remote: Unauthorized / Authentication failed`：确认 `GITEE_TOKEN` 是 Gitee 私人令牌且包含 `projects` 权限、复制时没有多余空格/换行，并且未把 `GITEE_USERNAME` 设置为 `qingzhe1988` 等普通用户名（应留空使用 `oauth2`）。
+> 若出现 `remote: Unauthorized / Authentication failed`：确认 `GITEE_TOKEN` 是 Gitee 私人令牌（不是账号密码）且包含 `projects` 权限；Secret 中只填原始令牌（不要填 URL、`oauth2:` 前缀或账号用户名），并保持 `GITEE_USERNAME` 留空使用 `oauth2`。可先用 `git ls-remote "https://oauth2:<token>@gitee.com/qingzhe1988/socket.io-server.git"` 或 Gitee API `/api/v5/user?access_token=<token>` 验证令牌；若确认有效后仍失败，检查是否把旧令牌/带引号或 URL 的内容填入了 Secret。
 
 未配置 `GITEE_TOKEN` 时，mirror workflow 会给出 warning 并跳过（不会失败）；配置后下一次 push 或手动重跑即可完成同步。镜像使用非强制 push：如果 Gitee 出现分叉提交会失败并报警，避免静默覆盖。
 
