@@ -138,7 +138,7 @@ CI workflow（`.github/workflows/ci.yml`）会在 push/PR 时执行构建、xuni
 1. 在 PR 上添加 `ci:interop` 标签；之后该 PR 的 `synchronize` 提交会继续触发（移除标签后不再触发）。
 2. 或在 GitHub **Actions → Interop CI → Run workflow** 手动运行完整互操作套件。
 
-该 job 使用 Node 24、.NET 10、Playwright Chromium 和 Docker `redis:7.4-alpine`，依次运行 `verify-prereqs.mjs`、官方协议套件、Node 客户端矩阵、tunnel、浏览器矩阵与 Redis classic 混合集群，并在 `always()` 时上传 `tests/interop/.tmp/` 结果 artifact（保留 14 天）。Redis 容器在测试结束后清理。
+该 job 固定使用 `ubuntu-24.04`（Playwright 1.54.1 不支持 Ubuntu 26.04，因此不跟随 `ubuntu-latest`）、Node 24、.NET 10、Playwright Chromium 和 Docker `redis:7.4-alpine`，依次运行 `verify-prereqs.mjs`、官方协议套件、Node 客户端矩阵、tunnel、浏览器矩阵与 Redis classic 混合集群，并在 `always()` 时上传 `tests/interop/.tmp/` 结果 artifact（保留 14 天）。Redis 容器在测试结束后清理。
 
 ## 5. 触发 NuGet 发布
 
