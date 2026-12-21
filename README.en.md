@@ -1,5 +1,9 @@
 # socket.io-server
 
+[![NuGet](https://img.shields.io/nuget/v/Qingzhe1988.SocketIoServer?label=NuGet)](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer)
+[![CI](https://github.com/qingzhe1988/socket.io-server/actions/workflows/ci.yml/badge.svg)](https://github.com/qingzhe1988/socket.io-server/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MulanPSL--2.0-blue.svg)](LICENSE)
+
 A .NET 10 Socket.IO server implementation with Engine.IO v4 (WebSocket, HTTP long-polling, polling-to-WebSocket upgrade), the Socket.IO v5 application layer, a Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0, and ASP.NET Core 10 middleware plus a standalone HTTP/HTTPS listener host.
 
 The core project `SocketIoServer` has zero third-party NuGet dependencies. `SocketIoServer.AspNetCore` uses only `FrameworkReference Microsoft.AspNetCore.App`, and `SocketIoServer.Redis` isolates its `StackExchange.Redis 3.1.13` reference. Namespaces follow the `SocketIo.Protocol.*` convention. The implementation is verified by the official Engine.IO v4 (25/25) and Socket.IO v5 (32/32) protocol suites, a Node client matrix, a Playwright Chromium browser matrix, and a Docker Redis mixed-cluster matrix. Local C# sibling projects are out of compatibility and interop scope.
@@ -10,9 +14,9 @@ Targets `net10.0`; current release version `1.0.0`:
 
 | Package | Description |
 | --- | --- |
-| `Qingzhe1988.SocketIoServer` | Core Engine.IO v4 / Socket.IO v5 server, in-memory adapter, and MsgPack/Redis DTOs; zero third-party dependencies |
-| `Qingzhe1988.SocketIoServer.AspNetCore` | ASP.NET Core 10 `UseSocketIo` middleware and `SocketIoStandaloneHost` HTTP/HTTPS listener |
-| `Qingzhe1988.SocketIoServer.Redis` | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 (depends on `StackExchange.Redis` 3.1.13) |
+| [`Qingzhe1988.SocketIoServer`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer) | Core Engine.IO v4 / Socket.IO v5 server, in-memory adapter, and MsgPack/Redis DTOs; zero third-party dependencies |
+| [`Qingzhe1988.SocketIoServer.AspNetCore`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.AspNetCore) | ASP.NET Core 10 `UseSocketIo` middleware and `SocketIoStandaloneHost` HTTP/HTTPS listener |
+| [`Qingzhe1988.SocketIoServer.Redis`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.Redis) | Redis classic adapter wire-compatible with `@socket.io/redis-adapter` 8.1.0/8.3.0 (depends on `StackExchange.Redis` 3.1.13) |
 
 ```bash
 dotnet add package Qingzhe1988.SocketIoServer
@@ -20,7 +24,7 @@ dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
 dotnet add package Qingzhe1988.SocketIoServer.Redis
 ```
 
-This is an unofficial, independent community implementation and is not affiliated with or endorsed by the Socket.IO project; package IDs use the `Qingzhe1988.` prefix to avoid claiming generic names. Each package includes `README.nuget.md`, `LICENSE` (Mulan Permissive Software License v2), and XML documentation, and produces `.snupkg` symbol packages. NuGet metadata is maintained in `src/Directory.Build.props` and the project files. The repository is synced to Gitee and GitHub, and publishing uses GitHub Actions Trusted Publishing (`.github/workflows/publish-nuget.yml`) without storing a long-lived NuGet API key.
+This is an unofficial, independent community implementation and is not affiliated with or endorsed by the Socket.IO project; package IDs use the `Qingzhe1988.` prefix to avoid claiming generic names. Each package includes `README.nuget.md`, `LICENSE` (Mulan Permissive Software License v2), and XML documentation, and produces `.snupkg` symbol packages. NuGet metadata is maintained in `src/Directory.Build.props` and the project files. The repository is synced to Gitee and GitHub, and publishing uses GitHub Actions Trusted Publishing (`.github/workflows/publish-nuget.yml`) without storing a long-lived NuGet API key. See [`CHANGELOG.md`](CHANGELOG.md) for release notes and [`docs/RELEASING.md`](docs/RELEASING.md) for the full release process (versioning, Trusted Publishing, tags and releases).
 
 ## Architecture and projects
 

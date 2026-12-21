@@ -90,4 +90,6 @@ Intentional notes: `ServeClient` defaults to `false` (Node defaults to `true`); 
 - Full documentation (English): <https://github.com/qingzhe1988/socket.io-server/blob/master/README.en.md>
 - Design document: <https://github.com/qingzhe1988/socket.io-server/blob/master/docs/DESIGN.md>
 - Performance comparison vs Node.js socket.io 4.8.4: <https://github.com/qingzhe1988/socket.io-server/blob/master/docs/PERFORMANCE.md>
+- Changelog: <https://github.com/qingzhe1988/socket.io-server/blob/master/CHANGELOG.md>
+- Releasing process: <https://github.com/qingzhe1988/socket.io-server/blob/master/docs/RELEASING.md>
 - License: Mulan Permissive Software License v2 (MulanPSL-2.0); see the `LICENSE` file in this package or the repository.

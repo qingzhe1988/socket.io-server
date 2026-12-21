@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore SocketIoServer.slnx
+
+      - name: Build
+        run: dotnet build SocketIoServer.slnx --no-restore
+
+      - name: Test
+        run: dotnet test tests/SocketIoServer.Tests --no-build --no-restore
+
+      - name: Verify project boundaries
+        run: bash scripts/verify-project-boundaries.sh

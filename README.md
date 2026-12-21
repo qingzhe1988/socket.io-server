@@ -1,5 +1,9 @@
 # socket.io-server
 
+[![NuGet](https://img.shields.io/nuget/v/Qingzhe1988.SocketIoServer?label=NuGet)](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer)
+[![CI](https://github.com/qingzhe1988/socket.io-server/actions/workflows/ci.yml/badge.svg)](https://github.com/qingzhe1988/socket.io-server/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MulanPSL--2.0-blue.svg)](LICENSE)
+
 面向 .NET 10 的 Socket.IO 服务端实现，提供 Engine.IO v4（WebSocket、HTTP long-polling、polling 到 WebSocket 升级）、Socket.IO v5 应用层、与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器，以及 ASP.NET Core 10 中间件与独立 HTTP/HTTPS 监听器宿主。
 
 核心项目 `SocketIoServer` 零第三方 NuGet 依赖；`SocketIoServer.AspNetCore` 只使用 `FrameworkReference Microsoft.AspNetCore.App`；`SocketIoServer.Redis` 独立引用 `StackExchange.Redis 3.1.13`。命名空间沿用 `SocketIo.Protocol.*`。实现已通过官方 Engine.IO v4（25/25）与 Socket.IO v5（32/32）协议套件、Node 客户端矩阵、Playwright Chromium 浏览器矩阵以及 Docker Redis 混合集群矩阵验证。本地 C# 兄弟项目不在兼容与互操作范围内。
@@ -10,9 +14,9 @@
 
 | 包 | 说明 |
 | --- | --- |
-| `Qingzhe1988.SocketIoServer` | 核心 Engine.IO v4 / Socket.IO v5 服务端、InMemory 适配器与 MsgPack/Redis DTO；零第三方依赖 |
-| `Qingzhe1988.SocketIoServer.AspNetCore` | ASP.NET Core 10 `UseSocketIo` 中间件与 `SocketIoStandaloneHost` HTTP/HTTPS 监听器 |
-| `Qingzhe1988.SocketIoServer.Redis` | 与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器（依赖 `StackExchange.Redis 3.1.13`） |
+| [`Qingzhe1988.SocketIoServer`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer) | 核心 Engine.IO v4 / Socket.IO v5 服务端、InMemory 适配器与 MsgPack/Redis DTO；零第三方依赖 |
+| [`Qingzhe1988.SocketIoServer.AspNetCore`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.AspNetCore) | ASP.NET Core 10 `UseSocketIo` 中间件与 `SocketIoStandaloneHost` HTTP/HTTPS 监听器 |
+| [`Qingzhe1988.SocketIoServer.Redis`](https://www.nuget.org/packages/Qingzhe1988.SocketIoServer.Redis) | 与 `@socket.io/redis-adapter` 8.1.0/8.3.0 线兼容的 Redis classic 适配器（依赖 `StackExchange.Redis 3.1.13`） |
 
 ```bash
 dotnet add package Qingzhe1988.SocketIoServer
@@ -20,7 +24,7 @@ dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
 dotnet add package Qingzhe1988.SocketIoServer.Redis
 ```
 
-本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。代码仓库同步到 Gitee 与 GitHub，发布通过 GitHub Actions Trusted Publishing（`.github/workflows/publish-nuget.yml`）完成，无需长期保存 NuGet API Key。
+本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。代码仓库同步到 Gitee 与 GitHub，发布通过 GitHub Actions Trusted Publishing（`.github/workflows/publish-nuget.yml`）完成，无需长期保存 NuGet API Key。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，完整发布流程（版本、Trusted Publishing、tag/Release）见 [`docs/RELEASING.md`](docs/RELEASING.md)。
 
 ## 架构与项目
 
