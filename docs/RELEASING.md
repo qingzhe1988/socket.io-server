@@ -73,7 +73,7 @@ node tests/interop/browser/run-browser.mjs
 bash tests/interop/scripts/redis-up.sh && node tests/interop/redis-cluster/run-all.mjs; code=$?; bash tests/interop/scripts/redis-down.sh; exit $code
 ```
 
-（详见 `README.md` 的测试说明；完成后删除本地 `tests/interop/node_modules` 或按需保留。）
+（详见 `README.md` 的测试说明；完成后删除本地 `tests/interop/node_modules` 或按需保留。）也可以使用 GitHub Actions 上的可选互操作 CI 运行同一套检查（见第 4 节“可选互操作 CI”）。
 
 ## 4. 分支保护、PR 流程与 Gitee/GitHub 自动镜像
 
@@ -130,6 +130,15 @@ GitHub 仓库需要的 secret：
 如果不使用 GitHub Actions 方案，也可以在 Gitee 仓库 → **管理 → 仓库镜像管理** 添加 **Push 方向** 镜像（提交到 Gitee 后自动同步到 GitHub），需要 GitHub 私人令牌（`repo` 权限）。Gitee 官方提示双向镜像存在代码丢失风险，**不要同时启用两个方向**，应明确选择单一主仓。
 
 CI workflow（`.github/workflows/ci.yml`）会在 push/PR 时执行构建、xunit 全量测试和项目边界检查。
+
+### 可选互操作 CI
+
+`.github/workflows/interop.yml`（`Interop CI / interop`）是可选 job，不是分支保护必需检查，也不会在普通 push / PR 上自动运行：
+
+1. 在 PR 上添加 `ci:interop` 标签；之后该 PR 的 `synchronize` 提交会继续触发（移除标签后不再触发）。
+2. 或在 GitHub **Actions → Interop CI → Run workflow** 手动运行完整互操作套件。
+
+该 job 固定使用 `ubuntu-24.04`（Playwright 1.54.1 不支持 Ubuntu 26.04，因此不跟随 `ubuntu-latest`）、Node 24、.NET 10、Playwright Chromium 和 Docker `redis:7.4-alpine`，依次运行 `verify-prereqs.mjs`、官方协议套件、Node 客户端矩阵、tunnel、浏览器矩阵与 Redis classic 混合集群，并在 `always()` 时上传 `tests/interop/.tmp/` 结果 artifact（保留 14 天）。Redis 容器在测试结束后清理。
 
 ## 5. 触发 NuGet 发布
 
