@@ -779,9 +779,11 @@ public sealed class EngineIoServerTests
 
     private static async Task WaitForActiveTimersAsync(ManualTimeProvider time, int expected)
     {
-        for (var attempt = 0; attempt < 200 && time.ActiveTimerCount != expected; attempt++)
+        // Bounded synchronization for timers created by background upgrade continuations; not a timing assertion.
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (time.ActiveTimerCount != expected && DateTime.UtcNow < deadline)
         {
-            await Task.Yield();
+            await Task.Delay(2);
         }
 
         Assert.Equal(expected, time.ActiveTimerCount);
