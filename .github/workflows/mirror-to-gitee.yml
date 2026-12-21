@@ -37,7 +37,7 @@ jobs:
             exit 0
           fi
 
-          GITEE_USER="${GITEE_USERNAME:-qingzhe1988}"
+          GITEE_USER="${GITEE_USERNAME:-oauth2}"
           REMOTE="https://gitee.com/qingzhe1988/socket.io-server.git"
           ASKPASS="$(mktemp)"
           cleanup() {
@@ -56,5 +56,11 @@ jobs:
           export GIT_TERMINAL_PROMPT=0
 
           git fetch origin --prune --tags
-          git push "$REMOTE" refs/remotes/origin/master:refs/heads/master
-          git push "$REMOTE" --tags
+          if ! git push "$REMOTE" refs/remotes/origin/master:refs/heads/master; then
+            echo "::error::Failed to push master to Gitee. Verify GITEE_TOKEN is a valid Gitee personal access token with repository write (projects) permission; leave GITEE_USERNAME unset to use the oauth2 token format."
+            exit 1
+          fi
+          if ! git push "$REMOTE" --tags; then
+            echo "::error::Failed to push tags to Gitee. Verify GITEE_TOKEN permissions and that Gitee tags do not conflict."
+            exit 1
+          fi
