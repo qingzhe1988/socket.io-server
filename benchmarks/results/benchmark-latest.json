@@ -1,0 +1,556 @@
+{
+  "meta": {
+    "dateUtc": "2026-12-21T03:43:59.628Z",
+    "platform": "darwin 22.6.0 (x64)",
+    "cpuModel": "Intel(R) Core(TM) i5-7267U CPU @ 3.10GHz",
+    "cpuCount": 4,
+    "totalMemoryBytes": 17179869184,
+    "nodeVersion": "v24.18.0",
+    "dotnetVersion": "10.0.401",
+    "csharpTargetFramework": "net10.0",
+    "csharpServer": "SocketIoServer.AspNetCore UseSocketIo (Release)",
+    "nodeServer": "socket.io-4-8-4 (Node.js)",
+    "nodeSocketIoVersion": "4.8.4",
+    "nodeSocketIoClientVersion": "4.8.4",
+    "gitBaseCommit": "b81770d",
+    "gitDirty": true,
+    "trials": 5,
+    "transport": "websocket",
+    "endpoint": "127.0.0.1 (loopback)",
+    "compression": "disabled (perMessageDeflate/httpCompression false)",
+    "maxHttpBufferSize": 1000000
+  },
+  "workloads": {
+    "handshake": "200 concurrent WebSocket Socket.IO connections; time from first connect() call until all connected",
+    "echoLatency": "1 client, 2000 sequential echo ACK round trips, 64-byte string payload",
+    "echo64B": "32 clients, window 32 in-flight, 48000 total echo ACK round trips, 64-byte string payload",
+    "echo4KiB": "16 clients, window 16 in-flight, 8000 total echo ACK round trips, 4 KiB string payload",
+    "broadcast": "64 clients joined room 'bench', 1 trigger emits 200 room broadcasts; time until all 12800 deliveries observed"
+  },
+  "results": {
+    "csharp": {
+      "handshake": {
+        "trials": [
+          {
+            "count": 200,
+            "elapsedMs": 346.13414099999954,
+            "connectionsPerSec": 577.8106702279919
+          },
+          {
+            "count": 200,
+            "elapsedMs": 285.2766279999996,
+            "connectionsPerSec": 701.0739064119906
+          },
+          {
+            "count": 200,
+            "elapsedMs": 258.97429900000134,
+            "connectionsPerSec": 772.2774065699815
+          },
+          {
+            "count": 200,
+            "elapsedMs": 152.37997700000415,
+            "connectionsPerSec": 1312.5084012842092
+          },
+          {
+            "count": 200,
+            "elapsedMs": 291.2405680000011,
+            "connectionsPerSec": 686.7175180073102
+          }
+        ],
+        "summary": {
+          "count": 200,
+          "elapsedMs": 285.2766279999996,
+          "connectionsPerSec": 701.0739064119906
+        }
+      },
+      "echoLatency": {
+        "trials": [
+          {
+            "ops": 2000,
+            "elapsedMs": 1512.1689150000002,
+            "opsPerSec": 1322.603566414404,
+            "p50Ms": 0.3255929999995715,
+            "p95Ms": 2.4110079999991285,
+            "p99Ms": 9.913948000001255
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 1696.8531339999972,
+            "opsPerSec": 1178.6523888990873,
+            "p50Ms": 0.2625399999997171,
+            "p95Ms": 4.212700000000041,
+            "p99Ms": 9.685378999998647
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 1034.3111480000007,
+            "opsPerSec": 1933.6541077289044,
+            "p50Ms": 0.22627300000021933,
+            "p95Ms": 1.346664000000601,
+            "p99Ms": 8.750964999999269
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 802.677343000003,
+            "opsPerSec": 2491.661210375029,
+            "p50Ms": 0.18713900000147987,
+            "p95Ms": 0.6666679999980261,
+            "p99Ms": 6.989074999997683
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 1696.7323250000045,
+            "opsPerSec": 1178.7363101012381,
+            "p50Ms": 0.2405330000037793,
+            "p95Ms": 3.752183000004152,
+            "p99Ms": 9.800869999999122
+          }
+        ],
+        "summary": {
+          "ops": 2000,
+          "elapsedMs": 1512.1689150000002,
+          "opsPerSec": 1322.603566414404,
+          "p50Ms": 0.2405330000037793,
+          "p95Ms": 2.4110079999991285,
+          "p99Ms": 9.685378999998647
+        }
+      },
+      "echo64B": {
+        "trials": [
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 6092.998769,
+            "opsPerSec": 7877.894255323787,
+            "p50Ms": 119.57639100000051,
+            "p95Ms": 232.53424500000074,
+            "p99Ms": 341.7320140000011
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 3695.922491999998,
+            "opsPerSec": 12987.285340506547,
+            "p50Ms": 68.60636299999896,
+            "p95Ms": 137.80760799999916,
+            "p99Ms": 170.804200999999
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 3349.9599879999987,
+            "opsPerSec": 14328.529347198883,
+            "p50Ms": 60.377080000002024,
+            "p95Ms": 142.1605840000011,
+            "p99Ms": 197.14688000000024
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 4413.632999000001,
+            "opsPerSec": 10875.394490406288,
+            "p50Ms": 77.40054000000237,
+            "p95Ms": 180.1432980000027,
+            "p99Ms": 290.9794469999979
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 6184.324281000001,
+            "opsPerSec": 7761.559358630274,
+            "p50Ms": 114.48659100000077,
+            "p95Ms": 267.1854549999989,
+            "p99Ms": 357.07668600000034
+          }
+        ],
+        "summary": {
+          "clients": 32,
+          "windowSize": 32,
+          "ops": 48000,
+          "elapsedMs": 4413.632999000001,
+          "opsPerSec": 10875.394490406288,
+          "p50Ms": 77.40054000000237,
+          "p95Ms": 180.1432980000027,
+          "p99Ms": 290.9794469999979
+        }
+      },
+      "echo4KiB": {
+        "trials": [
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1956.0004690000005,
+            "opsPerSec": 4089.978569427428,
+            "p50Ms": 45.83563299999878,
+            "p95Ms": 149.86552900000243,
+            "p99Ms": 199.87195599999905
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1932.0394269999997,
+            "opsPerSec": 4140.702248722796,
+            "p50Ms": 50.717014000001654,
+            "p95Ms": 138.4046100000014,
+            "p99Ms": 178.7459689999996
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1358.6910659999958,
+            "opsPerSec": 5888.019874563615,
+            "p50Ms": 35.632989999998244,
+            "p95Ms": 94.37485100000049,
+            "p99Ms": 138.7855630000049
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 2130.910220000005,
+            "opsPerSec": 3754.264222356576,
+            "p50Ms": 50.03521499999624,
+            "p95Ms": 145.87127000000328,
+            "p99Ms": 201.60007900000346
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 2324.9160429999974,
+            "opsPerSec": 3440.9844708530018,
+            "p50Ms": 61.1142319999999,
+            "p95Ms": 162.3599819999945,
+            "p99Ms": 211.0227470000027
+          }
+        ],
+        "summary": {
+          "clients": 16,
+          "windowSize": 16,
+          "ops": 8000,
+          "elapsedMs": 1956.0004690000005,
+          "opsPerSec": 4089.978569427428,
+          "p50Ms": 50.03521499999624,
+          "p95Ms": 145.87127000000328,
+          "p99Ms": 199.87195599999905
+        }
+      },
+      "broadcast": {
+        "trials": [
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 587.7694529999972,
+            "deliveriesPerSec": 21777.24605228857
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 259.2659800000001,
+            "deliveriesPerSec": 49370.148756115224
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 220.30874100000074,
+            "deliveriesPerSec": 58100.282094571805
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 236.3077759999942,
+            "deliveriesPerSec": 54166.647482647015
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 350.2903340000048,
+            "deliveriesPerSec": 36541.11677543413
+          }
+        ],
+        "summary": {
+          "clients": 64,
+          "messages": 200,
+          "deliveries": 12800,
+          "elapsedMs": 259.2659800000001,
+          "deliveriesPerSec": 49370.148756115224
+        }
+      }
+    },
+    "node": {
+      "handshake": {
+        "trials": [
+          {
+            "count": 200,
+            "elapsedMs": 503.7999160000036,
+            "connectionsPerSec": 396.9829959241172
+          },
+          {
+            "count": 200,
+            "elapsedMs": 359.2846970000028,
+            "connectionsPerSec": 556.6616158995452
+          },
+          {
+            "count": 200,
+            "elapsedMs": 143.96930799999973,
+            "connectionsPerSec": 1389.1849782316128
+          },
+          {
+            "count": 200,
+            "elapsedMs": 180.0889610000013,
+            "connectionsPerSec": 1110.5622404029448
+          },
+          {
+            "count": 200,
+            "elapsedMs": 191.8215790000104,
+            "connectionsPerSec": 1042.635562915417
+          }
+        ],
+        "summary": {
+          "count": 200,
+          "elapsedMs": 191.8215790000104,
+          "connectionsPerSec": 1042.635562915417
+        }
+      },
+      "echoLatency": {
+        "trials": [
+          {
+            "ops": 2000,
+            "elapsedMs": 759.4412909999955,
+            "opsPerSec": 2633.5149585644685,
+            "p50Ms": 0.1912880000018049,
+            "p95Ms": 0.7994800000014948,
+            "p99Ms": 2.8518069999990985
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 554.9401350000044,
+            "opsPerSec": 3603.9923477511393,
+            "p50Ms": 0.1738379999951576,
+            "p95Ms": 0.6558339999974123,
+            "p99Ms": 2.1042270000034478
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 472.85292499999923,
+            "opsPerSec": 4229.644978932938,
+            "p50Ms": 0.16362199999275617,
+            "p95Ms": 0.5368379999999888,
+            "p99Ms": 1.7562469999975292
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 489.4278329999943,
+            "opsPerSec": 4086.404297321651,
+            "p50Ms": 0.1613880000077188,
+            "p95Ms": 0.5253030000021681,
+            "p99Ms": 2.0383489999949234
+          },
+          {
+            "ops": 2000,
+            "elapsedMs": 529.9918880000041,
+            "opsPerSec": 3773.6426637533455,
+            "p50Ms": 0.16694100000313483,
+            "p95Ms": 0.6225700000068173,
+            "p99Ms": 1.937315999995917
+          }
+        ],
+        "summary": {
+          "ops": 2000,
+          "elapsedMs": 529.9918880000041,
+          "opsPerSec": 3773.6426637533455,
+          "p50Ms": 0.16694100000313483,
+          "p95Ms": 0.6225700000068173,
+          "p99Ms": 2.0383489999949234
+        }
+      },
+      "echo64B": {
+        "trials": [
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 3763.9283819999982,
+            "opsPerSec": 12752.63371894838,
+            "p50Ms": 66.29472300000634,
+            "p95Ms": 163.67890700000135,
+            "p99Ms": 197.46381400000246
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 3496.4598409999962,
+            "opsPerSec": 13728.171402727132,
+            "p50Ms": 65.82954500000051,
+            "p95Ms": 172.9088560000091,
+            "p99Ms": 222.3953429999965
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 3261.4255479999993,
+            "opsPerSec": 14717.490647436362,
+            "p50Ms": 57.91575200000079,
+            "p95Ms": 148.93735300000117,
+            "p99Ms": 201.76741200000106
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 3231.464024999994,
+            "opsPerSec": 14853.948435957009,
+            "p50Ms": 53.17530099999567,
+            "p95Ms": 158.79595299999346,
+            "p99Ms": 186.4428029999981
+          },
+          {
+            "clients": 32,
+            "windowSize": 32,
+            "ops": 48000,
+            "elapsedMs": 2917.6982609999977,
+            "opsPerSec": 16451.324196748403,
+            "p50Ms": 52.409740000002785,
+            "p95Ms": 116.22161299998697,
+            "p99Ms": 161.76319499999227
+          }
+        ],
+        "summary": {
+          "clients": 32,
+          "windowSize": 32,
+          "ops": 48000,
+          "elapsedMs": 3261.4255479999993,
+          "opsPerSec": 14717.490647436362,
+          "p50Ms": 57.91575200000079,
+          "p95Ms": 158.79595299999346,
+          "p99Ms": 197.46381400000246
+        }
+      },
+      "echo4KiB": {
+        "trials": [
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1414.1410780000006,
+            "opsPerSec": 5657.144201846032,
+            "p50Ms": 34.12455800000316,
+            "p95Ms": 115.58401099999901,
+            "p99Ms": 133.8775370000003
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1227.8002419999975,
+            "opsPerSec": 6515.717888252392,
+            "p50Ms": 31.462295000004815,
+            "p95Ms": 88.80574799999886,
+            "p99Ms": 200.18217200000072
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 958.4137429999973,
+            "opsPerSec": 8347.125715203796,
+            "p50Ms": 28.41291800000181,
+            "p95Ms": 65.47355599999719,
+            "p99Ms": 87.34311400000297
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1194.207402,
+            "opsPerSec": 6699.003863652153,
+            "p50Ms": 33.42055100000289,
+            "p95Ms": 94.1580810000014,
+            "p99Ms": 122.50399399999878
+          },
+          {
+            "clients": 16,
+            "windowSize": 16,
+            "ops": 8000,
+            "elapsedMs": 1261.1967000000004,
+            "opsPerSec": 6343.181836742831,
+            "p50Ms": 40.33103299999493,
+            "p95Ms": 102.79627999999502,
+            "p99Ms": 133.71699899999658
+          }
+        ],
+        "summary": {
+          "clients": 16,
+          "windowSize": 16,
+          "ops": 8000,
+          "elapsedMs": 1227.8002419999975,
+          "opsPerSec": 6515.717888252392,
+          "p50Ms": 33.42055100000289,
+          "p95Ms": 94.1580810000014,
+          "p99Ms": 133.71699899999658
+        }
+      },
+      "broadcast": {
+        "trials": [
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 559.4157530000011,
+            "deliveriesPerSec": 22881.01457879391
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 440.5646080000006,
+            "deliveriesPerSec": 29053.62747613168
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 384.5154809999949,
+            "deliveriesPerSec": 33288.64670600914
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 451.3410150000127,
+            "deliveriesPerSec": 28359.930905015666
+          },
+          {
+            "clients": 64,
+            "messages": 200,
+            "deliveries": 12800,
+            "elapsedMs": 262.6030610000016,
+            "deliveriesPerSec": 48742.76770140132
+          }
+        ],
+        "summary": {
+          "clients": 64,
+          "messages": 200,
+          "deliveries": 12800,
+          "elapsedMs": 440.5646080000006,
+          "deliveriesPerSec": 29053.62747613168
+        }
+      }
+    }
+  }
+}

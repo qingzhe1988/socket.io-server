@@ -20,7 +20,7 @@ dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
 dotnet add package Qingzhe1988.SocketIoServer.Redis
 ```
 
-本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。
+本项目是非官方独立社区实现，与 Socket.IO 官方项目无关联，也未获得其背书；包 ID 统一使用 `Qingzhe1988.` 前缀以避免占用通用名称。每个包均包含 `README.nuget.md`、`LICENSE`（木兰宽松许可证第 2 版）与 XML 文档，并生成 `.snupkg` 符号包；NuGet 元数据统一维护在 `src/Directory.Build.props` 与各项目 `.csproj` 中。代码仓库同步到 Gitee 与 GitHub，发布通过 GitHub Actions Trusted Publishing（`.github/workflows/publish-nuget.yml`）完成，无需长期保存 NuGet API Key。
 
 ## 架构与项目
 
@@ -358,6 +358,10 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - Tunnel 流场景：9 个用例通过，覆盖双并发二进制流、双向 ACK、1901 字节、7 个 ACK、350ms withheld-ACK 超时返回 `"operation has timed out"` 与清理。
 - Redis 混合集群：Node peer `socket.io` 4.6.1/4.8.1/4.8.4，`@socket.io/redis-adapter` 8.1.0/8.3.0，`ioredis` 5.3.1；8/8 场景、397/397 检查、24/24 矩阵单元（3 版本 × 2 adapter 版本 × 4 response-channel 模式），0 skipped；使用 Docker `redis:7.4-alpine`。
 - 浏览器：Playwright 1.54.1 Chromium，26/26 场景通过，25 条响应头证据记录；`withCredentials: true`、WS-first、polling-only、polling 升级，以及 `origin:false`、`"*"`+credentials、origin 数组、自定义 methods/headers。
+
+## 性能对比
+
+与 Node.js `socket.io` 4.8.4 在同一台开发机、相同 WebSocket echo/广播场景下的本地 microbenchmark 结果与方法见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)。摘要：本次测试中 Node.js 在握手/单连接 echo 延迟和小消息吞吐上领先，.NET 在 64 客户端房间广播 fan-out 上领先；结果受单机客户端竞争、预热和平台影响，详见文档与 `benchmarks/results/benchmark-latest.json`。复现：`npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`。
 
 ## 构建、测试与前提
 

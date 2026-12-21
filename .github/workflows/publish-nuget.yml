@@ -1,0 +1,85 @@
+name: Publish NuGet packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional package version override (for example 1.0.1). Leave empty to use VersionPrefix in src/Directory.Build.props.
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nuget-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore SocketIoServer.slnx
+
+      - name: Pack (default version)
+        if: inputs.version == ''
+        run: dotnet pack SocketIoServer.slnx --configuration Release --no-restore --output artifacts
+
+      - name: Pack (version override)
+        if: inputs.version != ''
+        env:
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: dotnet pack SocketIoServer.slnx --configuration Release --no-restore --output artifacts -p:Version="$PACKAGE_VERSION"
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/*
+          if-no-files-found: error
+
+      - name: NuGet login (OIDC -> temporary API key)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Publish packages to NuGet.org
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          nupkgs=(artifacts/Qingzhe1988.SocketIoServer.[0-9]*.nupkg artifacts/Qingzhe1988.SocketIoServer.AspNetCore.[0-9]*.nupkg artifacts/Qingzhe1988.SocketIoServer.Redis.[0-9]*.nupkg)
+          snupkgs=(artifacts/Qingzhe1988.SocketIoServer.[0-9]*.snupkg artifacts/Qingzhe1988.SocketIoServer.AspNetCore.[0-9]*.snupkg artifacts/Qingzhe1988.SocketIoServer.Redis.[0-9]*.snupkg)
+          if [ "${#nupkgs[@]}" -ne 3 ]; then
+            echo "Expected 3 .nupkg files, found ${#nupkgs[@]}" >&2
+            ls -l artifacts >&2
+            exit 1
+          fi
+          if [ "${#snupkgs[@]}" -ne 3 ]; then
+            echo "Expected 3 .snupkg files, found ${#snupkgs[@]}" >&2
+            ls -l artifacts >&2
+            exit 1
+          fi
+          for file in "${nupkgs[@]}" "${snupkgs[@]}"; do
+            echo "Pushing $file"
+            dotnet nuget push "$file" \
+              --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done

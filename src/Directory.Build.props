@@ -6,8 +6,8 @@
     <Authors>qingzhe1988</Authors>
     <Company>qingzhe1988</Company>
     <Copyright>Copyright (c) 2026 qingzhe1988</Copyright>
-    <PackageProjectUrl>https://gitee.com/qingzhe1988/socket.io-server</PackageProjectUrl>
-    <RepositoryUrl>https://gitee.com/qingzhe1988/socket.io-server</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/qingzhe1988/socket.io-server</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/qingzhe1988/socket.io-server</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>

@@ -20,7 +20,7 @@ dotnet add package Qingzhe1988.SocketIoServer.AspNetCore
 dotnet add package Qingzhe1988.SocketIoServer.Redis
 ```
 
-This is an unofficial, independent community implementation and is not affiliated with or endorsed by the Socket.IO project; package IDs use the `Qingzhe1988.` prefix to avoid claiming generic names. Each package includes `README.nuget.md`, `LICENSE` (Mulan Permissive Software License v2), and XML documentation, and produces `.snupkg` symbol packages. NuGet metadata is maintained in `src/Directory.Build.props` and the project files.
+This is an unofficial, independent community implementation and is not affiliated with or endorsed by the Socket.IO project; package IDs use the `Qingzhe1988.` prefix to avoid claiming generic names. Each package includes `README.nuget.md`, `LICENSE` (Mulan Permissive Software License v2), and XML documentation, and produces `.snupkg` symbol packages. NuGet metadata is maintained in `src/Directory.Build.props` and the project files. The repository is synced to Gitee and GitHub, and publishing uses GitHub Actions Trusted Publishing (`.github/workflows/publish-nuget.yml`) without storing a long-lived NuGet API key.
 
 ## Architecture and projects
 
@@ -358,6 +358,10 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - Tunnel stream scenario: 9 cases passed, covering two concurrent binary streams, bidirectional ACKs, 1901 bytes, 7 ACKs, 350ms withheld-ACK timeout returning `"operation has timed out"`, and cleanup.
 - Redis mixed cluster: Node peers `socket.io` 4.6.1/4.8.1/4.8.4, `@socket.io/redis-adapter` 8.1.0/8.3.0, `ioredis` 5.3.1; 8/8 scenarios, 397/397 checks, 24/24 matrix cells (3 versions x 2 adapter versions x 4 response-channel modes), 0 skipped, using Docker `redis:7.4-alpine`.
 - Browser: Playwright 1.54.1 Chromium, 26/26 scenarios passed, 25 captured response-header evidence records; `withCredentials: true`, WS-first, polling-only, polling upgrade, plus `origin:false`, `"*"`+credentials, origin array, and custom methods/headers.
+
+## Performance comparison
+
+Local microbenchmark results and methodology comparing this .NET server with Node.js `socket.io` 4.8.4 over WebSocket echo and room broadcast workloads are in [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md). In this run Node.js led on handshakes, single-client echo latency and small-message throughput, while .NET led on 64-client room broadcast fan-out; results are single-machine and sensitive to load/warmup (see the document and `benchmarks/results/benchmark-latest.json`). Reproduce with `npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`.
 
 ## Build, test and prerequisites
 
