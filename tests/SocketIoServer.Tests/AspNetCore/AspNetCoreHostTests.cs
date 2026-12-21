@@ -960,22 +960,17 @@ public sealed class AspNetCoreHostTests
                 host.ToWebSocketUri("/socket.io/?EIO=4&transport=websocket"),
                 cts.Token);
 
+            var buffer = new byte[1024];
+            var pendingReceive = webSocket.ReceiveAsync(buffer, cts.Token);
+
             await server.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(0, server.Engine.ClientsCount);
 
-            var buffer = new byte[1024];
-            WebSocketReceiveResult? closeResult = null;
-            while (closeResult is null)
+            var closeResult = await pendingReceive;
+            while (closeResult.MessageType != WebSocketMessageType.Close)
             {
-                var result = await webSocket.ReceiveAsync(buffer, cts.Token);
-                if (result.MessageType == WebSocketMessageType.Close)
-                {
-                    closeResult = result;
-                }
-                else
-                {
-                    Assert.Equal(WebSocketMessageType.Text, result.MessageType);
-                }
+                Assert.Equal(WebSocketMessageType.Text, closeResult.MessageType);
+                closeResult = await webSocket.ReceiveAsync(buffer, cts.Token);
             }
 
             Assert.Equal(WebSocketCloseStatus.NormalClosure, closeResult.CloseStatus);

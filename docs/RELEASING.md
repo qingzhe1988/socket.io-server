@@ -91,7 +91,7 @@ git push github master
 
 首次启用需要在 GitHub 仓库添加 secret：
 
-1. Gitee → 头像 → **设置 → 私人令牌** → 生成新令牌（至少包含仓库读写/`projects` 权限）
+1. Gitee → 头像 → **设置 → 私人令牌** → 生成新令牌（至少包含仓库读写/`projects` 权限，建议同时勾选 `user_info`）；必须是私人令牌，不要使用账号登录密码
 2. GitHub 仓库 → **Settings → Secrets and variables → Actions** → New repository secret
    - Name：`GITEE_TOKEN`
    - Value：上一步生成的 Gitee 私人令牌

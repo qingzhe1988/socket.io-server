@@ -31,13 +31,15 @@ jobs:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${GITEE_TOKEN:-}" ]; then
+          GITEE_TOKEN="$(printf '%s' "${GITEE_TOKEN:-}" | tr -d '[:space:]')"
+          if [ -z "$GITEE_TOKEN" ]; then
             echo "::warning::GITEE_TOKEN secret is not configured; skipping Gitee mirror."
             echo "Create a Gitee personal access token with repository write permission and add it as GitHub secret GITEE_TOKEN."
             exit 0
           fi
 
-          GITEE_USER="${GITEE_USERNAME:-oauth2}"
+          GITEE_USER="$(printf '%s' "${GITEE_USERNAME:-oauth2}" | tr -d '[:space:]')"
+          GITEE_USER="${GITEE_USER:-oauth2}"
           REMOTE="https://gitee.com/qingzhe1988/socket.io-server.git"
           ASKPASS="$(mktemp)"
           cleanup() {
@@ -57,7 +59,7 @@ jobs:
 
           git fetch origin --prune --tags
           if ! git push "$REMOTE" refs/remotes/origin/master:refs/heads/master; then
-            echo "::error::Failed to push master to Gitee. Verify GITEE_TOKEN is a valid Gitee personal access token with repository write (projects) permission; leave GITEE_USERNAME unset to use the oauth2 token format."
+            echo "::error::Failed to push master to Gitee. Verify GITEE_TOKEN is a valid Gitee personal access token (not account password) with projects (and user_info) permission, belongs to an account with write access to qingzhe1988/socket.io-server, and GITEE_USERNAME is unset so the oauth2 token format is used."
             exit 1
           fi
           if ! git push "$REMOTE" --tags; then
