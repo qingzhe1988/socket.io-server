@@ -410,6 +410,14 @@ dotnet run --project tests/SocketIoServer.TestHost -- --mode all --urls http://1
 
 `node tests/interop/verify-prereqs.mjs` 会输出 JSON 报告，缺失前提（Node、npm、.NET SDK、Docker、镜像、Chromium、vendored 套件文件、固定 npm 依赖）时非零退出并指明具体项；`npm test --prefix tests/interop` 等价于运行该前提检查。
 
+### 可选互操作 CI（GitHub Actions）
+
+普通 push / PR 只运行必需的 `CI / build-test`；完整互操作套件由可选的 `Interop CI` workflow（`.github/workflows/interop.yml`）运行，不属于分支保护必需检查：
+
+- 触发方式：在 PR 上添加 `ci:interop` 标签，或在 GitHub **Actions → Interop CI → Run workflow** 手动运行。
+- job 固定运行在 `ubuntu-24.04`（兼容固定的 Playwright 1.54.1），会安装固定版本 Node 依赖与 Playwright Chromium、拉取 `redis:7.4-alpine`，依次运行协议套件、Node 客户端矩阵、tunnel、浏览器矩阵和 Redis classic 混合集群。
+- 无论成功或失败都会上传 `tests/interop/.tmp/` 结果 artifact（保留 14 天）；Redis 容器在测试结束后清理。
+
 ## 非目标与明确不做的功能
 
 - 不实现 WebTransport、Engine.IO v3 / EIO3（`allowEIO3`、parser-v3）、JSONP、Socket.IO v2，也不运行 EIO v3 协议套件。
