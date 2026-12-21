@@ -1,0 +1,47 @@
+# Changelog
+
+本文件记录所有重要变更。
+
+## [1.0.0] - 2026-12-21
+
+首个正式版本，已发布到 NuGet.org：
+
+| 包 | 版本 |
+| --- | --- |
+| `Qingzhe1988.SocketIoServer` | 1.0.0 |
+| `Qingzhe1988.SocketIoServer.AspNetCore` | 1.0.0 |
+| `Qingzhe1988.SocketIoServer.Redis` | 1.0.0 |
+
+### 新增
+
+- 面向 .NET 10 的 Engine.IO v4.1 / Socket.IO v5 服务端核心：WebSocket、HTTP long-polling、polling→WebSocket 升级、握手校验、路径路由、错误响应、CORS、心跳与 `MaxHttpBufferSize` 边界。
+- Socket.IO v5 应用层：静态命名空间、异步 middleware、`CONNECT_ERROR`、JSON/二进制事件、双向 ACK、timeout emit、`OnAny`、房间与广播、广播 ACK、`FetchSocketsAsync`、`DisconnectSocketsAsync`、`ServerSideEmit`/`ServerSideEmitWithAck`、运行时 `SetAdapter`。
+- `InMemoryAdapter` 与线程安全本地 rooms/sids 视图。
+- Redis classic 适配器：与 Node `@socket.io/redis-adapter` 8.1.0/8.3.0 混合集群线兼容（频道、RequestType 0-9、二进制广播、ACK、fetchSockets、server-side emit、`ServerCountAsync`）。
+- ASP.NET Core 10 宿主：路径作用域 `UseSocketIo` 中间件、Kestrel 请求体上限对齐、CORS、独立 HTTP/HTTPS 监听器（TLS、rebind、pause/restart）、引擎可观测性。
+- 完整测试与验证资产：xunit 测试（620 项）、官方 Engine.IO v4 / Socket.IO v5 协议套件、基于固定版本 Node 客户端的互操作矩阵、tunnel SocketIOStream 二进制+ACK 场景、Playwright Chromium 浏览器/CORS 矩阵、Docker Redis 混合集群矩阵和确定性 fake-clock 边界/回归测试。
+- NuGet 打包配置：包元数据、LICENSE（木兰宽松许可证第 2 版）、`README.nuget.md`、XML 文档与 `.snupkg` 符号包；通过 GitHub Actions Trusted Publishing（OIDC）发布。
+- 性能对比文档 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 与可复现 benchmark（`.NET 10` vs Node.js `socket.io` 4.8.4）。
+
+### 验证结果
+
+- xunit：620/620 通过
+- 官方协议套件：Engine.IO v4 25/25、Socket.IO v5 32/32（57/57）
+- Node 客户端互操作矩阵：565/565
+- Tunnel SocketIOStream：9/9
+- Playwright Chromium：26/26
+- Redis 混合集群：8/8 场景、397/397 检查、24/24 矩阵单元
+- 从 nuget.org 全新安装三个包并编译：通过（0 warnings / 0 errors）
+
+### 有意偏离与说明
+
+- `ServeClient` 默认 `false`（有意的非 Node 默认值）；`Cookie = true`、`ServeClient = true` 会被拒绝。
+- `perMessageDeflate` / `httpCompression` 接受为文档化 no-op（不做线压缩协商）。
+- Redis 默认仅支持 notepack parser（含 JSON/msgpack 混合首字节识别）。
+- 不实现 WebTransport、EIO3/JSONP/Socket.IO v2、动态命名空间、连接状态恢复、Redis sharded/ClusterAdapter、`serveClient` 静态资源、cookie 行为；不包含本地 C# 项目兼容/互操作。
+- 本项目为非官方社区实现，与 Socket.IO 官方项目无关联；NuGet 包 ID 使用 `Qingzhe1988.` 前缀。
+
+### 已知非阻断项
+
+- `tests/SocketIoServer.TestHost --mode registry` 暂无独立 Socket.IO 路由（registry 场景通过 `all` 模式覆盖）。
+- 性能基准为单机 microbenchmark，详细局限与结果见 `docs/PERFORMANCE.md`。
