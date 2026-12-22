@@ -1,6 +1,6 @@
 {
   "meta": {
-    "dateUtc": "2026-12-21T12:22:47.130Z",
+    "dateUtc": "2026-12-22T03:00:28.729Z",
     "platform": "darwin 22.6.0 (x64)",
     "cpuModel": "Intel(R) Core(TM) i5-7267U CPU @ 3.10GHz",
     "cpuCount": 4,
@@ -12,13 +12,15 @@
     "nodeServer": "socket.io-4-8-4 (Node.js)",
     "nodeSocketIoVersion": "4.8.4",
     "nodeSocketIoClientVersion": "4.8.4",
-    "gitBaseCommit": "d98b098",
+    "gitBaseCommit": "f1e239d",
     "gitDirty": true,
     "trials": 5,
+    "stressTrials": 3,
     "transport": "websocket",
     "endpoint": "127.0.0.1 (loopback)",
     "compression": "disabled (perMessageDeflate/httpCompression false)",
-    "maxHttpBufferSize": 1000000
+    "maxHttpBufferSize": 1000000,
+    "memoryMeasurement": "server-side /bench-memory baseline/peak sampling every 50ms: C# Environment.WorkingSet + GC counters; Node process.memoryUsage()"
   },
   "workloads": {
     "handshake": "200 concurrent WebSocket Socket.IO connections; time from first connect() call until all connected",
@@ -27,7 +29,9 @@
     "echo4KiB": "16 clients, window 16 in-flight, 8000 total echo ACK round trips, 4 KiB string payload",
     "echo64KiB": "8 clients, window 8 in-flight, 800 total echo ACK round trips, 64 KiB string payload",
     "echoBinary64KiB": "8 clients, window 8 in-flight, 400 total echo ACK round trips, 64 KiB binary payload",
-    "broadcast": "64 clients joined room 'bench', 1 trigger emits 200 room broadcasts; time until all 12800 deliveries observed"
+    "broadcast": "64 clients joined room 'bench', 1 trigger emits 200 room broadcasts; time until all 12800 deliveries observed",
+    "stressEcho": "64 clients, window 16 in-flight, sustained 5-second echo ACK flood, 64-byte string payload; records ops/s, errors and latency samples",
+    "stressBroadcast": "128 clients joined room 'bench', 1 trigger emits 500 room broadcasts (64000 deliveries), 256-byte payload"
   },
   "results": {
     "csharp": {
@@ -35,86 +39,434 @@
         "trials": [
           {
             "count": 200,
-            "elapsedMs": 303.7442890000002,
-            "connectionsPerSec": 658.4485939092006
+            "elapsedMs": 732.3447180000003,
+            "connectionsPerSec": 273.095435911917,
+            "rssBaselineMB": 88.426,
+            "rssPeakMB": 104.164,
+            "rssDeltaMB": 15.738,
+            "gcHeapPeakMB": 21.413,
+            "allocatedMB": 8.954,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 92721152,
+                "peakRssBytes": 92721152,
+                "gcHeapBytes": 13041344,
+                "peakGcHeapBytes": 13041344,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 109219840,
+                "peakRssBytes": 109223936,
+                "gcHeapBytes": 22453432,
+                "peakGcHeapBytes": 22453432,
+                "allocatedBytes": 9388784,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 183.33047599999918,
-            "connectionsPerSec": 1090.9260934881383
+            "elapsedMs": 167.8465240000005,
+            "connectionsPerSec": 1191.5647416088248,
+            "rssBaselineMB": 110.801,
+            "rssPeakMB": 119.359,
+            "rssDeltaMB": 8.559,
+            "gcHeapPeakMB": 36.192,
+            "allocatedMB": 8.488,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 116183040,
+                "peakRssBytes": 116183040,
+                "gcHeapBytes": 29025576,
+                "peakGcHeapBytes": 29025576,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 125157376,
+                "peakRssBytes": 125157376,
+                "gcHeapBytes": 37949920,
+                "peakGcHeapBytes": 37949920,
+                "allocatedBytes": 8900152,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 157.67895599999974,
-            "connectionsPerSec": 1268.40007743329
+            "elapsedMs": 121.18126800000027,
+            "connectionsPerSec": 1650.4200962808836,
+            "rssBaselineMB": 120.652,
+            "rssPeakMB": 128.469,
+            "rssDeltaMB": 7.816,
+            "gcHeapPeakMB": 38.809,
+            "allocatedMB": 8.466,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 126513152,
+                "peakRssBytes": 126513152,
+                "gcHeapBytes": 31792664,
+                "peakGcHeapBytes": 31792664,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 134709248,
+                "peakRssBytes": 134709248,
+                "gcHeapBytes": 40694520,
+                "peakGcHeapBytes": 40694520,
+                "allocatedBytes": 8877376,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 103.66192700000101,
-            "connectionsPerSec": 1929.3486604778054
+            "elapsedMs": 166.21084100000007,
+            "connectionsPerSec": 1203.290945384242,
+            "rssBaselineMB": 125.246,
+            "rssPeakMB": 125.254,
+            "rssDeltaMB": 0.008,
+            "gcHeapPeakMB": 24.657,
+            "allocatedMB": 8.471,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 131330048,
+                "peakRssBytes": 131330048,
+                "gcHeapBytes": 16952352,
+                "peakGcHeapBytes": 16952352,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 131338240,
+                "peakRssBytes": 131338240,
+                "gcHeapBytes": 25854744,
+                "peakGcHeapBytes": 25854744,
+                "allocatedBytes": 8882184,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 158.8113009999979,
-            "connectionsPerSec": 1259.3562217590713
+            "elapsedMs": 192.63283100000262,
+            "connectionsPerSec": 1038.244617813862,
+            "rssBaselineMB": 109.629,
+            "rssPeakMB": 117.285,
+            "rssDeltaMB": 7.656,
+            "gcHeapPeakMB": 32.141,
+            "allocatedMB": 8.474,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 114954240,
+                "peakRssBytes": 114954240,
+                "gcHeapBytes": 24793048,
+                "peakGcHeapBytes": 24793048,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 122982400,
+                "peakRssBytes": 122982400,
+                "gcHeapBytes": 33701960,
+                "peakGcHeapBytes": 33701960,
+                "allocatedBytes": 8885152,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           }
         ],
         "summary": {
           "count": 200,
-          "elapsedMs": 158.8113009999979,
-          "connectionsPerSec": 1259.3562217590713
+          "elapsedMs": 167.8465240000005,
+          "connectionsPerSec": 1191.5647416088248,
+          "rssPeakMB": 119.359,
+          "rssDeltaMB": 7.816,
+          "gcHeapPeakMB": 32.141,
+          "allocatedMB": 8.474
         }
       },
       "echoLatency": {
         "trials": [
           {
             "ops": 2000,
-            "elapsedMs": 1009.4017860000004,
-            "opsPerSec": 1981.3715685262312,
-            "p50Ms": 0.27823199999966164,
-            "p95Ms": 1.5298579999998765,
-            "p99Ms": 4.664284999998927
+            "elapsedMs": 3345.1830389999996,
+            "opsPerSec": 597.8746085589011,
+            "p50Ms": 0.7131819999995059,
+            "p95Ms": 6.703817999999956,
+            "p99Ms": 10.340283000001364,
+            "rssBaselineMB": 104.254,
+            "rssPeakMB": 112.137,
+            "rssDeltaMB": 7.883,
+            "gcHeapPeakMB": 27.247,
+            "allocatedMB": 5.806,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 109318144,
+                "peakRssBytes": 109318144,
+                "gcHeapBytes": 22478104,
+                "peakGcHeapBytes": 22478104,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 117583872,
+                "peakRssBytes": 117583872,
+                "gcHeapBytes": 28570256,
+                "peakGcHeapBytes": 28570256,
+                "allocatedBytes": 6088360,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 526.2768489999999,
-            "opsPerSec": 3800.2811710229735,
-            "p50Ms": 0.18160100000022794,
-            "p95Ms": 0.4622909999998228,
-            "p99Ms": 1.9471940000003087
+            "elapsedMs": 776.0862860000016,
+            "opsPerSec": 2577.0330388237217,
+            "p50Ms": 0.19259600000077626,
+            "p95Ms": 1.3047660000011092,
+            "p99Ms": 4.0319650000019465,
+            "rssBaselineMB": 119.359,
+            "rssPeakMB": 125.02,
+            "rssDeltaMB": 5.66,
+            "gcHeapPeakMB": 41.979,
+            "allocatedMB": 5.779,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 125157376,
+                "peakRssBytes": 125157376,
+                "gcHeapBytes": 37949920,
+                "peakGcHeapBytes": 37949920,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 131092480,
+                "peakRssBytes": 131092480,
+                "gcHeapBytes": 44018272,
+                "peakGcHeapBytes": 44018272,
+                "allocatedBytes": 6060216,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 549.0670969999992,
-            "opsPerSec": 3642.542069862917,
-            "p50Ms": 0.1973409999991418,
-            "p95Ms": 0.5766999999977998,
-            "p99Ms": 1.775829000001977
+            "elapsedMs": 651.0061170000008,
+            "opsPerSec": 3072.1677535327944,
+            "p50Ms": 0.18378300000040326,
+            "p95Ms": 0.9544620000015129,
+            "p99Ms": 2.9896909999988566,
+            "rssBaselineMB": 128.473,
+            "rssPeakMB": 134.488,
+            "rssDeltaMB": 6.016,
+            "gcHeapPeakMB": 44.608,
+            "allocatedMB": 5.792,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 134713344,
+                "peakRssBytes": 134713344,
+                "gcHeapBytes": 40694520,
+                "peakGcHeapBytes": 40694520,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 141021184,
+                "peakRssBytes": 141021184,
+                "gcHeapBytes": 46775312,
+                "peakGcHeapBytes": 46775312,
+                "allocatedBytes": 6073760,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 382.01122100000066,
-            "opsPerSec": 5235.4483063731695,
-            "p50Ms": 0.1559159999997064,
-            "p95Ms": 0.2944999999999709,
-            "p99Ms": 0.561055000001943
+            "elapsedMs": 395.1643890000014,
+            "opsPerSec": 5061.18480225705,
+            "p50Ms": 0.159921000002214,
+            "p95Ms": 0.3228519999975106,
+            "p99Ms": 0.7432200000002922,
+            "rssBaselineMB": 125.254,
+            "rssPeakMB": 125.254,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 30.436,
+            "allocatedMB": 5.771,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 131338240,
+                "peakRssBytes": 131338240,
+                "gcHeapBytes": 25854744,
+                "peakGcHeapBytes": 25854744,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 131293184,
+                "peakRssBytes": 131338240,
+                "gcHeapBytes": 31914432,
+                "peakGcHeapBytes": 31914432,
+                "allocatedBytes": 6051576,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 1156.420603999999,
-            "opsPerSec": 1729.474546788689,
-            "p50Ms": 0.22494000000006054,
-            "p95Ms": 2.1863550000016403,
-            "p99Ms": 6.580171000001428
+            "elapsedMs": 492.26785299999756,
+            "opsPerSec": 4062.828778705584,
+            "p50Ms": 0.15908800000033807,
+            "p95Ms": 0.4371900000041933,
+            "p99Ms": 2.0783579999988433,
+            "rssBaselineMB": 117.285,
+            "rssPeakMB": 123.113,
+            "rssDeltaMB": 5.828,
+            "gcHeapPeakMB": 37.936,
+            "allocatedMB": 5.787,
+            "gcCollections": [
+              0,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 122982400,
+                "peakRssBytes": 122982400,
+                "gcHeapBytes": 33701960,
+                "peakGcHeapBytes": 33701960,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 129093632,
+                "peakRssBytes": 129093632,
+                "gcHeapBytes": 39778688,
+                "peakGcHeapBytes": 39778688,
+                "allocatedBytes": 6068112,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           }
         ],
         "summary": {
           "ops": 2000,
-          "elapsedMs": 549.0670969999992,
-          "opsPerSec": 3642.542069862917,
-          "p50Ms": 0.1973409999991418,
-          "p95Ms": 0.5766999999977998,
-          "p99Ms": 1.9471940000003087
+          "elapsedMs": 651.0061170000008,
+          "opsPerSec": 3072.1677535327944,
+          "p50Ms": 0.18378300000040326,
+          "p95Ms": 0.9544620000015129,
+          "p99Ms": 2.9896909999988566,
+          "rssPeakMB": 125.02,
+          "rssDeltaMB": 5.828,
+          "gcHeapPeakMB": 37.936,
+          "allocatedMB": 5.787
         }
       },
       "echo64B": {
@@ -123,62 +475,236 @@
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 2805.368316,
-            "opsPerSec": 17110.05279636159,
-            "p50Ms": 49.987293000000136,
-            "p95Ms": 97.73185399999966,
-            "p99Ms": 126.88760399999956
+            "elapsedMs": 3385.5369519999986,
+            "opsPerSec": 14177.95778942661,
+            "p50Ms": 57.504720999999336,
+            "p95Ms": 150.31096799999978,
+            "p99Ms": 200.90930800000024,
+            "rssBaselineMB": 112.137,
+            "rssPeakMB": 148.063,
+            "rssDeltaMB": 35.926,
+            "gcHeapPeakMB": 63.355,
+            "allocatedMB": 102.392,
+            "gcCollections": [
+              2,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 117583872,
+                "peakRssBytes": 117583872,
+                "gcHeapBytes": 28570256,
+                "peakGcHeapBytes": 28570256,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 155250688,
+                "peakRssBytes": 155254784,
+                "gcHeapBytes": 33448200,
+                "peakGcHeapBytes": 66432184,
+                "allocatedBytes": 107365432,
+                "gen0Collections": 2,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 2116.381924000001,
-            "opsPerSec": 22680.216389903344,
-            "p50Ms": 41.12624399999913,
-            "p95Ms": 86.78270100000009,
-            "p99Ms": 119.85423100000116
+            "elapsedMs": 2384.7971130000005,
+            "opsPerSec": 20127.49836803412,
+            "p50Ms": 43.76430299999993,
+            "p95Ms": 87.5347870000005,
+            "p99Ms": 112.48456999999689,
+            "rssBaselineMB": 125.023,
+            "rssPeakMB": 130.648,
+            "rssDeltaMB": 5.625,
+            "gcHeapPeakMB": 46.126,
+            "allocatedMB": 103.241,
+            "gcCollections": [
+              5,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 131096576,
+                "peakRssBytes": 131096576,
+                "gcHeapBytes": 44018272,
+                "peakGcHeapBytes": 44018272,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 123854848,
+                "peakRssBytes": 136994816,
+                "gcHeapBytes": 24006008,
+                "peakGcHeapBytes": 48366808,
+                "allocatedBytes": 108256264,
+                "gen0Collections": 5,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 1627.8934039999986,
-            "opsPerSec": 29485.960126170547,
-            "p50Ms": 30.577605999998923,
-            "p95Ms": 60.383067999999184,
-            "p99Ms": 114.86966100000063
+            "elapsedMs": 1760.8313419999977,
+            "opsPerSec": 27259.850989181257,
+            "p50Ms": 33.623421999996935,
+            "p95Ms": 62.395542999998725,
+            "p99Ms": 106.96608200000264,
+            "rssBaselineMB": 134.488,
+            "rssPeakMB": 144.711,
+            "rssDeltaMB": 10.223,
+            "gcHeapPeakMB": 52.241,
+            "allocatedMB": 104.75,
+            "gcCollections": [
+              5,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 141021184,
+                "peakRssBytes": 141021184,
+                "gcHeapBytes": 46775312,
+                "peakGcHeapBytes": 46775312,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 132956160,
+                "peakRssBytes": 151740416,
+                "gcHeapBytes": 23882144,
+                "peakGcHeapBytes": 54778728,
+                "allocatedBytes": 109837856,
+                "gen0Collections": 5,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 1648.796248999999,
-            "opsPerSec": 29112.147743611244,
-            "p50Ms": 32.6535530000001,
-            "p95Ms": 55.79944400000022,
-            "p99Ms": 85.8723510000018
+            "elapsedMs": 1890.1050320000031,
+            "opsPerSec": 25395.414110510617,
+            "p50Ms": 37.04844499999672,
+            "p95Ms": 72.76224899999943,
+            "p99Ms": 103.86243900000045,
+            "rssBaselineMB": 125.215,
+            "rssPeakMB": 141.223,
+            "rssDeltaMB": 16.008,
+            "gcHeapPeakMB": 52.098,
+            "allocatedMB": 103.49,
+            "gcCollections": [
+              3,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 131297280,
+                "peakRssBytes": 131297280,
+                "gcHeapBytes": 31914432,
+                "peakGcHeapBytes": 31914432,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 143384576,
+                "peakRssBytes": 148082688,
+                "gcHeapBytes": 32743152,
+                "peakGcHeapBytes": 54629072,
+                "allocatedBytes": 108516688,
+                "gen0Collections": 3,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 2442.920578000001,
-            "opsPerSec": 19648.612579659548,
-            "p50Ms": 44.93559799999639,
-            "p95Ms": 94.07805400000507,
-            "p99Ms": 115.03847899999528
+            "elapsedMs": 1944.1091809999998,
+            "opsPerSec": 24689.97136020418,
+            "p50Ms": 37.38404799999989,
+            "p95Ms": 66.63305300000502,
+            "p99Ms": 120.7406270000065,
+            "rssBaselineMB": 123.113,
+            "rssPeakMB": 138.746,
+            "rssDeltaMB": 15.633,
+            "gcHeapPeakMB": 46.596,
+            "allocatedMB": 103.537,
+            "gcCollections": [
+              3,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 129093632,
+                "peakRssBytes": 129093632,
+                "gcHeapBytes": 39778688,
+                "peakGcHeapBytes": 39778688,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 145485824,
+                "peakRssBytes": 145485824,
+                "gcHeapBytes": 38264568,
+                "peakGcHeapBytes": 48859552,
+                "allocatedBytes": 108566232,
+                "gen0Collections": 3,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
           }
         ],
         "summary": {
           "clients": 32,
           "windowSize": 32,
           "ops": 48000,
-          "elapsedMs": 2116.381924000001,
-          "opsPerSec": 22680.216389903344,
-          "p50Ms": 41.12624399999913,
-          "p95Ms": 86.78270100000009,
-          "p99Ms": 115.03847899999528
+          "elapsedMs": 1944.1091809999998,
+          "opsPerSec": 24689.97136020418,
+          "p50Ms": 37.38404799999989,
+          "p95Ms": 72.76224899999943,
+          "p99Ms": 112.48456999999689,
+          "rssPeakMB": 141.223,
+          "rssDeltaMB": 15.633,
+          "gcHeapPeakMB": 52.098,
+          "allocatedMB": 103.49
         }
       },
       "echo4KiB": {
@@ -187,62 +713,236 @@
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1237.093307000001,
-            "opsPerSec": 6466.771709726819,
-            "p50Ms": 37.07293100000061,
-            "p95Ms": 81.45335499999965,
-            "p99Ms": 116.30047999999988
+            "elapsedMs": 1151.1193299999977,
+            "opsPerSec": 6949.757328807966,
+            "p50Ms": 34.962791999998444,
+            "p95Ms": 78.20168199999898,
+            "p99Ms": 108.65063499999815,
+            "rssBaselineMB": 148.059,
+            "rssPeakMB": 148.453,
+            "rssDeltaMB": 0.395,
+            "gcHeapPeakMB": 45.192,
+            "allocatedMB": 326.536,
+            "gcCollections": [
+              25,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 155250688,
+                "peakRssBytes": 155250688,
+                "gcHeapBytes": 33448200,
+                "peakGcHeapBytes": 33448200,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 113397760,
+                "peakRssBytes": 155664384,
+                "gcHeapBytes": 15548640,
+                "peakGcHeapBytes": 47386760,
+                "allocatedBytes": 342397608,
+                "gen0Collections": 25,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1009.0599509999993,
-            "opsPerSec": 7928.171157790807,
-            "p50Ms": 29.10948500000086,
-            "p95Ms": 68.43120900000213,
-            "p99Ms": 80.49558799999795
+            "elapsedMs": 916.2534409999971,
+            "opsPerSec": 8731.208683122453,
+            "p50Ms": 33.03779399999985,
+            "p95Ms": 49.71336300000257,
+            "p99Ms": 57.92581699999937,
+            "rssBaselineMB": 118.121,
+            "rssPeakMB": 118.121,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 23.539,
+            "allocatedMB": 325.998,
+            "gcCollections": [
+              37,
+              3,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 123858944,
+                "peakRssBytes": 123858944,
+                "gcHeapBytes": 24014232,
+                "peakGcHeapBytes": 24014232,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 118603776,
+                "peakRssBytes": 123858944,
+                "gcHeapBytes": 23020568,
+                "peakGcHeapBytes": 24682560,
+                "allocatedBytes": 341833392,
+                "gen0Collections": 37,
+                "gen1Collections": 3,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 717.6744399999989,
-            "opsPerSec": 11147.115675458655,
-            "p50Ms": 23.28435399999944,
-            "p95Ms": 47.76967400000285,
-            "p99Ms": 63.8652519999996
+            "elapsedMs": 794.7961840000025,
+            "opsPerSec": 10065.47359064821,
+            "p50Ms": 24.21179299999858,
+            "p95Ms": 55.42179599999872,
+            "p99Ms": 64.53716899999927,
+            "rssBaselineMB": 126.797,
+            "rssPeakMB": 126.797,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 29.69,
+            "allocatedMB": 325.958,
+            "gcCollections": [
+              37,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 132956160,
+                "peakRssBytes": 132956160,
+                "gcHeapBytes": 23882144,
+                "peakGcHeapBytes": 23882144,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 127115264,
+                "peakRssBytes": 132956160,
+                "gcHeapBytes": 27814584,
+                "peakGcHeapBytes": 31132392,
+                "allocatedBytes": 341791464,
+                "gen0Collections": 37,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 810.930637999998,
-            "opsPerSec": 9865.20871838119,
-            "p50Ms": 24.150701999999,
-            "p95Ms": 56.44579000000158,
-            "p99Ms": 72.44304700000066
+            "elapsedMs": 937.0606689999986,
+            "opsPerSec": 8537.334096561053,
+            "p50Ms": 25.869933000001765,
+            "p95Ms": 64.4208690000014,
+            "p99Ms": 114.97159899999679,
+            "rssBaselineMB": 136.746,
+            "rssPeakMB": 136.746,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 33.121,
+            "allocatedMB": 325.936,
+            "gcCollections": [
+              36,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 143388672,
+                "peakRssBytes": 143388672,
+                "gcHeapBytes": 32743152,
+                "peakGcHeapBytes": 32743152,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 123670528,
+                "peakRssBytes": 143388672,
+                "gcHeapBytes": 21438536,
+                "peakGcHeapBytes": 34730336,
+                "allocatedBytes": 341768808,
+                "gen0Collections": 36,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1079.1755420000045,
-            "opsPerSec": 7413.066446237129,
-            "p50Ms": 25.852136000001337,
-            "p95Ms": 79.95490900000004,
-            "p99Ms": 157.92789300000004
+            "elapsedMs": 689.9324230000057,
+            "opsPerSec": 11595.33851911745,
+            "p50Ms": 24.781936999999743,
+            "p95Ms": 37.921477000003506,
+            "p99Ms": 49.603179000005184,
+            "rssBaselineMB": 138.754,
+            "rssPeakMB": 138.754,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 36.492,
+            "allocatedMB": 325.992,
+            "gcCollections": [
+              35,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 145494016,
+                "peakRssBytes": 145494016,
+                "gcHeapBytes": 38264568,
+                "peakGcHeapBytes": 38264568,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 125554688,
+                "peakRssBytes": 145494016,
+                "gcHeapBytes": 20849024,
+                "peakGcHeapBytes": 38264568,
+                "allocatedBytes": 341827224,
+                "gen0Collections": 35,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           }
         ],
         "summary": {
           "clients": 16,
           "windowSize": 16,
           "ops": 8000,
-          "elapsedMs": 1009.0599509999993,
-          "opsPerSec": 7928.171157790807,
-          "p50Ms": 25.852136000001337,
-          "p95Ms": 68.43120900000213,
-          "p99Ms": 80.49558799999795
+          "elapsedMs": 916.2534409999971,
+          "opsPerSec": 8731.208683122453,
+          "p50Ms": 25.869933000001765,
+          "p95Ms": 55.42179599999872,
+          "p99Ms": 64.53716899999927,
+          "rssPeakMB": 136.746,
+          "rssDeltaMB": 0,
+          "gcHeapPeakMB": 33.121,
+          "allocatedMB": 325.992
         }
       },
       "echo64KiB": {
@@ -251,62 +951,236 @@
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1213.7582860000002,
-            "opsPerSec": 659.1098155436196,
-            "p50Ms": 13.14734099999987,
-            "p95Ms": 281.87354700000105,
-            "p99Ms": 333.9813349999986
+            "elapsedMs": 1495.1877330000025,
+            "opsPerSec": 535.0498685505191,
+            "p50Ms": 17.934505999997782,
+            "p95Ms": 422.6214140000011,
+            "p99Ms": 450.32467800000086,
+            "rssBaselineMB": 108.137,
+            "rssPeakMB": 120.922,
+            "rssDeltaMB": 12.785,
+            "gcHeapPeakMB": 24.736,
+            "allocatedMB": 507.211,
+            "gcCollections": [
+              39,
+              39,
+              38
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 113389568,
+                "peakRssBytes": 113389568,
+                "gcHeapBytes": 15548640,
+                "peakGcHeapBytes": 15548640,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 111865856,
+                "peakRssBytes": 126795776,
+                "gcHeapBytes": 10863392,
+                "peakGcHeapBytes": 25937568,
+                "allocatedBytes": 531849408,
+                "gen0Collections": 39,
+                "gen1Collections": 39,
+                "gen2Collections": 38
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 963.4257390000021,
-            "opsPerSec": 830.3701755263135,
-            "p50Ms": 14.549377999999706,
-            "p95Ms": 189.71709900000133,
-            "p99Ms": 203.63436699999875
+            "elapsedMs": 1107.2514700000029,
+            "opsPerSec": 722.5097655548815,
+            "p50Ms": 19.843238000001293,
+            "p95Ms": 234.99312199999986,
+            "p99Ms": 275.12161899999774,
+            "rssBaselineMB": 113.113,
+            "rssPeakMB": 130.316,
+            "rssDeltaMB": 17.203,
+            "gcHeapPeakMB": 36.047,
+            "allocatedMB": 504.932,
+            "gcCollections": [
+              25,
+              25,
+              25
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 118607872,
+                "peakRssBytes": 118607872,
+                "gcHeapBytes": 23028792,
+                "peakGcHeapBytes": 23028792,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 126558208,
+                "peakRssBytes": 136646656,
+                "gcHeapBytes": 17911128,
+                "peakGcHeapBytes": 37797880,
+                "allocatedBytes": 529459504,
+                "gen0Collections": 25,
+                "gen1Collections": 25,
+                "gen2Collections": 25
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1030.6114799999996,
-            "opsPerSec": 776.2381998694605,
-            "p50Ms": 30.42628600000171,
-            "p95Ms": 216.79408200000034,
-            "p99Ms": 284.2256830000006
+            "elapsedMs": 1075.0245529999993,
+            "opsPerSec": 744.1690496905335,
+            "p50Ms": 11.276860000001761,
+            "p95Ms": 342.3133949999974,
+            "p99Ms": 368.31359299999895,
+            "rssBaselineMB": 121.227,
+            "rssPeakMB": 127.797,
+            "rssDeltaMB": 6.57,
+            "gcHeapPeakMB": 31.22,
+            "allocatedMB": 505.097,
+            "gcCollections": [
+              28,
+              28,
+              28
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 127115264,
+                "peakRssBytes": 127115264,
+                "gcHeapBytes": 27814584,
+                "peakGcHeapBytes": 27814584,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 120455168,
+                "peakRssBytes": 134004736,
+                "gcHeapBytes": 10953688,
+                "peakGcHeapBytes": 32736792,
+                "allocatedBytes": 529632208,
+                "gen0Collections": 28,
+                "gen1Collections": 28,
+                "gen2Collections": 28
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 871.3573990000004,
-            "opsPerSec": 918.1077717571543,
-            "p50Ms": 12.846066999998584,
-            "p95Ms": 158.00864999999976,
-            "p99Ms": 291.7766269999993
+            "elapsedMs": 835.4264410000033,
+            "opsPerSec": 957.5947812262227,
+            "p50Ms": 10.225382999997237,
+            "p95Ms": 201.16335699999763,
+            "p99Ms": 237.1119980000003,
+            "rssBaselineMB": 117.941,
+            "rssPeakMB": 135.539,
+            "rssDeltaMB": 17.598,
+            "gcHeapPeakMB": 46.257,
+            "allocatedMB": 504.829,
+            "gcCollections": [
+              32,
+              32,
+              32
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 123670528,
+                "peakRssBytes": 123670528,
+                "gcHeapBytes": 21438536,
+                "peakGcHeapBytes": 21438536,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 115638272,
+                "peakRssBytes": 142123008,
+                "gcHeapBytes": 11313632,
+                "peakGcHeapBytes": 48503976,
+                "allocatedBytes": 529351768,
+                "gen0Collections": 32,
+                "gen1Collections": 32,
+                "gen2Collections": 32
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1181.4133860000002,
-            "opsPerSec": 677.1550157465372,
-            "p50Ms": 18.059778000002552,
-            "p95Ms": 257.9689890000009,
-            "p99Ms": 389.70049099999596
+            "elapsedMs": 1224.0272440000044,
+            "opsPerSec": 653.5802237421417,
+            "p50Ms": 21.04271400000289,
+            "p95Ms": 267.3685389999955,
+            "p99Ms": 285.42631700000493,
+            "rssBaselineMB": 119.738,
+            "rssPeakMB": 134.23,
+            "rssDeltaMB": 14.492,
+            "gcHeapPeakMB": 29.908,
+            "allocatedMB": 505.1,
+            "gcCollections": [
+              28,
+              27,
+              27
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 125554688,
+                "peakRssBytes": 125554688,
+                "gcHeapBytes": 20849024,
+                "peakGcHeapBytes": 20849024,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 119562240,
+                "peakRssBytes": 140750848,
+                "gcHeapBytes": 13154248,
+                "peakGcHeapBytes": 31360584,
+                "allocatedBytes": 529636048,
+                "gen0Collections": 28,
+                "gen1Collections": 27,
+                "gen2Collections": 27
+              }
+            }
           }
         ],
         "summary": {
           "clients": 8,
           "windowSize": 8,
           "ops": 800,
-          "elapsedMs": 1030.6114799999996,
-          "opsPerSec": 776.2381998694605,
-          "p50Ms": 14.549377999999706,
-          "p95Ms": 216.79408200000034,
-          "p99Ms": 291.7766269999993
+          "elapsedMs": 1107.2514700000029,
+          "opsPerSec": 722.5097655548815,
+          "p50Ms": 17.934505999997782,
+          "p95Ms": 267.3685389999955,
+          "p99Ms": 285.42631700000493,
+          "rssPeakMB": 130.316,
+          "rssDeltaMB": 14.492,
+          "gcHeapPeakMB": 31.22,
+          "allocatedMB": 505.097
         }
       },
       "echoBinary64KiB": {
@@ -315,62 +1189,236 @@
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 454.7469600000004,
-            "opsPerSec": 879.6100583058316,
-            "p50Ms": 19.884272000001147,
-            "p95Ms": 218.88809599999877,
-            "p99Ms": 240.45512599999893
+            "elapsedMs": 348.08502699999735,
+            "opsPerSec": 1149.144516348309,
+            "p50Ms": 8.493290999998862,
+            "p95Ms": 190.34347199999684,
+            "p99Ms": 305.9090609999985,
+            "rssBaselineMB": 106.691,
+            "rssPeakMB": 119.734,
+            "rssDeltaMB": 13.043,
+            "gcHeapPeakMB": 29.165,
+            "allocatedMB": 104.323,
+            "gcCollections": [
+              8,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 111874048,
+                "peakRssBytes": 111874048,
+                "gcHeapBytes": 10863392,
+                "peakGcHeapBytes": 10863392,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 114651136,
+                "peakRssBytes": 125550592,
+                "gcHeapBytes": 18101768,
+                "peakGcHeapBytes": 30582152,
+                "allocatedBytes": 109390280,
+                "gen0Collections": 8,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 339.0180309999996,
-            "opsPerSec": 1179.8782466529058,
-            "p50Ms": 6.72441500000059,
-            "p95Ms": 161.7228780000005,
-            "p99Ms": 196.99933200000305
+            "elapsedMs": 340.5152790000029,
+            "opsPerSec": 1174.6903139697192,
+            "p50Ms": 6.8557440000004135,
+            "p95Ms": 165.6516640000009,
+            "p99Ms": 194.6687149999998,
+            "rssBaselineMB": 120.695,
+            "rssPeakMB": 120.695,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 26.707,
+            "allocatedMB": 104.278,
+            "gcCollections": [
+              11,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 126558208,
+                "peakRssBytes": 126558208,
+                "gcHeapBytes": 17911128,
+                "peakGcHeapBytes": 17911128,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 126439424,
+                "peakRssBytes": 126558208,
+                "gcHeapBytes": 21252224,
+                "peakGcHeapBytes": 28004304,
+                "allocatedBytes": 109343040,
+                "gen0Collections": 11,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 290.2365890000001,
-            "opsPerSec": 1378.18598743248,
-            "p50Ms": 5.8622119999999995,
-            "p95Ms": 163.4498420000018,
-            "p99Ms": 198.41835999999967
+            "elapsedMs": 374.9350029999987,
+            "opsPerSec": 1066.8515790722302,
+            "p50Ms": 11.902014999999665,
+            "p95Ms": 140.32671100000152,
+            "p99Ms": 251.36955300000045,
+            "rssBaselineMB": 114.875,
+            "rssPeakMB": 125.852,
+            "rssDeltaMB": 10.977,
+            "gcHeapPeakMB": 31.469,
+            "allocatedMB": 103.966,
+            "gcCollections": [
+              6,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 120455168,
+                "peakRssBytes": 120455168,
+                "gcHeapBytes": 10962400,
+                "peakGcHeapBytes": 10962400,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 131313664,
+                "peakRssBytes": 131964928,
+                "gcHeapBytes": 21186424,
+                "peakGcHeapBytes": 32997952,
+                "allocatedBytes": 109016392,
+                "gen0Collections": 6,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 334.14699499999915,
-            "opsPerSec": 1197.077950678566,
-            "p50Ms": 6.046578999998019,
-            "p95Ms": 146.04059199999756,
-            "p99Ms": 184.93473500000255
+            "elapsedMs": 285.9383799999996,
+            "opsPerSec": 1398.9027985680011,
+            "p50Ms": 6.066850000002887,
+            "p95Ms": 141.95651799999905,
+            "p99Ms": 184.59118500000477,
+            "rssBaselineMB": 110.281,
+            "rssPeakMB": 110.281,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 19.638,
+            "allocatedMB": 104.486,
+            "gcCollections": [
+              11,
+              3,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 115638272,
+                "peakRssBytes": 115638272,
+                "gcHeapBytes": 11313632,
+                "peakGcHeapBytes": 11313632,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 114941952,
+                "peakRssBytes": 115638272,
+                "gcHeapBytes": 14505056,
+                "peakGcHeapBytes": 20591856,
+                "allocatedBytes": 109561424,
+                "gen0Collections": 11,
+                "gen1Collections": 3,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 426.4246029999995,
-            "opsPerSec": 938.0321800991405,
-            "p50Ms": 48.07876899999974,
-            "p95Ms": 181.93745599999966,
-            "p99Ms": 187.42903900000238
+            "elapsedMs": 346.217098000001,
+            "opsPerSec": 1155.3444422897878,
+            "p50Ms": 6.493748000000778,
+            "p95Ms": 208.54928500000096,
+            "p99Ms": 245.0902449999994,
+            "rssBaselineMB": 114.023,
+            "rssPeakMB": 114.023,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 24.456,
+            "allocatedMB": 104.41,
+            "gcCollections": [
+              11,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 119562240,
+                "peakRssBytes": 119562240,
+                "gcHeapBytes": 13154248,
+                "peakGcHeapBytes": 13154248,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 116207616,
+                "peakRssBytes": 119562240,
+                "gcHeapBytes": 19937080,
+                "peakGcHeapBytes": 25643976,
+                "allocatedBytes": 109482096,
+                "gen0Collections": 11,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
           }
         ],
         "summary": {
           "clients": 8,
           "windowSize": 8,
           "ops": 400,
-          "elapsedMs": 339.0180309999996,
-          "opsPerSec": 1179.8782466529058,
-          "p50Ms": 6.72441500000059,
-          "p95Ms": 163.4498420000018,
-          "p99Ms": 196.99933200000305
+          "elapsedMs": 346.217098000001,
+          "opsPerSec": 1155.3444422897878,
+          "p50Ms": 6.8557440000004135,
+          "p95Ms": 165.6516640000009,
+          "p99Ms": 245.0902449999994,
+          "rssPeakMB": 119.734,
+          "rssDeltaMB": 0,
+          "gcHeapPeakMB": 26.707,
+          "allocatedMB": 104.323
         }
       },
       "broadcast": {
@@ -379,44 +1427,521 @@
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 151.94186400000035,
-            "deliveriesPerSec": 84242.7469495831
+            "elapsedMs": 135.37195200000133,
+            "deliveriesPerSec": 94554.29881073056,
+            "rssBaselineMB": 109.34,
+            "rssPeakMB": 110.801,
+            "rssDeltaMB": 1.461,
+            "gcHeapPeakMB": 27.681,
+            "allocatedMB": 16.165,
+            "gcCollections": [
+              1,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 114651136,
+                "peakRssBytes": 114651136,
+                "gcHeapBytes": 18101768,
+                "peakGcHeapBytes": 18101768,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 116183040,
+                "peakRssBytes": 116183040,
+                "gcHeapBytes": 29025576,
+                "peakGcHeapBytes": 29025576,
+                "allocatedBytes": 16950120,
+                "gen0Collections": 1,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 142.81203000000096,
-            "deliveriesPerSec": 89628.30372203178
+            "elapsedMs": 138.32092199999897,
+            "deliveriesPerSec": 92538.4230738434,
+            "rssBaselineMB": 120.582,
+            "rssPeakMB": 120.652,
+            "rssDeltaMB": 0.07,
+            "gcHeapPeakMB": 30.32,
+            "allocatedMB": 16.166,
+            "gcCollections": [
+              1,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 126439424,
+                "peakRssBytes": 126439424,
+                "gcHeapBytes": 21260448,
+                "peakGcHeapBytes": 21260448,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 126513152,
+                "peakRssBytes": 126513152,
+                "gcHeapBytes": 31792664,
+                "peakGcHeapBytes": 31792664,
+                "allocatedBytes": 16951080,
+                "gen0Collections": 1,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 111.03664700000081,
-            "deliveriesPerSec": 115277.25616570453
+            "elapsedMs": 120.75404100000014,
+            "deliveriesPerSec": 106000.59338800915,
+            "rssBaselineMB": 125.23,
+            "rssPeakMB": 125.246,
+            "rssDeltaMB": 0.016,
+            "gcHeapPeakMB": 24.809,
+            "allocatedMB": 16.194,
+            "gcCollections": [
+              1,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 131313664,
+                "peakRssBytes": 131313664,
+                "gcHeapBytes": 21186424,
+                "peakGcHeapBytes": 21186424,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 131330048,
+                "peakRssBytes": 131330048,
+                "gcHeapBytes": 16952352,
+                "peakGcHeapBytes": 26013696,
+                "allocatedBytes": 16980672,
+                "gen0Collections": 1,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 195.51394199999777,
-            "deliveriesPerSec": 65468.47692324748
+            "elapsedMs": 137.6442590000006,
+            "deliveriesPerSec": 92993.3445317174,
+            "rssBaselineMB": 109.617,
+            "rssPeakMB": 109.625,
+            "rssDeltaMB": 0.008,
+            "gcHeapPeakMB": 23.644,
+            "allocatedMB": 16.174,
+            "gcCollections": [
+              1,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 114941952,
+                "peakRssBytes": 114941952,
+                "gcHeapBytes": 14505056,
+                "peakGcHeapBytes": 14505056,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 114950144,
+                "peakRssBytes": 114950144,
+                "gcHeapBytes": 24793048,
+                "peakGcHeapBytes": 24793048,
+                "allocatedBytes": 16959400,
+                "gen0Collections": 1,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 132.2122539999982,
-            "deliveriesPerSec": 96814.02149002145
+            "elapsedMs": 121.56573100000242,
+            "deliveriesPerSec": 105292.83125027847,
+            "rssBaselineMB": 110.824,
+            "rssPeakMB": 113.75,
+            "rssDeltaMB": 2.926,
+            "gcHeapPeakMB": 29.468,
+            "allocatedMB": 16.21,
+            "gcCollections": [
+              1,
+              0,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 116207616,
+                "peakRssBytes": 116207616,
+                "gcHeapBytes": 19937080,
+                "peakGcHeapBytes": 19937080,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 119275520,
+                "peakRssBytes": 119275520,
+                "gcHeapBytes": 30899672,
+                "peakGcHeapBytes": 30899672,
+                "allocatedBytes": 16997120,
+                "gen0Collections": 1,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              }
+            }
           }
         ],
         "summary": {
           "clients": 64,
           "messages": 200,
           "deliveries": 12800,
-          "elapsedMs": 142.81203000000096,
-          "deliveriesPerSec": 89628.30372203178
+          "elapsedMs": 135.37195200000133,
+          "deliveriesPerSec": 94554.29881073056,
+          "rssPeakMB": 113.75,
+          "rssDeltaMB": 0.07,
+          "gcHeapPeakMB": 27.681,
+          "allocatedMB": 16.174
+        }
+      },
+      "stressEcho": {
+        "trials": [
+          {
+            "clients": 64,
+            "windowSize": 16,
+            "durationMs": 5000,
+            "ops": 114944,
+            "errors": 0,
+            "elapsedMs": 5007.8932700000005,
+            "opsPerSec": 22952.56584012622,
+            "p50Ms": 39.09085700000287,
+            "p95Ms": 80.58148500000243,
+            "p99Ms": 135.9996919999976,
+            "samples": 50000,
+            "seen": 114944,
+            "rssBaselineMB": 113.75,
+            "rssPeakMB": 141.383,
+            "rssDeltaMB": 27.633,
+            "gcHeapPeakMB": 61.143,
+            "allocatedMB": 250.516,
+            "gcCollections": [
+              15,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 119275520,
+                "peakRssBytes": 119275520,
+                "gcHeapBytes": 30899672,
+                "peakGcHeapBytes": 30899672,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 113020928,
+                "peakRssBytes": 148250624,
+                "gcHeapBytes": 26876072,
+                "peakGcHeapBytes": 64112624,
+                "allocatedBytes": 262685176,
+                "gen0Collections": 15,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
+          },
+          {
+            "clients": 64,
+            "windowSize": 16,
+            "durationMs": 5000,
+            "ops": 106449,
+            "errors": 0,
+            "elapsedMs": 5010.517523000002,
+            "opsPerSec": 21245.11081168011,
+            "p50Ms": 41.6259579999969,
+            "p95Ms": 91.79453400000057,
+            "p99Ms": 230.18205699999817,
+            "samples": 50000,
+            "seen": 106449,
+            "rssBaselineMB": 140.383,
+            "rssPeakMB": 140.383,
+            "rssDeltaMB": 0,
+            "gcHeapPeakMB": 48.374,
+            "allocatedMB": 232.957,
+            "gcCollections": [
+              17,
+              2,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 147202048,
+                "peakRssBytes": 147202048,
+                "gcHeapBytes": 50723888,
+                "peakGcHeapBytes": 50723888,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 116281344,
+                "peakRssBytes": 147202048,
+                "gcHeapBytes": 16896232,
+                "peakGcHeapBytes": 50723888,
+                "allocatedBytes": 244273640,
+                "gen0Collections": 17,
+                "gen1Collections": 2,
+                "gen2Collections": 0
+              }
+            }
+          },
+          {
+            "clients": 64,
+            "windowSize": 16,
+            "durationMs": 5000,
+            "ops": 109264,
+            "errors": 0,
+            "elapsedMs": 5010.266146000002,
+            "opsPerSec": 21808.023130114965,
+            "p50Ms": 41.008491000000504,
+            "p95Ms": 83.76581699999952,
+            "p99Ms": 157.72894599999563,
+            "samples": 50000,
+            "seen": 109264,
+            "rssBaselineMB": 148.047,
+            "rssPeakMB": 148.051,
+            "rssDeltaMB": 0.004,
+            "gcHeapPeakMB": 62.288,
+            "allocatedMB": 238.949,
+            "gcCollections": [
+              14,
+              1,
+              0
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 155238400,
+                "peakRssBytes": 155238400,
+                "gcHeapBytes": 16450544,
+                "peakGcHeapBytes": 16450544,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 131076096,
+                "peakRssBytes": 155242496,
+                "gcHeapBytes": 23324480,
+                "peakGcHeapBytes": 65314208,
+                "allocatedBytes": 250556112,
+                "gen0Collections": 14,
+                "gen1Collections": 1,
+                "gen2Collections": 0
+              }
+            }
+          }
+        ],
+        "summary": {
+          "clients": 64,
+          "windowSize": 16,
+          "durationMs": 5000,
+          "ops": 109264,
+          "errors": 0,
+          "elapsedMs": 5010.266146000002,
+          "opsPerSec": 21808.023130114965,
+          "p50Ms": 41.008491000000504,
+          "p95Ms": 83.76581699999952,
+          "p99Ms": 157.72894599999563,
+          "seen": 109264,
+          "rssPeakMB": 141.383,
+          "rssDeltaMB": 0.004,
+          "gcHeapPeakMB": 61.143,
+          "allocatedMB": 238.949
+        }
+      },
+      "stressBroadcast": {
+        "trials": [
+          {
+            "clients": 128,
+            "messages": 500,
+            "deliveries": 64000,
+            "elapsedMs": 731.5073080000002,
+            "deliveriesPerSec": 87490.58184392053,
+            "rssBaselineMB": 107.785,
+            "rssPeakMB": 140.383,
+            "rssDeltaMB": 32.598,
+            "gcHeapPeakMB": 56.051,
+            "allocatedMB": 103.288,
+            "gcCollections": [
+              3,
+              1,
+              1
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 113020928,
+                "peakRssBytes": 113020928,
+                "gcHeapBytes": 26884296,
+                "peakGcHeapBytes": 26884296,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 147202048,
+                "peakRssBytes": 147202048,
+                "gcHeapBytes": 50723888,
+                "peakGcHeapBytes": 58774232,
+                "allocatedBytes": 108305672,
+                "gen0Collections": 3,
+                "gen1Collections": 1,
+                "gen2Collections": 1
+              }
+            }
+          },
+          {
+            "clients": 128,
+            "messages": 500,
+            "deliveries": 64000,
+            "elapsedMs": 758.5443049999958,
+            "deliveriesPerSec": 84372.13169770005,
+            "rssBaselineMB": 110.895,
+            "rssPeakMB": 151.465,
+            "rssDeltaMB": 40.57,
+            "gcHeapPeakMB": 70.252,
+            "allocatedMB": 103.287,
+            "gcCollections": [
+              3,
+              1,
+              1
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 116281344,
+                "peakRssBytes": 116281344,
+                "gcHeapBytes": 16904456,
+                "peakGcHeapBytes": 16904456,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 155238400,
+                "peakRssBytes": 158822400,
+                "gcHeapBytes": 16450544,
+                "peakGcHeapBytes": 73664928,
+                "allocatedBytes": 108304080,
+                "gen0Collections": 3,
+                "gen1Collections": 1,
+                "gen2Collections": 1
+              }
+            }
+          },
+          {
+            "clients": 128,
+            "messages": 500,
+            "deliveries": 64000,
+            "elapsedMs": 749.4672869999995,
+            "deliveriesPerSec": 85393.9873162203,
+            "rssBaselineMB": 125.004,
+            "rssPeakMB": 154.539,
+            "rssDeltaMB": 29.535,
+            "gcHeapPeakMB": 78.626,
+            "allocatedMB": 103.257,
+            "gcCollections": [
+              4,
+              1,
+              1
+            ],
+            "memory": {
+              "before": {
+                "server": "csharp",
+                "rssBytes": 131076096,
+                "peakRssBytes": 131076096,
+                "gcHeapBytes": 23340928,
+                "peakGcHeapBytes": 23340928,
+                "allocatedBytes": 0,
+                "gen0Collections": 0,
+                "gen1Collections": 0,
+                "gen2Collections": 0
+              },
+              "after": {
+                "server": "csharp",
+                "rssBytes": 162045952,
+                "peakRssBytes": 162045952,
+                "gcHeapBytes": 24017192,
+                "peakGcHeapBytes": 82445744,
+                "allocatedBytes": 108272832,
+                "gen0Collections": 4,
+                "gen1Collections": 1,
+                "gen2Collections": 1
+              }
+            }
+          }
+        ],
+        "summary": {
+          "clients": 128,
+          "messages": 500,
+          "deliveries": 64000,
+          "elapsedMs": 749.4672869999995,
+          "deliveriesPerSec": 85393.9873162203,
+          "rssPeakMB": 151.465,
+          "rssDeltaMB": 32.598,
+          "gcHeapPeakMB": 70.252,
+          "allocatedMB": 103.287
         }
       }
     },
@@ -425,86 +1950,436 @@
         "trials": [
           {
             "count": 200,
-            "elapsedMs": 354.32851700000174,
-            "connectionsPerSec": 564.447935755617
+            "elapsedMs": 175.23014899999544,
+            "connectionsPerSec": 1141.3561030528213,
+            "rssBaselineMB": 71.52,
+            "rssPeakMB": 73.852,
+            "rssDeltaMB": 2.332,
+            "heapUsedPeakMB": 17.288,
+            "externalPeakMB": 3.822,
+            "arrayBuffersPeakMB": 0.255,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 74993664,
+                "heapUsedBytes": 14568896,
+                "heapTotalBytes": 30388224,
+                "externalBytes": 4002251,
+                "arrayBuffersBytes": 262647,
+                "peakRssBytes": 74993664,
+                "peakHeapUsedBytes": 14568896,
+                "peakHeapTotalBytes": 30388224,
+                "peakExternalBytes": 4002251,
+                "peakArrayBuffersBytes": 262647
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 77438976,
+                "heapUsedBytes": 16038072,
+                "heapTotalBytes": 31698944,
+                "externalBytes": 3973949,
+                "arrayBuffersBytes": 234345,
+                "peakRssBytes": 77438976,
+                "peakHeapUsedBytes": 18128056,
+                "peakHeapTotalBytes": 31698944,
+                "peakExternalBytes": 4007376,
+                "peakArrayBuffersBytes": 267772
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 288.6171770000001,
-            "connectionsPerSec": 692.9594491875997
+            "elapsedMs": 282.8150800000003,
+            "connectionsPerSec": 707.1758691226783,
+            "rssBaselineMB": 97.637,
+            "rssPeakMB": 100.469,
+            "rssDeltaMB": 2.832,
+            "heapUsedPeakMB": 22.383,
+            "externalPeakMB": 3.893,
+            "arrayBuffersPeakMB": 0.327,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 102379520,
+                "heapUsedBytes": 13030272,
+                "heapTotalBytes": 47689728,
+                "externalBytes": 4026580,
+                "arrayBuffersBytes": 285921,
+                "peakRssBytes": 102379520,
+                "peakHeapUsedBytes": 13030272,
+                "peakHeapTotalBytes": 47689728,
+                "peakExternalBytes": 4026580,
+                "peakArrayBuffersBytes": 285921
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 105349120,
+                "heapUsedBytes": 23470096,
+                "heapTotalBytes": 48214016,
+                "externalBytes": 4082165,
+                "arrayBuffersBytes": 342561,
+                "peakRssBytes": 105349120,
+                "peakHeapUsedBytes": 23470096,
+                "peakHeapTotalBytes": 48214016,
+                "peakExternalBytes": 4082165,
+                "peakArrayBuffersBytes": 342561
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 361.55039699999907,
-            "connectionsPerSec": 553.1732274657148
+            "elapsedMs": 177.6677839999902,
+            "connectionsPerSec": 1125.6964853009652,
+            "rssBaselineMB": 139.508,
+            "rssPeakMB": 140.477,
+            "rssDeltaMB": 0.969,
+            "heapUsedPeakMB": 38.189,
+            "externalPeakMB": 3.887,
+            "arrayBuffersPeakMB": 0.327,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 146284544,
+                "heapUsedBytes": 35630512,
+                "heapTotalBytes": 80457728,
+                "externalBytes": 4036185,
+                "arrayBuffersBytes": 303070,
+                "peakRssBytes": 146284544,
+                "peakHeapUsedBytes": 35630512,
+                "peakHeapTotalBytes": 80457728,
+                "peakExternalBytes": 4036185,
+                "peakArrayBuffersBytes": 303070
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 147300352,
+                "heapUsedBytes": 19023544,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 4039833,
+                "arrayBuffersBytes": 306718,
+                "peakRssBytes": 147300352,
+                "peakHeapUsedBytes": 40044304,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 4075541,
+                "peakArrayBuffersBytes": 342426
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 197.68885900000168,
-            "connectionsPerSec": 1011.6908004411027
+            "elapsedMs": 217.29596100001072,
+            "connectionsPerSec": 920.4036700893402,
+            "rssBaselineMB": 143.934,
+            "rssPeakMB": 143.965,
+            "rssDeltaMB": 0.031,
+            "heapUsedPeakMB": 33.184,
+            "externalPeakMB": 3.892,
+            "arrayBuffersPeakMB": 0.292,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 150925312,
+                "heapUsedBytes": 34336120,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 3970649,
+                "arrayBuffersBytes": 237534,
+                "peakRssBytes": 150925312,
+                "peakHeapUsedBytes": 34336120,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 3970649,
+                "peakArrayBuffersBytes": 237534
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 150958080,
+                "heapUsedBytes": 18872376,
+                "heapTotalBytes": 80982016,
+                "externalBytes": 4034507,
+                "arrayBuffersBytes": 301392,
+                "peakRssBytes": 150958080,
+                "peakHeapUsedBytes": 34796008,
+                "peakHeapTotalBytes": 80982016,
+                "peakExternalBytes": 4081496,
+                "peakArrayBuffersBytes": 306344
+              }
+            }
           },
           {
             "count": 200,
-            "elapsedMs": 148.12229100000695,
-            "connectionsPerSec": 1350.2356643942985
+            "elapsedMs": 167.41273999999976,
+            "connectionsPerSec": 1194.6522110563408,
+            "rssBaselineMB": 195.176,
+            "rssPeakMB": 195.195,
+            "rssDeltaMB": 0.02,
+            "heapUsedPeakMB": 42.602,
+            "externalPeakMB": 3.841,
+            "arrayBuffersPeakMB": 0.281,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 204656640,
+                "heapUsedBytes": 34435472,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 3970697,
+                "arrayBuffersBytes": 237582,
+                "peakRssBytes": 204656640,
+                "peakHeapUsedBytes": 34435472,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 3970697,
+                "peakArrayBuffersBytes": 237582
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 204677120,
+                "heapUsedBytes": 44671528,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 4027289,
+                "arrayBuffersBytes": 294174,
+                "peakRssBytes": 204677120,
+                "peakHeapUsedBytes": 44671528,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 4027289,
+                "peakArrayBuffersBytes": 294174
+              }
+            }
           }
         ],
         "summary": {
           "count": 200,
-          "elapsedMs": 288.6171770000001,
-          "connectionsPerSec": 692.9594491875997
+          "elapsedMs": 177.6677839999902,
+          "connectionsPerSec": 1125.6964853009652,
+          "rssPeakMB": 140.477,
+          "rssDeltaMB": 0.969,
+          "heapUsedPeakMB": 33.184,
+          "externalPeakMB": 3.887,
+          "arrayBuffersPeakMB": 0.292
         }
       },
       "echoLatency": {
         "trials": [
           {
             "ops": 2000,
-            "elapsedMs": 556.3971970000057,
-            "opsPerSec": 3594.5544132566497,
-            "p50Ms": 0.18888900000456488,
-            "p95Ms": 0.5976749999972526,
-            "p99Ms": 2.4247400000022026
+            "elapsedMs": 634.9055760000047,
+            "opsPerSec": 3150.074712842001,
+            "p50Ms": 0.20276699999521952,
+            "p95Ms": 0.5891960000008112,
+            "p99Ms": 1.641394999998738,
+            "rssBaselineMB": 73.852,
+            "rssPeakMB": 74.91,
+            "rssDeltaMB": 1.059,
+            "heapUsedPeakMB": 19.6,
+            "externalPeakMB": 3.846,
+            "arrayBuffersPeakMB": 0.28,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 77438976,
+                "heapUsedBytes": 16057552,
+                "heapTotalBytes": 31698944,
+                "externalBytes": 3973949,
+                "arrayBuffersBytes": 234345,
+                "peakRssBytes": 77438976,
+                "peakHeapUsedBytes": 16057552,
+                "peakHeapTotalBytes": 31698944,
+                "peakExternalBytes": 3973949,
+                "peakArrayBuffersBytes": 234345
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 78548992,
+                "heapUsedBytes": 18054408,
+                "heapTotalBytes": 32747520,
+                "externalBytes": 4009294,
+                "arrayBuffersBytes": 269690,
+                "peakRssBytes": 78548992,
+                "peakHeapUsedBytes": 20551584,
+                "peakHeapTotalBytes": 32747520,
+                "peakExternalBytes": 4033205,
+                "peakArrayBuffersBytes": 293601
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 499.3614319999979,
-            "opsPerSec": 4005.1150766485475,
-            "p50Ms": 0.15247000000090338,
-            "p95Ms": 0.49991700000100536,
-            "p99Ms": 1.924845000001369
+            "elapsedMs": 364.20317600001,
+            "opsPerSec": 5491.4403052870275,
+            "p50Ms": 0.13086000000475906,
+            "p95Ms": 0.3007130000041798,
+            "p99Ms": 1.1594630000035977,
+            "rssBaselineMB": 100.496,
+            "rssPeakMB": 100.699,
+            "rssDeltaMB": 0.203,
+            "heapUsedPeakMB": 25.214,
+            "externalPeakMB": 3.956,
+            "arrayBuffersPeakMB": 0.39,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 105377792,
+                "heapUsedBytes": 24282320,
+                "heapTotalBytes": 48214016,
+                "externalBytes": 4082165,
+                "arrayBuffersBytes": 342561,
+                "peakRssBytes": 105377792,
+                "peakHeapUsedBytes": 24282320,
+                "peakHeapTotalBytes": 48214016,
+                "peakExternalBytes": 4082165,
+                "peakArrayBuffersBytes": 342561
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 105590784,
+                "heapUsedBytes": 19970824,
+                "heapTotalBytes": 49786880,
+                "externalBytes": 4082973,
+                "arrayBuffersBytes": 343369,
+                "peakRssBytes": 105590784,
+                "peakHeapUsedBytes": 26438368,
+                "peakHeapTotalBytes": 49786880,
+                "peakExternalBytes": 4148253,
+                "peakArrayBuffersBytes": 408649
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 787.2967619999981,
-            "opsPerSec": 2540.338150152337,
-            "p50Ms": 0.17201599999680184,
-            "p95Ms": 0.9863690000056522,
-            "p99Ms": 3.588802999998734
+            "elapsedMs": 386.5830819999974,
+            "opsPerSec": 5173.53214127465,
+            "p50Ms": 0.13713599999027792,
+            "p95Ms": 0.329624000005424,
+            "p99Ms": 0.9683720000030007,
+            "rssBaselineMB": 140.477,
+            "rssPeakMB": 140.773,
+            "rssDeltaMB": 0.297,
+            "heapUsedPeakMB": 35.55,
+            "externalPeakMB": 4.034,
+            "arrayBuffersPeakMB": 0.474,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 147300352,
+                "heapUsedBytes": 19034752,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 4039833,
+                "arrayBuffersBytes": 306718,
+                "peakRssBytes": 147300352,
+                "peakHeapUsedBytes": 19034752,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 4039833,
+                "peakArrayBuffersBytes": 306718
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 147611648,
+                "heapUsedBytes": 37277232,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 4230365,
+                "arrayBuffersBytes": 497250,
+                "peakRssBytes": 147611648,
+                "peakHeapUsedBytes": 37277232,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 4230365,
+                "peakArrayBuffersBytes": 497250
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 562.7207469999994,
-            "opsPerSec": 3554.1607638646424,
-            "p50Ms": 0.15917899999476504,
-            "p95Ms": 0.4578979999932926,
-            "p99Ms": 2.6002189999999246
+            "elapsedMs": 565.382031000001,
+            "opsPerSec": 3537.4311356563016,
+            "p50Ms": 0.16783600000781007,
+            "p95Ms": 0.44453100000100676,
+            "p99Ms": 2.0328889999946114,
+            "rssBaselineMB": 143.965,
+            "rssPeakMB": 143.965,
+            "rssDeltaMB": 0,
+            "heapUsedPeakMB": 35.398,
+            "externalPeakMB": 4.029,
+            "arrayBuffersPeakMB": 0.469,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 150958080,
+                "heapUsedBytes": 18883192,
+                "heapTotalBytes": 80982016,
+                "externalBytes": 4034507,
+                "arrayBuffersBytes": 301392,
+                "peakRssBytes": 150958080,
+                "peakHeapUsedBytes": 18883192,
+                "peakHeapTotalBytes": 80982016,
+                "peakExternalBytes": 4034507,
+                "peakArrayBuffersBytes": 301392
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 150958080,
+                "heapUsedBytes": 37117544,
+                "heapTotalBytes": 80982016,
+                "externalBytes": 4225039,
+                "arrayBuffersBytes": 491924,
+                "peakRssBytes": 150958080,
+                "peakHeapUsedBytes": 37117544,
+                "peakHeapTotalBytes": 80982016,
+                "peakExternalBytes": 4225039,
+                "peakArrayBuffersBytes": 491924
+              }
+            }
           },
           {
             "ops": 2000,
-            "elapsedMs": 584.8879010000092,
-            "opsPerSec": 3419.4586630711797,
-            "p50Ms": 0.16528899999684654,
-            "p95Ms": 0.7761959999916144,
-            "p99Ms": 3.0536279999942053
+            "elapsedMs": 387.03086100000655,
+            "opsPerSec": 5167.5465745352185,
+            "p50Ms": 0.16642500000307336,
+            "p95Ms": 0.3533560000068974,
+            "p99Ms": 0.8217120000044815,
+            "rssBaselineMB": 195.195,
+            "rssPeakMB": 195.352,
+            "rssDeltaMB": 0.156,
+            "heapUsedPeakMB": 59.992,
+            "externalPeakMB": 4.022,
+            "arrayBuffersPeakMB": 0.462,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 204677120,
+                "heapUsedBytes": 44682864,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 4027289,
+                "arrayBuffersBytes": 294174,
+                "peakRssBytes": 204677120,
+                "peakHeapUsedBytes": 44682864,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 4027289,
+                "peakArrayBuffersBytes": 294174
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 204840960,
+                "heapUsedBytes": 62906208,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 4217821,
+                "arrayBuffersBytes": 484706,
+                "peakRssBytes": 204840960,
+                "peakHeapUsedBytes": 62906208,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 4217821,
+                "peakArrayBuffersBytes": 484706
+              }
+            }
           }
         ],
         "summary": {
           "ops": 2000,
-          "elapsedMs": 562.7207469999994,
-          "opsPerSec": 3554.1607638646424,
-          "p50Ms": 0.16528899999684654,
-          "p95Ms": 0.5976749999972526,
-          "p99Ms": 2.6002189999999246
+          "elapsedMs": 387.03086100000655,
+          "opsPerSec": 5167.5465745352185,
+          "p50Ms": 0.16642500000307336,
+          "p95Ms": 0.3533560000068974,
+          "p99Ms": 1.1594630000035977,
+          "rssPeakMB": 140.773,
+          "rssDeltaMB": 0.203,
+          "heapUsedPeakMB": 35.398,
+          "externalPeakMB": 4.022,
+          "arrayBuffersPeakMB": 0.462
         }
       },
       "echo64B": {
@@ -513,62 +2388,237 @@
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 2962.082997000005,
-            "opsPerSec": 16204.81264320222,
-            "p50Ms": 51.11159800000314,
-            "p95Ms": 135.95031699999527,
-            "p99Ms": 169.42624900000374
+            "elapsedMs": 2781.3307799999966,
+            "opsPerSec": 17257.925718565577,
+            "p50Ms": 48.67474299999594,
+            "p95Ms": 122.55095699999947,
+            "p99Ms": 163.6230330000035,
+            "rssBaselineMB": 74.91,
+            "rssPeakMB": 77.465,
+            "rssDeltaMB": 2.555,
+            "heapUsedPeakMB": 22.021,
+            "externalPeakMB": 4.391,
+            "arrayBuffersPeakMB": 0.825,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 78548992,
+                "heapUsedBytes": 18068048,
+                "heapTotalBytes": 32747520,
+                "externalBytes": 4009294,
+                "arrayBuffersBytes": 269690,
+                "peakRssBytes": 78548992,
+                "peakHeapUsedBytes": 18068048,
+                "peakHeapTotalBytes": 32747520,
+                "peakExternalBytes": 4009294,
+                "peakArrayBuffersBytes": 269690
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 81227776,
+                "heapUsedBytes": 19568200,
+                "heapTotalBytes": 32747520,
+                "externalBytes": 4572706,
+                "arrayBuffersBytes": 833102,
+                "peakRssBytes": 81227776,
+                "peakHeapUsedBytes": 23090912,
+                "peakHeapTotalBytes": 32747520,
+                "peakExternalBytes": 4604274,
+                "peakArrayBuffersBytes": 864670
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 2514.3314029999965,
-            "opsPerSec": 19090.562183938197,
-            "p50Ms": 45.04020500000479,
-            "p95Ms": 110.16860199999792,
-            "p99Ms": 137.30283000000054
+            "elapsedMs": 2743.154462000006,
+            "opsPerSec": 17498.103247530467,
+            "p50Ms": 50.811996000004,
+            "p95Ms": 119.53514300000097,
+            "p99Ms": 178.8172729999933,
+            "rssBaselineMB": 100.699,
+            "rssPeakMB": 101.551,
+            "rssDeltaMB": 0.852,
+            "heapUsedPeakMB": 29.013,
+            "externalPeakMB": 4.364,
+            "arrayBuffersPeakMB": 0.798,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 105590784,
+                "heapUsedBytes": 19981704,
+                "heapTotalBytes": 49786880,
+                "externalBytes": 4082973,
+                "arrayBuffersBytes": 343369,
+                "peakRssBytes": 105590784,
+                "peakHeapUsedBytes": 19981704,
+                "peakHeapTotalBytes": 49786880,
+                "peakExternalBytes": 4082973,
+                "peakArrayBuffersBytes": 343369
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 106483712,
+                "heapUsedBytes": 27985808,
+                "heapTotalBytes": 50573312,
+                "externalBytes": 4576412,
+                "arrayBuffersBytes": 836808,
+                "peakRssBytes": 106483712,
+                "peakHeapUsedBytes": 30421904,
+                "peakHeapTotalBytes": 50573312,
+                "peakExternalBytes": 4576412,
+                "peakArrayBuffersBytes": 836808
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 5811.7007749999975,
-            "opsPerSec": 8259.200165032587,
-            "p50Ms": 91.96685900000011,
-            "p95Ms": 284.5851909999983,
-            "p99Ms": 389.279767
+            "elapsedMs": 2504.588896999994,
+            "opsPerSec": 19164.8218426164,
+            "p50Ms": 43.433634999993956,
+            "p95Ms": 101.76998500000627,
+            "p99Ms": 182.33359900000505,
+            "rssBaselineMB": 140.773,
+            "rssPeakMB": 143.617,
+            "rssDeltaMB": 2.844,
+            "heapUsedPeakMB": 42.2,
+            "externalPeakMB": 4.467,
+            "arrayBuffersPeakMB": 0.907,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 147611648,
+                "heapUsedBytes": 37288584,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 4230365,
+                "arrayBuffersBytes": 497250,
+                "peakRssBytes": 147611648,
+                "peakHeapUsedBytes": 37288584,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 4230365,
+                "peakArrayBuffersBytes": 497250
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 150593536,
+                "heapUsedBytes": 26660792,
+                "heapTotalBytes": 82817024,
+                "externalBytes": 4575045,
+                "arrayBuffersBytes": 841930,
+                "peakRssBytes": 150593536,
+                "peakHeapUsedBytes": 44250184,
+                "peakHeapTotalBytes": 82817024,
+                "peakExternalBytes": 4684304,
+                "peakArrayBuffersBytes": 951189
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 4461.431542000006,
-            "opsPerSec": 10758.878523211,
-            "p50Ms": 74.91401200000837,
-            "p95Ms": 202.4184329999989,
-            "p99Ms": 459.4890219999943
+            "elapsedMs": 2365.512905999989,
+            "opsPerSec": 20291.582378709805,
+            "p50Ms": 46.101192999994964,
+            "p95Ms": 100.9227019999962,
+            "p99Ms": 113.43378800000937,
+            "rssBaselineMB": 143.965,
+            "rssPeakMB": 186.602,
+            "rssDeltaMB": 42.637,
+            "heapUsedPeakMB": 66.532,
+            "externalPeakMB": 4.596,
+            "arrayBuffersPeakMB": 1.035,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 150958080,
+                "heapUsedBytes": 37129000,
+                "heapTotalBytes": 80982016,
+                "externalBytes": 4225039,
+                "arrayBuffersBytes": 491924,
+                "peakRssBytes": 150958080,
+                "peakHeapUsedBytes": 37129000,
+                "peakHeapTotalBytes": 80982016,
+                "peakExternalBytes": 4225039,
+                "peakArrayBuffersBytes": 491924
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 195665920,
+                "heapUsedBytes": 52391080,
+                "heapTotalBytes": 149139456,
+                "externalBytes": 4583686,
+                "arrayBuffersBytes": 850571,
+                "peakRssBytes": 195665920,
+                "peakHeapUsedBytes": 69763880,
+                "peakHeapTotalBytes": 149401600,
+                "peakExternalBytes": 4818813,
+                "peakArrayBuffersBytes": 1085698
+              }
+            }
           },
           {
             "clients": 32,
             "windowSize": 32,
             "ops": 48000,
-            "elapsedMs": 2960.6661469999963,
-            "opsPerSec": 16212.56758335882,
-            "p50Ms": 56.75105099999928,
-            "p95Ms": 119.56287299998803,
-            "p99Ms": 172.83819199999562
+            "elapsedMs": 2636.368970999989,
+            "opsPerSec": 18206.859710457502,
+            "p50Ms": 45.420584999999846,
+            "p95Ms": 108.17723600000318,
+            "p99Ms": 137.00700699999288,
+            "rssBaselineMB": 195.352,
+            "rssPeakMB": 196.184,
+            "rssDeltaMB": 0.832,
+            "heapUsedPeakMB": 64.651,
+            "externalPeakMB": 4.523,
+            "arrayBuffersPeakMB": 0.963,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 204840960,
+                "heapUsedBytes": 62917192,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 4217821,
+                "arrayBuffersBytes": 484706,
+                "peakRssBytes": 204840960,
+                "peakHeapUsedBytes": 62917192,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 4217821,
+                "peakArrayBuffersBytes": 484706
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 205713408,
+                "heapUsedBytes": 32943496,
+                "heapTotalBytes": 150450176,
+                "externalBytes": 4259346,
+                "arrayBuffersBytes": 526231,
+                "peakRssBytes": 205713408,
+                "peakHeapUsedBytes": 67791840,
+                "peakHeapTotalBytes": 150450176,
+                "peakExternalBytes": 4742384,
+                "peakArrayBuffersBytes": 1009269
+              }
+            }
           }
         ],
         "summary": {
           "clients": 32,
           "windowSize": 32,
           "ops": 48000,
-          "elapsedMs": 2962.082997000005,
-          "opsPerSec": 16204.81264320222,
-          "p50Ms": 56.75105099999928,
-          "p95Ms": 135.95031699999527,
-          "p99Ms": 172.83819199999562
+          "elapsedMs": 2636.368970999989,
+          "opsPerSec": 18206.859710457502,
+          "p50Ms": 46.101192999994964,
+          "p95Ms": 108.17723600000318,
+          "p99Ms": 163.6230330000035,
+          "rssPeakMB": 143.617,
+          "rssDeltaMB": 2.555,
+          "heapUsedPeakMB": 42.2,
+          "externalPeakMB": 4.467,
+          "arrayBuffersPeakMB": 0.907
         }
       },
       "echo4KiB": {
@@ -577,62 +2627,237 @@
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1415.048057,
-            "opsPerSec": 5653.518239486902,
-            "p50Ms": 33.96232400000008,
-            "p95Ms": 124.52759099999821,
-            "p99Ms": 183.6874769999995
+            "elapsedMs": 958.867219000007,
+            "opsPerSec": 8343.17811838757,
+            "p50Ms": 25.689908000000287,
+            "p95Ms": 79.56460599999991,
+            "p99Ms": 147.2211479999969,
+            "rssBaselineMB": 77.465,
+            "rssPeakMB": 80.32,
+            "rssDeltaMB": 2.855,
+            "heapUsedPeakMB": 21.28,
+            "externalPeakMB": 6.898,
+            "arrayBuffersPeakMB": 3.332,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 81227776,
+                "heapUsedBytes": 19580280,
+                "heapTotalBytes": 32747520,
+                "externalBytes": 4572706,
+                "arrayBuffersBytes": 833102,
+                "peakRssBytes": 81227776,
+                "peakHeapUsedBytes": 19580280,
+                "peakHeapTotalBytes": 32747520,
+                "peakExternalBytes": 4572706,
+                "peakArrayBuffersBytes": 833102
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 84221952,
+                "heapUsedBytes": 18436528,
+                "heapTotalBytes": 33533952,
+                "externalBytes": 6660408,
+                "arrayBuffersBytes": 2920804,
+                "peakRssBytes": 84221952,
+                "peakHeapUsedBytes": 22313456,
+                "peakHeapTotalBytes": 33533952,
+                "peakExternalBytes": 7233248,
+                "peakArrayBuffersBytes": 3493644
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1250.3997099999979,
-            "opsPerSec": 6397.954139000891,
-            "p50Ms": 35.9947020000036,
-            "p95Ms": 98.0136629999979,
-            "p99Ms": 137.8900599999979
+            "elapsedMs": 921.8977100000047,
+            "opsPerSec": 8677.752328943261,
+            "p50Ms": 22.989380999992136,
+            "p95Ms": 74.08721399999922,
+            "p99Ms": 103.64894099999219,
+            "rssBaselineMB": 101.551,
+            "rssPeakMB": 132.816,
+            "rssDeltaMB": 31.266,
+            "heapUsedPeakMB": 36.08,
+            "externalPeakMB": 9.514,
+            "arrayBuffersPeakMB": 5.236,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 106483712,
+                "heapUsedBytes": 27997416,
+                "heapTotalBytes": 50573312,
+                "externalBytes": 4576412,
+                "arrayBuffersBytes": 836808,
+                "peakRssBytes": 106483712,
+                "peakHeapUsedBytes": 27997416,
+                "peakHeapTotalBytes": 50573312,
+                "peakExternalBytes": 4576412,
+                "peakArrayBuffersBytes": 836808
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 135958528,
+                "heapUsedBytes": 13003648,
+                "heapTotalBytes": 83603456,
+                "externalBytes": 4786271,
+                "arrayBuffersBytes": 1046667,
+                "peakRssBytes": 139268096,
+                "peakHeapUsedBytes": 37832240,
+                "peakHeapTotalBytes": 83603456,
+                "peakExternalBytes": 9976095,
+                "peakArrayBuffersBytes": 5490771
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 2226.177248,
-            "opsPerSec": 3593.604241165976,
-            "p50Ms": 50.69778399999632,
-            "p95Ms": 179.03630300000077,
-            "p99Ms": 292.79978899999696
+            "elapsedMs": 1129.9539179999992,
+            "opsPerSec": 7079.934741197123,
+            "p50Ms": 30.599654000005103,
+            "p95Ms": 93.53746700000193,
+            "p99Ms": 122.31437299998652,
+            "rssBaselineMB": 143.617,
+            "rssPeakMB": 146.297,
+            "rssDeltaMB": 2.68,
+            "heapUsedPeakMB": 37.159,
+            "externalPeakMB": 8.27,
+            "arrayBuffersPeakMB": 4.709,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 150593536,
+                "heapUsedBytes": 26672456,
+                "heapTotalBytes": 82817024,
+                "externalBytes": 4575045,
+                "arrayBuffersBytes": 841930,
+                "peakRssBytes": 150593536,
+                "peakHeapUsedBytes": 26672456,
+                "peakHeapTotalBytes": 82817024,
+                "peakExternalBytes": 4575045,
+                "peakArrayBuffersBytes": 841930
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 150962176,
+                "heapUsedBytes": 21464312,
+                "heapTotalBytes": 82292736,
+                "externalBytes": 5984012,
+                "arrayBuffersBytes": 2250897,
+                "peakRssBytes": 153403392,
+                "peakHeapUsedBytes": 38964544,
+                "peakHeapTotalBytes": 82817024,
+                "peakExternalBytes": 8671209,
+                "peakArrayBuffersBytes": 4938094
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1824.086460999999,
-            "opsPerSec": 4385.757019222789,
-            "p50Ms": 33.92521000000124,
-            "p95Ms": 174.85734999999113,
-            "p99Ms": 235.65648100001272
+            "elapsedMs": 1050.9797230000113,
+            "opsPerSec": 7611.945145015813,
+            "p50Ms": 28.473084999990533,
+            "p95Ms": 81.31280499999411,
+            "p99Ms": 98.87375199999951,
+            "rssBaselineMB": 186.602,
+            "rssPeakMB": 192.863,
+            "rssDeltaMB": 6.262,
+            "heapUsedPeakMB": 62.472,
+            "externalPeakMB": 12.948,
+            "arrayBuffersPeakMB": 9.388,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 195665920,
+                "heapUsedBytes": 52406376,
+                "heapTotalBytes": 149139456,
+                "externalBytes": 4583686,
+                "arrayBuffersBytes": 850571,
+                "peakRssBytes": 195665920,
+                "peakHeapUsedBytes": 52406376,
+                "peakHeapTotalBytes": 149139456,
+                "peakExternalBytes": 4583686,
+                "peakArrayBuffersBytes": 850571
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 197812224,
+                "heapUsedBytes": 22877200,
+                "heapTotalBytes": 149139456,
+                "externalBytes": 5940554,
+                "arrayBuffersBytes": 2207439,
+                "peakRssBytes": 202231808,
+                "peakHeapUsedBytes": 65507072,
+                "peakHeapTotalBytes": 149139456,
+                "peakExternalBytes": 13577274,
+                "peakArrayBuffersBytes": 9844159
+              }
+            }
           },
           {
             "clients": 16,
             "windowSize": 16,
             "ops": 8000,
-            "elapsedMs": 1177.4117880000122,
-            "opsPerSec": 6794.564214096282,
-            "p50Ms": 34.96542500000214,
-            "p95Ms": 104.7851559999981,
-            "p99Ms": 161.29069100000197
+            "elapsedMs": 1106.2269919999962,
+            "opsPerSec": 7231.788826212285,
+            "p50Ms": 27.97660600001109,
+            "p95Ms": 94.94413700001314,
+            "p99Ms": 115.64378699999361,
+            "rssBaselineMB": 196.184,
+            "rssPeakMB": 200.891,
+            "rssDeltaMB": 4.707,
+            "heapUsedPeakMB": 64.728,
+            "externalPeakMB": 12.982,
+            "arrayBuffersPeakMB": 9.422,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 205713408,
+                "heapUsedBytes": 32954800,
+                "heapTotalBytes": 150450176,
+                "externalBytes": 4259346,
+                "arrayBuffersBytes": 526231,
+                "peakRssBytes": 205713408,
+                "peakHeapUsedBytes": 32954800,
+                "peakHeapTotalBytes": 150450176,
+                "peakExternalBytes": 4259346,
+                "peakArrayBuffersBytes": 526231
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 210259968,
+                "heapUsedBytes": 57845456,
+                "heapTotalBytes": 149663744,
+                "externalBytes": 12299210,
+                "arrayBuffersBytes": 8566095,
+                "peakRssBytes": 210649088,
+                "peakHeapUsedBytes": 67872392,
+                "peakHeapTotalBytes": 150450176,
+                "peakExternalBytes": 13612450,
+                "peakArrayBuffersBytes": 9879335
+              }
+            }
           }
         ],
         "summary": {
           "clients": 16,
           "windowSize": 16,
           "ops": 8000,
-          "elapsedMs": 1415.048057,
-          "opsPerSec": 5653.518239486902,
-          "p50Ms": 34.96542500000214,
-          "p95Ms": 124.52759099999821,
-          "p99Ms": 183.6874769999995
+          "elapsedMs": 1050.9797230000113,
+          "opsPerSec": 7611.945145015813,
+          "p50Ms": 27.97660600001109,
+          "p95Ms": 81.31280499999411,
+          "p99Ms": 115.64378699999361,
+          "rssPeakMB": 146.297,
+          "rssDeltaMB": 4.707,
+          "heapUsedPeakMB": 37.159,
+          "externalPeakMB": 9.514,
+          "arrayBuffersPeakMB": 5.236
         }
       },
       "echo64KiB": {
@@ -641,62 +2866,237 @@
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1208.0088759999999,
-            "opsPerSec": 662.2467896502443,
-            "p50Ms": 17.868591000005836,
-            "p95Ms": 354.9812880000027,
-            "p99Ms": 421.15909900000406
+            "elapsedMs": 981.8288539999921,
+            "opsPerSec": 814.8059580249476,
+            "p50Ms": 22.22761200000241,
+            "p95Ms": 248.88621100000455,
+            "p99Ms": 296.3748559999949,
+            "rssBaselineMB": 80.43,
+            "rssPeakMB": 102.023,
+            "rssDeltaMB": 21.594,
+            "heapUsedPeakMB": 31.389,
+            "externalPeakMB": 13.688,
+            "arrayBuffersPeakMB": 10.121,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 84336640,
+                "heapUsedBytes": 18267544,
+                "heapTotalBytes": 33533952,
+                "externalBytes": 6660408,
+                "arrayBuffersBytes": 2920804,
+                "peakRssBytes": 84336640,
+                "peakHeapUsedBytes": 18267544,
+                "peakHeapTotalBytes": 33533952,
+                "peakExternalBytes": 6660408,
+                "peakArrayBuffersBytes": 2920804
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 105431040,
+                "heapUsedBytes": 27900832,
+                "heapTotalBytes": 52146176,
+                "externalBytes": 11730415,
+                "arrayBuffersBytes": 7990811,
+                "peakRssBytes": 106979328,
+                "peakHeapUsedBytes": 32914000,
+                "peakHeapTotalBytes": 52146176,
+                "peakExternalBytes": 14352680,
+                "peakArrayBuffersBytes": 10613076
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1172.5997849999985,
-            "opsPerSec": 682.2447097753826,
-            "p50Ms": 19.411629999995057,
-            "p95Ms": 298.576479000003,
-            "p99Ms": 410.2909489999947
+            "elapsedMs": 988.9378850000066,
+            "opsPerSec": 808.948683364471,
+            "p50Ms": 26.26927999999316,
+            "p95Ms": 366.0381699999998,
+            "p99Ms": 488.1184050000011,
+            "rssBaselineMB": 129.66,
+            "rssPeakMB": 154.48,
+            "rssDeltaMB": 24.82,
+            "heapUsedPeakMB": 50.55,
+            "externalPeakMB": 20.339,
+            "arrayBuffersPeakMB": 16.778,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 135958528,
+                "heapUsedBytes": 13018800,
+                "heapTotalBytes": 83603456,
+                "externalBytes": 4786271,
+                "arrayBuffersBytes": 1046667,
+                "peakRssBytes": 135958528,
+                "peakHeapUsedBytes": 13018800,
+                "peakHeapTotalBytes": 83603456,
+                "peakExternalBytes": 4786271,
+                "peakArrayBuffersBytes": 1046667
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 144744448,
+                "heapUsedBytes": 10685680,
+                "heapTotalBytes": 80982016,
+                "externalBytes": 21326581,
+                "arrayBuffersBytes": 220391,
+                "peakRssBytes": 161984512,
+                "peakHeapUsedBytes": 53005632,
+                "peakHeapTotalBytes": 95924224,
+                "peakExternalBytes": 21326581,
+                "peakArrayBuffersBytes": 17593354
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 2034.965320999996,
-            "opsPerSec": 393.12709250832563,
-            "p50Ms": 17.638762000002316,
-            "p95Ms": 542.2007700000031,
-            "p99Ms": 940.0574550000019
+            "elapsedMs": 791.5745500000048,
+            "opsPerSec": 1010.6439121874182,
+            "p50Ms": 12.32092399999965,
+            "p95Ms": 209.04756700000144,
+            "p99Ms": 260.09435899999517,
+            "rssBaselineMB": 143.969,
+            "rssPeakMB": 156.645,
+            "rssDeltaMB": 12.676,
+            "heapUsedPeakMB": 45.065,
+            "externalPeakMB": 17.025,
+            "arrayBuffersPeakMB": 13.465,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 150962176,
+                "heapUsedBytes": 21479608,
+                "heapTotalBytes": 82292736,
+                "externalBytes": 5984012,
+                "arrayBuffersBytes": 2250897,
+                "peakRssBytes": 150962176,
+                "peakHeapUsedBytes": 21479608,
+                "peakHeapTotalBytes": 82292736,
+                "peakExternalBytes": 5984012,
+                "peakArrayBuffersBytes": 2250897
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 156704768,
+                "heapUsedBytes": 27919096,
+                "heapTotalBytes": 81244160,
+                "externalBytes": 10509388,
+                "arrayBuffersBytes": 6776273,
+                "peakRssBytes": 164253696,
+                "peakHeapUsedBytes": 47254520,
+                "peakHeapTotalBytes": 88584192,
+                "peakExternalBytes": 17851758,
+                "peakArrayBuffersBytes": 14118643
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1278.0337509999954,
-            "opsPerSec": 625.961559602038,
-            "p50Ms": 13.08909200000926,
-            "p95Ms": 345.685891000001,
-            "p99Ms": 386.46522299999197
+            "elapsedMs": 786.6267490000027,
+            "opsPerSec": 1017.0007580049852,
+            "p50Ms": 23.559993000002578,
+            "p95Ms": 179.84388800000306,
+            "p99Ms": 219.364671000003,
+            "rssBaselineMB": 188.648,
+            "rssPeakMB": 218.797,
+            "rssDeltaMB": 30.148,
+            "heapUsedPeakMB": 74.55,
+            "externalPeakMB": 27.592,
+            "arrayBuffersPeakMB": 24.032,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 197812224,
+                "heapUsedBytes": 22888640,
+                "heapTotalBytes": 149139456,
+                "externalBytes": 5940554,
+                "arrayBuffersBytes": 2207439,
+                "peakRssBytes": 197812224,
+                "peakHeapUsedBytes": 22888640,
+                "peakHeapTotalBytes": 149139456,
+                "peakExternalBytes": 5940554,
+                "peakArrayBuffersBytes": 2207439
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 212746240,
+                "heapUsedBytes": 35041832,
+                "heapTotalBytes": 149139456,
+                "externalBytes": 12739816,
+                "arrayBuffersBytes": 9006701,
+                "peakRssBytes": 229425152,
+                "peakHeapUsedBytes": 78171616,
+                "peakHeapTotalBytes": 149139456,
+                "peakExternalBytes": 28932653,
+                "peakArrayBuffersBytes": 25199538
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 800,
-            "elapsedMs": 1167.6132310000103,
-            "opsPerSec": 685.1583887198971,
-            "p50Ms": 11.588610999999219,
-            "p95Ms": 379.7930960000085,
-            "p99Ms": 404.5256780000054
+            "elapsedMs": 1910.3584680000058,
+            "opsPerSec": 418.7695730411982,
+            "p50Ms": 19.861063999996986,
+            "p95Ms": 637.2655860000086,
+            "p99Ms": 703.8866750000016,
+            "rssBaselineMB": 200.52,
+            "rssPeakMB": 220.246,
+            "rssDeltaMB": 19.727,
+            "heapUsedPeakMB": 74.195,
+            "externalPeakMB": 27.903,
+            "arrayBuffersPeakMB": 24.218,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 210259968,
+                "heapUsedBytes": 57860632,
+                "heapTotalBytes": 149663744,
+                "externalBytes": 12299210,
+                "arrayBuffersBytes": 8566095,
+                "peakRssBytes": 210259968,
+                "peakHeapUsedBytes": 57860632,
+                "peakHeapTotalBytes": 149663744,
+                "peakExternalBytes": 12299210,
+                "peakArrayBuffersBytes": 8566095
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 206106624,
+                "heapUsedBytes": 12918344,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 4740210,
+                "arrayBuffersBytes": 1007095,
+                "peakRssBytes": 230944768,
+                "peakHeapUsedBytes": 77798768,
+                "peakHeapTotalBytes": 149663744,
+                "peakExternalBytes": 29258778,
+                "peakArrayBuffersBytes": 25394463
+              }
+            }
           }
         ],
         "summary": {
           "clients": 8,
           "windowSize": 8,
           "ops": 800,
-          "elapsedMs": 1208.0088759999999,
-          "opsPerSec": 662.2467896502443,
-          "p50Ms": 17.638762000002316,
-          "p95Ms": 354.9812880000027,
-          "p99Ms": 410.2909489999947
+          "elapsedMs": 981.8288539999921,
+          "opsPerSec": 814.8059580249476,
+          "p50Ms": 22.22761200000241,
+          "p95Ms": 248.88621100000455,
+          "p99Ms": 296.3748559999949,
+          "rssPeakMB": 156.645,
+          "rssDeltaMB": 21.594,
+          "heapUsedPeakMB": 50.55,
+          "externalPeakMB": 20.339,
+          "arrayBuffersPeakMB": 16.778
         }
       },
       "echoBinary64KiB": {
@@ -705,62 +3105,237 @@
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 326.5653439999951,
-            "opsPerSec": 1224.8697155078587,
-            "p50Ms": 12.853790000001027,
-            "p95Ms": 170.7720709999994,
-            "p99Ms": 229.39099899999565
+            "elapsedMs": 370.235783000011,
+            "opsPerSec": 1080.3925994370677,
+            "p50Ms": 8.56712599999446,
+            "p95Ms": 201.91929200000595,
+            "p99Ms": 344.1475819999905,
+            "rssBaselineMB": 100.547,
+            "rssPeakMB": 115.563,
+            "rssDeltaMB": 15.016,
+            "heapUsedPeakMB": 28.563,
+            "externalPeakMB": 30.627,
+            "arrayBuffersPeakMB": 22.184,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 105431040,
+                "heapUsedBytes": 27914064,
+                "heapTotalBytes": 52146176,
+                "externalBytes": 11730415,
+                "arrayBuffersBytes": 7990811,
+                "peakRssBytes": 105431040,
+                "peakHeapUsedBytes": 27914064,
+                "peakHeapTotalBytes": 52146176,
+                "peakExternalBytes": 11730415,
+                "peakArrayBuffersBytes": 7990811
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 99532800,
+                "heapUsedBytes": 11619168,
+                "heapTotalBytes": 46903296,
+                "externalBytes": 3959995,
+                "arrayBuffersBytes": 220391,
+                "peakRssBytes": 121176064,
+                "peakHeapUsedBytes": 29950224,
+                "peakHeapTotalBytes": 52146176,
+                "peakExternalBytes": 32115001,
+                "peakArrayBuffersBytes": 23261095
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 678.4392389999994,
-            "opsPerSec": 589.5885394093492,
-            "p50Ms": 15.375317999998515,
-            "p95Ms": 406.03785100000096,
-            "p99Ms": 459.5575670000035
+            "elapsedMs": 275.2763080000004,
+            "opsPerSec": 1453.085457684936,
+            "p50Ms": 7.256154999995488,
+            "p95Ms": 131.994675000009,
+            "p99Ms": 142.67952600000717,
+            "rssBaselineMB": 138.039,
+            "rssPeakMB": 186.691,
+            "rssDeltaMB": 48.652,
+            "heapUsedPeakMB": 16.067,
+            "externalPeakMB": 53.797,
+            "arrayBuffersPeakMB": 49.861,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 144744448,
+                "heapUsedBytes": 10700904,
+                "heapTotalBytes": 80982016,
+                "externalBytes": 21326581,
+                "arrayBuffersBytes": 220391,
+                "peakRssBytes": 144744448,
+                "peakHeapUsedBytes": 10700904,
+                "peakHeapTotalBytes": 80982016,
+                "peakExternalBytes": 21326581,
+                "peakArrayBuffersBytes": 220391
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 169963520,
+                "heapUsedBytes": 10784120,
+                "heapTotalBytes": 80457728,
+                "externalBytes": 56409762,
+                "arrayBuffersBytes": 25333027,
+                "peakRssBytes": 195760128,
+                "peakHeapUsedBytes": 16847480,
+                "peakHeapTotalBytes": 80982016,
+                "peakExternalBytes": 56409762,
+                "peakArrayBuffersBytes": 52283127
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 775.3616730000067,
-            "opsPerSec": 515.8882801781157,
-            "p50Ms": 15.802500000005239,
-            "p95Ms": 401.36379899999883,
-            "p99Ms": 480.225701000003
+            "elapsedMs": 387.18458400000236,
+            "opsPerSec": 1033.098983093804,
+            "p50Ms": 37.96955999999773,
+            "p95Ms": 118.65536999999313,
+            "p99Ms": 212.8633589999954,
+            "rssBaselineMB": 149.445,
+            "rssPeakMB": 180.324,
+            "rssDeltaMB": 30.879,
+            "heapUsedPeakMB": 30.306,
+            "externalPeakMB": 40.914,
+            "arrayBuffersPeakMB": 37.354,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 156704768,
+                "heapUsedBytes": 27934264,
+                "heapTotalBytes": 81244160,
+                "externalBytes": 10509388,
+                "arrayBuffersBytes": 6776273,
+                "peakRssBytes": 156704768,
+                "peakHeapUsedBytes": 27934264,
+                "peakHeapTotalBytes": 81244160,
+                "peakExternalBytes": 10509388,
+                "peakArrayBuffersBytes": 6776273
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 150921216,
+                "heapUsedBytes": 10725624,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 20870058,
+                "arrayBuffersBytes": 220287,
+                "peakRssBytes": 189083648,
+                "peakHeapUsedBytes": 31777864,
+                "peakHeapTotalBytes": 81244160,
+                "peakExternalBytes": 42901724,
+                "peakArrayBuffersBytes": 39168609
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 512.5191939999931,
-            "opsPerSec": 780.4585753719214,
-            "p50Ms": 7.776889000000665,
-            "p95Ms": 261.661963999999,
-            "p99Ms": 289.5706000000064
+            "elapsedMs": 461.821265999999,
+            "opsPerSec": 866.1359479275276,
+            "p50Ms": 11.833695000008447,
+            "p95Ms": 231.6397510000097,
+            "p99Ms": 322.5809169999993,
+            "rssBaselineMB": 202.891,
+            "rssPeakMB": 247.758,
+            "rssDeltaMB": 44.867,
+            "heapUsedPeakMB": 38.719,
+            "externalPeakMB": 62.238,
+            "arrayBuffersPeakMB": 53.551,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 212746240,
+                "heapUsedBytes": 35052656,
+                "heapTotalBytes": 149139456,
+                "externalBytes": 12739816,
+                "arrayBuffersBytes": 9006701,
+                "peakRssBytes": 212746240,
+                "peakHeapUsedBytes": 35052656,
+                "peakHeapTotalBytes": 149139456,
+                "peakExternalBytes": 12739816,
+                "peakArrayBuffersBytes": 9006701
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 204607488,
+                "heapUsedBytes": 10829568,
+                "heapTotalBytes": 148090880,
+                "externalBytes": 3953450,
+                "arrayBuffersBytes": 220335,
+                "peakRssBytes": 259792896,
+                "peakHeapUsedBytes": 40600168,
+                "peakHeapTotalBytes": 149139456,
+                "peakExternalBytes": 65261560,
+                "peakArrayBuffersBytes": 56151855
+              }
+            }
           },
           {
             "clients": 8,
             "windowSize": 8,
             "ops": 400,
-            "elapsedMs": 607.9279689999967,
-            "opsPerSec": 657.9726882083988,
-            "p50Ms": 9.06713499999023,
-            "p95Ms": 352.9048139999941,
-            "p99Ms": 375.0471819999948
+            "elapsedMs": 696.5479009999981,
+            "opsPerSec": 574.2605776655712,
+            "p50Ms": 13.750318999998854,
+            "p95Ms": 408.1216989999957,
+            "p99Ms": 443.0800969999982,
+            "rssBaselineMB": 196.559,
+            "rssPeakMB": 244.953,
+            "rssDeltaMB": 48.395,
+            "heapUsedPeakMB": 18.073,
+            "externalPeakMB": 54.547,
+            "arrayBuffersPeakMB": 49.611,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 206106624,
+                "heapUsedBytes": 12934360,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 4740210,
+                "arrayBuffersBytes": 1007095,
+                "peakRssBytes": 206106624,
+                "peakHeapUsedBytes": 12934360,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 4740210,
+                "peakArrayBuffersBytes": 1007095
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 205938688,
+                "heapUsedBytes": 10840440,
+                "heapTotalBytes": 147828736,
+                "externalBytes": 3953458,
+                "arrayBuffersBytes": 220343,
+                "peakRssBytes": 256851968,
+                "peakHeapUsedBytes": 18950592,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 57196410,
+                "peakArrayBuffersBytes": 52020743
+              }
+            }
           }
         ],
         "summary": {
           "clients": 8,
           "windowSize": 8,
           "ops": 400,
-          "elapsedMs": 607.9279689999967,
-          "opsPerSec": 657.9726882083988,
-          "p50Ms": 12.853790000001027,
-          "p95Ms": 352.9048139999941,
-          "p99Ms": 375.0471819999948
+          "elapsedMs": 387.18458400000236,
+          "opsPerSec": 1033.098983093804,
+          "p50Ms": 11.833695000008447,
+          "p95Ms": 201.91929200000595,
+          "p99Ms": 322.5809169999993,
+          "rssPeakMB": 186.691,
+          "rssDeltaMB": 44.867,
+          "heapUsedPeakMB": 28.563,
+          "externalPeakMB": 53.797,
+          "arrayBuffersPeakMB": 49.611
         }
       },
       "broadcast": {
@@ -769,44 +3344,524 @@
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 414.44169500000135,
-            "deliveriesPerSec": 30884.92339073162
+            "elapsedMs": 284.6029680000065,
+            "deliveriesPerSec": 44974.93504705723,
+            "rssBaselineMB": 94.922,
+            "rssPeakMB": 97.637,
+            "rssDeltaMB": 2.715,
+            "heapUsedPeakMB": 23.646,
+            "externalPeakMB": 3.855,
+            "arrayBuffersPeakMB": 0.273,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 99532800,
+                "heapUsedBytes": 11633960,
+                "heapTotalBytes": 46903296,
+                "externalBytes": 3959995,
+                "arrayBuffersBytes": 220391,
+                "peakRssBytes": 99532800,
+                "peakHeapUsedBytes": 11633960,
+                "peakHeapTotalBytes": 46903296,
+                "peakExternalBytes": 3959995,
+                "peakArrayBuffersBytes": 220391
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 102379520,
+                "heapUsedBytes": 12699312,
+                "heapTotalBytes": 47689728,
+                "externalBytes": 4026580,
+                "arrayBuffersBytes": 285921,
+                "peakRssBytes": 102379520,
+                "peakHeapUsedBytes": 24794176,
+                "peakHeapTotalBytes": 47689728,
+                "peakExternalBytes": 4041882,
+                "peakArrayBuffersBytes": 286080
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 608.5531740000006,
-            "deliveriesPerSec": 21033.49476573429
+            "elapsedMs": 430.71951300000364,
+            "deliveriesPerSec": 29717.715621581072,
+            "rssBaselineMB": 142.742,
+            "rssPeakMB": 142.742,
+            "rssDeltaMB": 0,
+            "heapUsedPeakMB": 33.729,
+            "externalPeakMB": 53.797,
+            "arrayBuffersPeakMB": 4.838,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 149676032,
+                "heapUsedBytes": 10798760,
+                "heapTotalBytes": 80457728,
+                "externalBytes": 56409762,
+                "arrayBuffersBytes": 5072535,
+                "peakRssBytes": 149676032,
+                "peakHeapUsedBytes": 10798760,
+                "peakHeapTotalBytes": 80457728,
+                "peakExternalBytes": 56409762,
+                "peakArrayBuffersBytes": 5072535
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 146227200,
+                "heapUsedBytes": 35367584,
+                "heapTotalBytes": 80457728,
+                "externalBytes": 4036185,
+                "arrayBuffersBytes": 303070,
+                "peakRssBytes": 149676032,
+                "peakHeapUsedBytes": 35367584,
+                "peakHeapTotalBytes": 80457728,
+                "peakExternalBytes": 56409762,
+                "peakArrayBuffersBytes": 5072535
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 376.83549500000663,
-            "deliveriesPerSec": 33967.076270243
+            "elapsedMs": 310.01159900000494,
+            "deliveriesPerSec": 41288.77771440996,
+            "rssBaselineMB": 143.93,
+            "rssPeakMB": 143.934,
+            "rssDeltaMB": 0.004,
+            "heapUsedPeakMB": 32.735,
+            "externalPeakMB": 19.903,
+            "arrayBuffersPeakMB": 0.227,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 150921216,
+                "heapUsedBytes": 10741752,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 20870058,
+                "arrayBuffersBytes": 220287,
+                "peakRssBytes": 150921216,
+                "peakHeapUsedBytes": 10741752,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 20870058,
+                "peakArrayBuffersBytes": 220287
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 150925312,
+                "heapUsedBytes": 34325272,
+                "heapTotalBytes": 80719872,
+                "externalBytes": 3970649,
+                "arrayBuffersBytes": 237534,
+                "peakRssBytes": 150925312,
+                "peakHeapUsedBytes": 34325272,
+                "peakHeapTotalBytes": 80719872,
+                "peakExternalBytes": 20870058,
+                "peakArrayBuffersBytes": 237534
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 250.32877100000042,
-            "deliveriesPerSec": 51132.75613053675
+            "elapsedMs": 273.26034100000106,
+            "deliveriesPerSec": 46841.777160777056,
+            "rssBaselineMB": 195.129,
+            "rssPeakMB": 195.176,
+            "rssDeltaMB": 0.047,
+            "heapUsedPeakMB": 32.83,
+            "externalPeakMB": 3.787,
+            "arrayBuffersPeakMB": 0.227,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 204607488,
+                "heapUsedBytes": 10844736,
+                "heapTotalBytes": 148090880,
+                "externalBytes": 3953450,
+                "arrayBuffersBytes": 220335,
+                "peakRssBytes": 204607488,
+                "peakHeapUsedBytes": 10844736,
+                "peakHeapTotalBytes": 148090880,
+                "peakExternalBytes": 3953450,
+                "peakArrayBuffersBytes": 220335
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 204656640,
+                "heapUsedBytes": 34424592,
+                "heapTotalBytes": 148353024,
+                "externalBytes": 3970697,
+                "arrayBuffersBytes": 237582,
+                "peakRssBytes": 204656640,
+                "peakHeapUsedBytes": 34424592,
+                "peakHeapTotalBytes": 148353024,
+                "peakExternalBytes": 3970697,
+                "peakArrayBuffersBytes": 237582
+              }
+            }
           },
           {
             "clients": 64,
             "messages": 200,
             "deliveries": 12800,
-            "elapsedMs": 345.07158699999854,
-            "deliveriesPerSec": 37093.752375503616
+            "elapsedMs": 357.09823800000595,
+            "deliveriesPerSec": 35844.47817969851,
+            "rssBaselineMB": 196.398,
+            "rssPeakMB": 196.418,
+            "rssDeltaMB": 0.02,
+            "heapUsedPeakMB": 32.701,
+            "externalPeakMB": 3.849,
+            "arrayBuffersPeakMB": 0.289,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 205938688,
+                "heapUsedBytes": 10855848,
+                "heapTotalBytes": 147828736,
+                "externalBytes": 3953458,
+                "arrayBuffersBytes": 220343,
+                "peakRssBytes": 205938688,
+                "peakHeapUsedBytes": 10855848,
+                "peakHeapTotalBytes": 147828736,
+                "peakExternalBytes": 3953458,
+                "peakArrayBuffersBytes": 220343
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 205959168,
+                "heapUsedBytes": 34289560,
+                "heapTotalBytes": 147828736,
+                "externalBytes": 4036241,
+                "arrayBuffersBytes": 303126,
+                "peakRssBytes": 205959168,
+                "peakHeapUsedBytes": 34289560,
+                "peakHeapTotalBytes": 147828736,
+                "peakExternalBytes": 4036241,
+                "peakArrayBuffersBytes": 303126
+              }
+            }
           }
         ],
         "summary": {
           "clients": 64,
           "messages": 200,
           "deliveries": 12800,
-          "elapsedMs": 376.83549500000663,
-          "deliveriesPerSec": 33967.076270243
+          "elapsedMs": 310.01159900000494,
+          "deliveriesPerSec": 41288.77771440996,
+          "rssPeakMB": 143.934,
+          "rssDeltaMB": 0.02,
+          "heapUsedPeakMB": 32.735,
+          "externalPeakMB": 3.855,
+          "arrayBuffersPeakMB": 0.273
+        }
+      },
+      "stressEcho": {
+        "trials": [
+          {
+            "clients": 64,
+            "windowSize": 16,
+            "durationMs": 5000,
+            "ops": 70134,
+            "errors": 0,
+            "elapsedMs": 5015.9715270000015,
+            "opsPerSec": 13982.136784964247,
+            "p50Ms": 67.66917600001034,
+            "p95Ms": 138.8500720000011,
+            "p99Ms": 158.79226400000334,
+            "samples": 50000,
+            "seen": 70134,
+            "rssBaselineMB": 196.418,
+            "rssPeakMB": 197.531,
+            "rssDeltaMB": 1.113,
+            "heapUsedPeakMB": 65.89,
+            "externalPeakMB": 4.704,
+            "arrayBuffersPeakMB": 1.144,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 205959168,
+                "heapUsedBytes": 34421224,
+                "heapTotalBytes": 147828736,
+                "externalBytes": 4036241,
+                "arrayBuffersBytes": 303126,
+                "peakRssBytes": 205959168,
+                "peakHeapUsedBytes": 34421224,
+                "peakHeapTotalBytes": 147828736,
+                "peakExternalBytes": 4036241,
+                "peakArrayBuffersBytes": 303126
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 207126528,
+                "heapUsedBytes": 31277328,
+                "heapTotalBytes": 148615168,
+                "externalBytes": 4312557,
+                "arrayBuffersBytes": 579442,
+                "peakRssBytes": 207126528,
+                "peakHeapUsedBytes": 69090888,
+                "peakHeapTotalBytes": 148615168,
+                "peakExternalBytes": 4932697,
+                "peakArrayBuffersBytes": 1199582
+              }
+            }
+          },
+          {
+            "clients": 64,
+            "windowSize": 16,
+            "durationMs": 5000,
+            "ops": 68000,
+            "errors": 0,
+            "elapsedMs": 5036.92779799999,
+            "opsPerSec": 13500.292783033483,
+            "p50Ms": 62.00858100000187,
+            "p95Ms": 180.89690900000278,
+            "p99Ms": 241.1792909999931,
+            "samples": 50000,
+            "seen": 68000,
+            "rssBaselineMB": 207.336,
+            "rssPeakMB": 207.359,
+            "rssDeltaMB": 0.023,
+            "heapUsedPeakMB": 67.174,
+            "externalPeakMB": 4.696,
+            "arrayBuffersPeakMB": 1.113,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 217407488,
+                "heapUsedBytes": 14440616,
+                "heapTotalBytes": 152547328,
+                "externalBytes": 3955180,
+                "arrayBuffersBytes": 222065,
+                "peakRssBytes": 217407488,
+                "peakHeapUsedBytes": 14440616,
+                "peakHeapTotalBytes": 152547328,
+                "peakExternalBytes": 3955180,
+                "peakArrayBuffersBytes": 222065
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 217432064,
+                "heapUsedBytes": 47553024,
+                "heapTotalBytes": 152547328,
+                "externalBytes": 4607680,
+                "arrayBuffersBytes": 874565,
+                "peakRssBytes": 217432064,
+                "peakHeapUsedBytes": 70436824,
+                "peakHeapTotalBytes": 152547328,
+                "peakExternalBytes": 4923724,
+                "peakArrayBuffersBytes": 1167541
+              }
+            }
+          },
+          {
+            "clients": 64,
+            "windowSize": 16,
+            "durationMs": 5000,
+            "ops": 71070,
+            "errors": 0,
+            "elapsedMs": 5077.625585000002,
+            "opsPerSec": 13996.699601079385,
+            "p50Ms": 63.68672099999094,
+            "p95Ms": 163.14850700000534,
+            "p99Ms": 192.62111999999615,
+            "samples": 50000,
+            "seen": 71070,
+            "rssBaselineMB": 207.848,
+            "rssPeakMB": 207.969,
+            "rssDeltaMB": 0.121,
+            "heapUsedPeakMB": 75.406,
+            "externalPeakMB": 4.921,
+            "arrayBuffersPeakMB": 1.347,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 217944064,
+                "heapUsedBytes": 62306112,
+                "heapTotalBytes": 154644480,
+                "externalBytes": 4289035,
+                "arrayBuffersBytes": 555920,
+                "peakRssBytes": 217944064,
+                "peakHeapUsedBytes": 62306112,
+                "peakHeapTotalBytes": 154644480,
+                "peakExternalBytes": 4289035,
+                "peakArrayBuffersBytes": 555920
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 218071040,
+                "heapUsedBytes": 60006608,
+                "heapTotalBytes": 155430912,
+                "externalBytes": 4899334,
+                "arrayBuffersBytes": 1166219,
+                "peakRssBytes": 218071040,
+                "peakHeapUsedBytes": 79068448,
+                "peakHeapTotalBytes": 155430912,
+                "peakExternalBytes": 5160080,
+                "peakArrayBuffersBytes": 1412144
+              }
+            }
+          }
+        ],
+        "summary": {
+          "clients": 64,
+          "windowSize": 16,
+          "durationMs": 5000,
+          "ops": 70134,
+          "errors": 0,
+          "elapsedMs": 5036.92779799999,
+          "opsPerSec": 13982.136784964247,
+          "p50Ms": 63.68672099999094,
+          "p95Ms": 163.14850700000534,
+          "p99Ms": 192.62111999999615,
+          "seen": 70134,
+          "rssPeakMB": 207.359,
+          "rssDeltaMB": 0.121,
+          "heapUsedPeakMB": 67.174,
+          "externalPeakMB": 4.704,
+          "arrayBuffersPeakMB": 1.144
+        }
+      },
+      "stressBroadcast": {
+        "trials": [
+          {
+            "clients": 128,
+            "messages": 500,
+            "deliveries": 64000,
+            "elapsedMs": 1791.0922649999993,
+            "deliveriesPerSec": 35732.385902520786,
+            "rssBaselineMB": 197.531,
+            "rssPeakMB": 207.391,
+            "rssDeltaMB": 9.859,
+            "heapUsedPeakMB": 53.907,
+            "externalPeakMB": 4.147,
+            "arrayBuffersPeakMB": 0.587,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 207126528,
+                "heapUsedBytes": 31292424,
+                "heapTotalBytes": 148615168,
+                "externalBytes": 4312557,
+                "arrayBuffersBytes": 579442,
+                "peakRssBytes": 207126528,
+                "peakHeapUsedBytes": 31292424,
+                "peakHeapTotalBytes": 148615168,
+                "peakExternalBytes": 4312557,
+                "peakArrayBuffersBytes": 579442
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 217407488,
+                "heapUsedBytes": 13923600,
+                "heapTotalBytes": 152547328,
+                "externalBytes": 3955180,
+                "arrayBuffersBytes": 222065,
+                "peakRssBytes": 217464832,
+                "peakHeapUsedBytes": 56525608,
+                "peakHeapTotalBytes": 160149504,
+                "peakExternalBytes": 4348437,
+                "peakArrayBuffersBytes": 615322
+              }
+            }
+          },
+          {
+            "clients": 128,
+            "messages": 500,
+            "deliveries": 64000,
+            "elapsedMs": 1863.4642999999924,
+            "deliveriesPerSec": 34344.63434582581,
+            "rssBaselineMB": 207.359,
+            "rssPeakMB": 207.828,
+            "rssDeltaMB": 0.469,
+            "heapUsedPeakMB": 58.948,
+            "externalPeakMB": 4.429,
+            "arrayBuffersPeakMB": 0.869,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 217432064,
+                "heapUsedBytes": 47567200,
+                "heapTotalBytes": 152547328,
+                "externalBytes": 4607680,
+                "arrayBuffersBytes": 874565,
+                "peakRssBytes": 217432064,
+                "peakHeapUsedBytes": 47567200,
+                "peakHeapTotalBytes": 152547328,
+                "peakExternalBytes": 4607680,
+                "peakArrayBuffersBytes": 874565
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 217923584,
+                "heapUsedBytes": 61811808,
+                "heapTotalBytes": 154644480,
+                "externalBytes": 4289035,
+                "arrayBuffersBytes": 555920,
+                "peakRssBytes": 217923584,
+                "peakHeapUsedBytes": 61811808,
+                "peakHeapTotalBytes": 154644480,
+                "peakExternalBytes": 4644160,
+                "peakArrayBuffersBytes": 911045
+              }
+            }
+          },
+          {
+            "clients": 128,
+            "messages": 500,
+            "deliveries": 64000,
+            "elapsedMs": 2187.096655000001,
+            "deliveriesPerSec": 29262.538467921513,
+            "rssBaselineMB": 207.969,
+            "rssPeakMB": 208.004,
+            "rssDeltaMB": 0.035,
+            "heapUsedPeakMB": 66.623,
+            "externalPeakMB": 4.707,
+            "arrayBuffersPeakMB": 1.147,
+            "memory": {
+              "before": {
+                "server": "node",
+                "rssBytes": 218071040,
+                "heapUsedBytes": 60020936,
+                "heapTotalBytes": 155430912,
+                "externalBytes": 4899334,
+                "arrayBuffersBytes": 1166219,
+                "peakRssBytes": 218071040,
+                "peakHeapUsedBytes": 60020936,
+                "peakHeapTotalBytes": 155430912,
+                "peakExternalBytes": 4899334,
+                "peakArrayBuffersBytes": 1166219
+              },
+              "after": {
+                "server": "node",
+                "rssBytes": 218107904,
+                "heapUsedBytes": 69859168,
+                "heapTotalBytes": 158576640,
+                "externalBytes": 4491818,
+                "arrayBuffersBytes": 758703,
+                "peakRssBytes": 218107904,
+                "peakHeapUsedBytes": 69859168,
+                "peakHeapTotalBytes": 158576640,
+                "peakExternalBytes": 4935814,
+                "peakArrayBuffersBytes": 1202699
+              }
+            }
+          }
+        ],
+        "summary": {
+          "clients": 128,
+          "messages": 500,
+          "deliveries": 64000,
+          "elapsedMs": 1863.4642999999924,
+          "deliveriesPerSec": 34344.63434582581,
+          "rssPeakMB": 207.828,
+          "rssDeltaMB": 0.469,
+          "heapUsedPeakMB": 58.948,
+          "externalPeakMB": 4.429,
+          "arrayBuffersPeakMB": 0.869
         }
       }
     }

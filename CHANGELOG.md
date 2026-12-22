@@ -7,7 +7,7 @@
 ### 性能
 
 - P0 热路径优化：WebSocket 收/发缓冲复用与分片池化、Socket.IO 文本简单 JSON 快速解析/直接序列化（移除重复 JSON DOM 往返）、发送队列快速路径、事件分发与异步层精简、二进制附件减少重复拷贝。
-- 基准扩展：新增 64KiB 文本/64KiB 二进制 echo 场景及 `--server`/`--trials` 选项；同机相邻对照中单连接 echo 吞吐 +33%（p99 -20%）、4KiB +10%、64KiB 二进制 echo +29%、64 客户端广播 +20%（本机负载波动较大，详见 `docs/PERFORMANCE.md`）。
+- 基准扩展：新增 64KiB 文本/64KiB 二进制 echo、持续 5 秒 64 并发压力 echo、128 客户端压力广播、服务端内存采样（RSS/GC/堆/分配），以及 `--server`/`--trials` 选项；完整吞吐、内存与压力对比见 `docs/PERFORMANCE.md` 与 `benchmarks/results/benchmark-latest.json`。
 
 ## [1.0.1] - 2026-12-21
 

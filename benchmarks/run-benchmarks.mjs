@@ -45,6 +45,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nowMs = () => performance.now();
 const buffersEqual = (actual, expected) =>
   Buffer.isBuffer(actual) && Buffer.isBuffer(expected) && actual.equals(expected);
+const bytesToMB = (value) => Number((value / (1024 * 1024)).toFixed(3));
 const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -182,6 +183,46 @@ async function closeSockets(sockets) {
   if (sockets.length > 0) await sleep(25);
 }
 
+async function requestMemory(port, reset) {
+  const response = await fetch(
+    `http://127.0.0.1:${port}/bench-memory${reset ? "?reset=true" : ""}`,
+    { signal: AbortSignal.timeout(5000) },
+  );
+  if (!response.ok) {
+    throw new Error(`bench-memory HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+async function measureMemory(port, kind, run) {
+  const before = await requestMemory(port, true);
+  const result = await run();
+  const after = await requestMemory(port, false);
+  const baselineRssBytes = before.rssBytes ?? 0;
+  const peakRssBytes = after.peakRssBytes ?? after.rssBytes ?? baselineRssBytes;
+  const memory = {
+    rssBaselineMB: bytesToMB(baselineRssBytes),
+    rssPeakMB: bytesToMB(peakRssBytes),
+    rssDeltaMB: bytesToMB(Math.max(0, peakRssBytes - baselineRssBytes)),
+  };
+  if (kind === "csharp") {
+    memory.gcHeapPeakMB = bytesToMB(after.peakGcHeapBytes ?? after.gcHeapBytes ?? 0);
+    memory.allocatedMB = bytesToMB(after.allocatedBytes ?? 0);
+    memory.gcCollections = [
+      after.gen0Collections ?? 0,
+      after.gen1Collections ?? 0,
+      after.gen2Collections ?? 0,
+    ];
+  } else {
+    memory.heapUsedPeakMB = bytesToMB(after.peakHeapUsedBytes ?? after.heapUsedBytes ?? 0);
+    memory.externalPeakMB = bytesToMB(after.peakExternalBytes ?? after.externalBytes ?? 0);
+    memory.arrayBuffersPeakMB = bytesToMB(
+      after.peakArrayBuffersBytes ?? after.arrayBuffersBytes ?? 0,
+    );
+  }
+  return { ...result, ...memory, memory: { before, after } };
+}
+
 async function handshakeTrial(port, count = 200) {
   let sockets = [];
   try {
@@ -285,6 +326,120 @@ async function echoLoadTrial(
   }
 }
 
+function createLatencySampler(limit = 50000) {
+  const values = [];
+  let seen = 0;
+  let seed = 0x9e3779b9;
+  const random = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+  return {
+    add(value) {
+      seen += 1;
+      if (values.length < limit) {
+        values.push(value);
+        return;
+      }
+      const index = Math.floor(random() * seen);
+      if (index < limit) values[index] = value;
+    },
+    summary() {
+      const sorted = [...values].sort((a, b) => a - b);
+      return {
+        p50Ms: percentile(sorted, 50),
+        p95Ms: percentile(sorted, 95),
+        p99Ms: percentile(sorted, 99),
+        samples: sorted.length,
+        seen,
+      };
+    },
+  };
+}
+
+async function stressEchoTrial(
+  port,
+  { clients = 64, windowSize = 16, durationMs = 5000, payload = "s".repeat(64) } = {},
+) {
+  const sockets = await Promise.all(Array.from({ length: clients }, () => connectClient(port)));
+  const sampler = createLatencySampler(50000);
+  let completed = 0;
+  let errors = 0;
+  let elapsedMs = 0;
+  const started = nowMs();
+  const deadline = started + durationMs;
+  let safetyTimer = null;
+  const safety = new Promise((_, reject) => {
+    safetyTimer = setTimeout(
+      () => reject(new Error("stress echo timeout")),
+      durationMs + 15000,
+    );
+  });
+  try {
+    await Promise.race([
+      Promise.all(
+        sockets.map(
+          (socket) =>
+            new Promise((resolve) => {
+              let inFlight = 0;
+              let stopped = false;
+              const finishIfIdle = () => {
+                if (!stopped && inFlight === 0 && nowMs() >= deadline) {
+                  stopped = true;
+                  resolve();
+                }
+              };
+              const sendOne = () => {
+                if (stopped) return;
+                if (nowMs() >= deadline) {
+                  finishIfIdle();
+                  return;
+                }
+                inFlight += 1;
+                const t0 = nowMs();
+                socket.emit("echo", payload, (response) => {
+                  inFlight -= 1;
+                  completed += 1;
+                  sampler.add(nowMs() - t0);
+                  if (response !== payload) errors += 1;
+                  if (nowMs() >= deadline) {
+                    if (inFlight === 0) {
+                      stopped = true;
+                      resolve();
+                    }
+                    return;
+                  }
+                  sendOne();
+                });
+              };
+              for (let i = 0; i < Math.min(windowSize, 64); i += 1) sendOne();
+              finishIfIdle();
+            }),
+        ),
+      ),
+      safety,
+    ]);
+    elapsedMs = nowMs() - started;
+  } finally {
+    clearTimeout(safetyTimer);
+    await closeSockets(sockets);
+  }
+
+  const latency = sampler.summary();
+  return {
+    clients,
+    windowSize,
+    durationMs,
+    ops: completed,
+    errors,
+    elapsedMs,
+    opsPerSec: completed / (elapsedMs / 1000),
+    ...latency,
+  };
+}
+
 async function broadcastTrial(port, { clients, messages, payload }) {
   const sockets = await Promise.all(Array.from({ length: clients }, () => connectClient(port)));
   try {
@@ -326,7 +481,12 @@ async function broadcastTrial(port, { clients, messages, payload }) {
 function summarize(trials, keys) {
   const summary = {};
   for (const key of keys) {
-    summary[key] = median(trials.map((trial) => trial[key]));
+    const values = trials
+      .map((trial) => trial[key])
+      .filter((value) => typeof value === "number" && Number.isFinite(value));
+    if (values.length > 0) {
+      summary[key] = median(values);
+    }
   }
   return summary;
 }
@@ -349,7 +509,14 @@ async function benchmarkServer(kind) {
       compare: buffersEqual,
     });
     await broadcastTrial(port, { clients: 32, messages: 50, payload: "w".repeat(32) });
+    await stressEchoTrial(port, {
+      clients: 8,
+      windowSize: 8,
+      durationMs: 300,
+      payload: "w".repeat(64),
+    });
 
+    const runMeasured = (run) => measureMemory(port, kind, run);
     const handshake = [];
     const latency = [];
     const echo64 = [];
@@ -357,54 +524,134 @@ async function benchmarkServer(kind) {
     const echo64k = [];
     const echoBinary64k = [];
     const broadcast = [];
+    const stressEcho = [];
+    const stressBroadcast = [];
 
     for (let i = 0; i < TRIALS; i += 1) {
-      handshake.push(await handshakeTrial(port, 200));
-      latency.push(await echoLatencyTrial(port, "x".repeat(64), 2000));
-      echo64.push(await echoLoadTrial(port, { clients: 32, windowSize: 32, totalOps: 48000, payload: "x".repeat(64) }));
-      echo4k.push(await echoLoadTrial(port, { clients: 16, windowSize: 16, totalOps: 8000, payload: "y".repeat(4096) }));
-      echo64k.push(await echoLoadTrial(port, { clients: 8, windowSize: 8, totalOps: 800, payload: "z".repeat(64 * 1024) }));
-      echoBinary64k.push(
-        await echoLoadTrial(port, {
-          clients: 8,
-          windowSize: 8,
-          totalOps: 400,
-          payload: Buffer.alloc(64 * 1024, 0x62),
-          compare: buffersEqual,
-        }),
+      handshake.push(await runMeasured(() => handshakeTrial(port, 200)));
+      latency.push(await runMeasured(() => echoLatencyTrial(port, "x".repeat(64), 2000)));
+      echo64.push(
+        await runMeasured(() =>
+          echoLoadTrial(port, {
+            clients: 32,
+            windowSize: 32,
+            totalOps: 48000,
+            payload: "x".repeat(64),
+          }),
+        ),
       );
-      broadcast.push(await broadcastTrial(port, { clients: 64, messages: 200, payload: "b".repeat(128) }));
+      echo4k.push(
+        await runMeasured(() =>
+          echoLoadTrial(port, {
+            clients: 16,
+            windowSize: 16,
+            totalOps: 8000,
+            payload: "y".repeat(4096),
+          }),
+        ),
+      );
+      echo64k.push(
+        await runMeasured(() =>
+          echoLoadTrial(port, {
+            clients: 8,
+            windowSize: 8,
+            totalOps: 800,
+            payload: "z".repeat(64 * 1024),
+          }),
+        ),
+      );
+      echoBinary64k.push(
+        await runMeasured(() =>
+          echoLoadTrial(port, {
+            clients: 8,
+            windowSize: 8,
+            totalOps: 400,
+            payload: Buffer.alloc(64 * 1024, 0x62),
+            compare: buffersEqual,
+          }),
+        ),
+      );
+      broadcast.push(
+        await runMeasured(() =>
+          broadcastTrial(port, {
+            clients: 64,
+            messages: 200,
+            payload: "b".repeat(128),
+          }),
+        ),
+      );
       console.log(`[benchmark] ${kind} trial ${i + 1}/${TRIALS} complete`);
     }
 
+    const stressTrials = Math.min(TRIALS, 3);
+    for (let i = 0; i < stressTrials; i += 1) {
+      stressEcho.push(
+        await runMeasured(() =>
+          stressEchoTrial(port, {
+            clients: 64,
+            windowSize: 16,
+            durationMs: 5000,
+            payload: "s".repeat(64),
+          }),
+        ),
+      );
+      stressBroadcast.push(
+        await runMeasured(() =>
+          broadcastTrial(port, {
+            clients: 128,
+            messages: 500,
+            payload: "p".repeat(256),
+          }),
+        ),
+      );
+      console.log(`[benchmark] ${kind} stress trial ${i + 1}/${stressTrials} complete`);
+    }
+
+    const memoryKeys = [
+      "rssPeakMB",
+      "rssDeltaMB",
+      "gcHeapPeakMB",
+      "allocatedMB",
+      "heapUsedPeakMB",
+      "externalPeakMB",
+      "arrayBuffersPeakMB",
+    ];
     return {
       handshake: {
         trials: handshake,
-        summary: summarize(handshake, ["count", "elapsedMs", "connectionsPerSec"]),
+        summary: summarize(handshake, ["count", "elapsedMs", "connectionsPerSec", ...memoryKeys]),
       },
       echoLatency: {
         trials: latency,
-        summary: summarize(latency, ["ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+        summary: summarize(latency, ["ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
       },
       echo64B: {
         trials: echo64,
-        summary: summarize(echo64, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+        summary: summarize(echo64, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
       },
       echo4KiB: {
         trials: echo4k,
-        summary: summarize(echo4k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+        summary: summarize(echo4k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
       },
       echo64KiB: {
         trials: echo64k,
-        summary: summarize(echo64k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+        summary: summarize(echo64k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
       },
       echoBinary64KiB: {
         trials: echoBinary64k,
-        summary: summarize(echoBinary64k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms"]),
+        summary: summarize(echoBinary64k, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
       },
       broadcast: {
         trials: broadcast,
-        summary: summarize(broadcast, ["clients", "messages", "deliveries", "elapsedMs", "deliveriesPerSec"]),
+        summary: summarize(broadcast, ["clients", "messages", "deliveries", "elapsedMs", "deliveriesPerSec", ...memoryKeys]),
+      },
+      stressEcho: {
+        trials: stressEcho,
+        summary: summarize(stressEcho, ["clients", "windowSize", "durationMs", "ops", "errors", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", "seen", ...memoryKeys]),
+      },
+      stressBroadcast: {
+        trials: stressBroadcast,
+        summary: summarize(stressBroadcast, ["clients", "messages", "deliveries", "elapsedMs", "deliveriesPerSec", ...memoryKeys]),
       },
     };
   } finally {
@@ -457,10 +704,13 @@ async function main() {
       gitBaseCommit: gitHead.stdout,
       gitDirty: gitStatus.stdout.length > 0,
       trials: TRIALS,
+      stressTrials: Math.min(TRIALS, 3),
       transport: "websocket",
       endpoint: "127.0.0.1 (loopback)",
       compression: "disabled (perMessageDeflate/httpCompression false)",
       maxHttpBufferSize: 1_000_000,
+      memoryMeasurement:
+        "server-side /bench-memory baseline/peak sampling every 50ms: C# Environment.WorkingSet + GC counters; Node process.memoryUsage()",
     },
     workloads: {
       handshake: "200 concurrent WebSocket Socket.IO connections; time from first connect() call until all connected",
@@ -470,6 +720,8 @@ async function main() {
       echo64KiB: "8 clients, window 8 in-flight, 800 total echo ACK round trips, 64 KiB string payload",
       echoBinary64KiB: "8 clients, window 8 in-flight, 400 total echo ACK round trips, 64 KiB binary payload",
       broadcast: "64 clients joined room 'bench', 1 trigger emits 200 room broadcasts; time until all 12800 deliveries observed",
+      stressEcho: "64 clients, window 16 in-flight, sustained 5-second echo ACK flood, 64-byte string payload; records ops/s, errors and latency samples",
+      stressBroadcast: "128 clients joined room 'bench', 1 trigger emits 500 room broadcasts (64000 deliveries), 256-byte payload",
     },
     results,
   };
@@ -477,15 +729,19 @@ async function main() {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
 
+  const memoryText = (summary) =>
+    `rssPeak=${summary.rssPeakMB.toFixed(1)} MB (+${summary.rssDeltaMB.toFixed(1)} MB)`;
   const printSummary = (label, data) => {
     console.log(`\n[${label}]`);
-    console.log(`handshake: ${data.handshake.summary.connectionsPerSec.toFixed(1)} conn/s (${data.handshake.summary.elapsedMs.toFixed(1)} ms)`);
-    console.log(`echoLatency: p50=${data.echoLatency.summary.p50Ms.toFixed(3)} ms p95=${data.echoLatency.summary.p95Ms.toFixed(3)} ms p99=${data.echoLatency.summary.p99Ms.toFixed(3)} ms, ${data.echoLatency.summary.opsPerSec.toFixed(0)} ops/s`);
-    console.log(`echo64B: ${data.echo64B.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64B.summary.p50Ms.toFixed(3)} ms p95=${data.echo64B.summary.p95Ms.toFixed(3)} ms p99=${data.echo64B.summary.p99Ms.toFixed(3)} ms`);
-    console.log(`echo4KiB: ${data.echo4KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo4KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo4KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo4KiB.summary.p99Ms.toFixed(3)} ms`);
-    console.log(`echo64KiB: ${data.echo64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo64KiB.summary.p99Ms.toFixed(3)} ms`);
-    console.log(`echoBinary64KiB: ${data.echoBinary64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echoBinary64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echoBinary64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echoBinary64KiB.summary.p99Ms.toFixed(3)} ms`);
-    console.log(`broadcast: ${data.broadcast.summary.deliveriesPerSec.toFixed(0)} deliveries/s (${data.broadcast.summary.elapsedMs.toFixed(1)} ms)`);
+    console.log(`handshake: ${data.handshake.summary.connectionsPerSec.toFixed(1)} conn/s (${data.handshake.summary.elapsedMs.toFixed(1)} ms), ${memoryText(data.handshake.summary)}`);
+    console.log(`echoLatency: p50=${data.echoLatency.summary.p50Ms.toFixed(3)} ms p95=${data.echoLatency.summary.p95Ms.toFixed(3)} ms p99=${data.echoLatency.summary.p99Ms.toFixed(3)} ms, ${data.echoLatency.summary.opsPerSec.toFixed(0)} ops/s, ${memoryText(data.echoLatency.summary)}`);
+    console.log(`echo64B: ${data.echo64B.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64B.summary.p50Ms.toFixed(3)} ms p95=${data.echo64B.summary.p95Ms.toFixed(3)} ms p99=${data.echo64B.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echo64B.summary)}`);
+    console.log(`echo4KiB: ${data.echo4KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo4KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo4KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo4KiB.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echo4KiB.summary)}`);
+    console.log(`echo64KiB: ${data.echo64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo64KiB.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echo64KiB.summary)}`);
+    console.log(`echoBinary64KiB: ${data.echoBinary64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echoBinary64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echoBinary64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echoBinary64KiB.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echoBinary64KiB.summary)}`);
+    console.log(`broadcast: ${data.broadcast.summary.deliveriesPerSec.toFixed(0)} deliveries/s (${data.broadcast.summary.elapsedMs.toFixed(1)} ms), ${memoryText(data.broadcast.summary)}`);
+    console.log(`stressEcho: ${data.stressEcho.summary.opsPerSec.toFixed(0)} ops/s, errors=${data.stressEcho.summary.errors}, p50=${data.stressEcho.summary.p50Ms.toFixed(3)} ms p95=${data.stressEcho.summary.p95Ms.toFixed(3)} ms p99=${data.stressEcho.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.stressEcho.summary)}`);
+    console.log(`stressBroadcast: ${data.stressBroadcast.summary.deliveriesPerSec.toFixed(0)} deliveries/s (${data.stressBroadcast.summary.elapsedMs.toFixed(1)} ms), ${memoryText(data.stressBroadcast.summary)}`);
   };
   if (results.csharp) printSummary("C# (.NET 10)", results.csharp);
   if (results.node) printSummary("Node.js (socket.io 4.8.4)", results.node);
