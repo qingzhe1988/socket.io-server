@@ -62,7 +62,7 @@ public partial class SocketIoServer
     private void WireEngine(EngineIoServer engine)
     {
         engine.ConnectionOpened += OnEngineConnectionOpened;
-        engine.PacketReceived += OnEnginePacketReceived;
+        engine.PacketTypeObserved += OnEnginePacketTypeObserved;
         engine.ConnectionClosed += OnEngineConnectionClosed;
         engine.ConnectionError += OnEngineConnectionError;
     }
@@ -75,7 +75,7 @@ public partial class SocketIoServer
         }
 
         _engine.ConnectionOpened -= OnEngineConnectionOpened;
-        _engine.PacketReceived -= OnEnginePacketReceived;
+        _engine.PacketTypeObserved -= OnEnginePacketTypeObserved;
         _engine.ConnectionClosed -= OnEngineConnectionClosed;
         _engine.ConnectionError -= OnEngineConnectionError;
     }
@@ -88,9 +88,9 @@ public partial class SocketIoServer
         }
     }
 
-    private void OnEnginePacketReceived(EngineIoConnection connection, EngineIoPacket packet)
+    private void OnEnginePacketTypeObserved(EngineIoConnection connection, EngineIoPacketType type)
     {
-        if (packet.Type == EngineIoPacketType.Message)
+        if (type == EngineIoPacketType.Message)
         {
             _ = EnsureClientForConnection(connection);
         }

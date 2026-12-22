@@ -365,7 +365,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 
 ## 性能对比
 
-与 Node.js `socket.io` 4.8.4 在同一台开发机、相同 WebSocket echo/广播场景下的本地 microbenchmark、内存与压力测试结果见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)。摘要：1.1.0 P0 热路径优化后，本轮 .NET 在并发 64B/4KiB/64KiB 二进制 echo、持续压力 echo（64 并发 5 秒）与压力广播（128 客户端）上领先；单连接 echo 吞吐低于 Node（p50/p95/p99 本轮也偏高），64KiB 文本 echo 略低于 Node；进程 RSS 峰值各场景均低于 Node（.NET 最高约 152 MB，Node 约 208 MB），但大载荷文本的 GC 累计分配仍偏高。结果受单机客户端竞争、系统负载和平台影响，详见文档与 `benchmarks/results/benchmark-latest.json`。复现：`npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`（支持 `--server csharp|node|both`、`--trials N`）。
+与 Node.js `socket.io` 4.8.4 在同一台开发机、相同 WebSocket echo/广播场景下的本地 microbenchmark、内存与压力测试结果见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)。摘要：1.1.0 P0 + byte-first 文本管线后，本轮 .NET 在握手、并发 64B/4KiB/64KiB 文本与二进制 echo、64 客户端广播及持续压力 echo/广播上领先（1.5×–3.3×），单连接 echo 吞吐略低于 Node（2568 vs 2759 ops/s，p50 0.206 vs 0.188 ms）；RSS 峰值除 64B echo 基本持平外整体低于 Node（.NET 109–156 MB vs Node 131–204 MB），4KiB/64KiB 文本 GC 累计分配较上一版下降约 68%–69%。结果受单机客户端竞争、系统负载和平台影响，详见文档与 `benchmarks/results/benchmark-latest.json`。复现：`npm ci --prefix tests/interop && node benchmarks/run-benchmarks.mjs`（支持 `--server csharp|node|both`、`--trials N`）。
 
 ## 构建、测试与前提
 

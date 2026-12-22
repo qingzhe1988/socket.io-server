@@ -39,13 +39,15 @@ public partial class SocketIoSocket
             return;
         }
 
-        var encoded = EncodeBroadcastPacket(packet, packet.Id);
+        var (eventName, args, @namespace) = PrepareBroadcastPacket(packet);
         if (!CanSend())
         {
             return;
         }
 
-        await _client!.SendEncodedAsync(encoded, cancellationToken).ConfigureAwait(false);
+        await _client!
+            .SendEventUtf8Async(eventName, args, @namespace, packet.Id, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task DeliverBroadcastWithAckAsync(
@@ -62,7 +64,7 @@ public partial class SocketIoSocket
         }
 
         var ackId = packet.Id ?? AllocateAckId();
-        var encoded = EncodeBroadcastPacket(packet, ackId);
+        var (eventName, args, @namespace) = PrepareBroadcastPacket(packet);
         RegisterBroadcastAck(ackId, ack);
         if (!CanSend())
         {
@@ -72,7 +74,9 @@ public partial class SocketIoSocket
 
         try
         {
-            await _client!.SendEncodedAsync(encoded, cancellationToken).ConfigureAwait(false);
+            await _client!
+                .SendEventUtf8Async(eventName, args, @namespace, ackId, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch
         {
@@ -81,7 +85,8 @@ public partial class SocketIoSocket
         }
     }
 
-    private SocketIoEncodedPacket EncodeBroadcastPacket(AdapterBroadcastPacket packet, int? ackId)
+    private (string EventName, object?[] Args, string Namespace) PrepareBroadcastPacket(
+        AdapterBroadcastPacket packet)
     {
         var data = packet.Data ?? Array.Empty<object?>();
         var eventName = data.Length > 0 ? NormalizeEventName(data[0]) : null;
@@ -106,7 +111,7 @@ public partial class SocketIoSocket
         var @namespace = string.IsNullOrEmpty(packet.Namespace)
             ? EffectiveNamespace()
             : packet.Namespace;
-        return BinaryEncoder.EncodeEvent(eventName, args, @namespace, ackId);
+        return (eventName, args, @namespace);
     }
 
     private void RegisterBroadcastAck(int ackId, Func<object?[], Task> callback)

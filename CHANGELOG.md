@@ -7,6 +7,7 @@
 ### 性能
 
 - P0 热路径优化：WebSocket 收/发缓冲复用与分片池化、Socket.IO 文本简单 JSON 快速解析/直接序列化（移除重复 JSON DOM 往返）、发送队列快速路径、事件分发与异步层精简、二进制附件减少重复拷贝。
+- byte-first 文本管线：WebSocket 文本帧以 UTF-8 字节传递到 Engine.IO/Socket.IO 解析（复杂/转义/Unicode 负载回退 `JsonDocument.Parse(ReadOnlyMemory<byte>)`，二进制/控制包回退旧路径），简单 EVENT/ACK 直接写入含 Engine.IO 前缀的池化 UTF-8 字节帧发送；移除默认 `PacketReceived` 转发的整帧物化与出站 JSON/header 中间字符串；4KiB/64KiB 文本 echo GC 累计分配下降约 68%–69%，压力 echo -48%，压力广播 -79%（详见 `docs/PERFORMANCE.md`）。新增 byte-first 入站/出站等价性测试（测试基线 622 项）。
 - 基准扩展：新增 64KiB 文本/64KiB 二进制 echo、持续 5 秒 64 并发压力 echo、128 客户端压力广播、服务端内存采样（RSS/GC/堆/分配），以及 `--server`/`--trials` 选项；完整吞吐、内存与压力对比见 `docs/PERFORMANCE.md` 与 `benchmarks/results/benchmark-latest.json`。
 
 ## [1.0.1] - 2026-12-21
