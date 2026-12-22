@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using System.Text.Unicode;
 using SocketIo.Protocol.Abstractions;
 using SocketIo.Protocol.EngineIo;
 
@@ -11,7 +12,7 @@ namespace SocketIo.Protocol.AspNetCore;
 /// payload bound while receiving (counting wire bytes: UTF-8 text including the Engine.IO type
 /// digit, raw binary length) and rejects malformed UTF-8 text with the Node/ws close codes.
 /// </summary>
-internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineIoWebSocketTextSender
+internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineIoWebSocketTextSender, IEngineIoWebSocketUtf8FrameSender
 {
     private const int ReceiveBufferSize = 8 * 1024;
 
@@ -164,17 +165,12 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineI
     {
         if (messageType == System.Net.WebSockets.WebSocketMessageType.Text)
         {
-            string text;
-            try
-            {
-                text = _strictUtf8.GetString(payload.Span);
-            }
-            catch (DecoderFallbackException)
+            if (!Utf8.IsValid(payload.Span))
             {
                 throw await CloseAndCreateInvalidUtf8ExceptionAsync().ConfigureAwait(false);
             }
 
-            return EngineIoWebSocketMessage.FromText(text);
+            return EngineIoWebSocketMessage.FromUtf8Text(payload.ToArray());
         }
 
         return EngineIoWebSocketMessage.FromBinary(payload.ToArray());
@@ -268,6 +264,9 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineI
             ArrayPool<byte>.Shared.Return(buffer);
         }
     }
+
+    public Task SendUtf8TextFrameAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken = default) =>
+        SendAsync(frame, System.Net.WebSockets.WebSocketMessageType.Text, cancellationToken);
 
     public Task SendBinaryAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default) =>
         SendAsync(data, System.Net.WebSockets.WebSocketMessageType.Binary, cancellationToken);

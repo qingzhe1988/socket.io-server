@@ -718,7 +718,9 @@ public sealed class PollingTransport : IEngineIoConnectionTransport, IAsyncDispo
             await errorTask.ConfigureAwait(false);
         }
 
-        return CreateEmptyResponse(abort.StatusCode, request);
+        var response = CreateEmptyResponse(abort.StatusCode, request);
+        response.Headers["Connection"] = "close";
+        return response;
     }
 
     private bool DetachPost(PostOperation operation)

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SocketIo.Protocol.Abstractions;
@@ -72,6 +73,28 @@ public sealed class BinaryReconstructor
     /// Plaintext arrived during reconstruction, the packet is malformed, or its attachment count exceeds
     /// the limit. Pending reconstruction state is cleared on error.
     /// </exception>
+    internal SocketIoDecodedPacket? AddUtf8(ReadOnlyMemory<byte> raw)
+    {
+        if (_pendingHeader is not null)
+        {
+            Reset();
+            throw new SocketIoParseException("got plaintext data when reconstructing a packet");
+        }
+
+        if (raw.IsEmpty)
+        {
+            return AddText(string.Empty);
+        }
+
+        var first = raw.Span[0];
+        if (first is (byte)'2' or (byte)'3')
+        {
+            return SocketIoParser.DecodeEventOrAckUtf8(raw, MaxAttachments);
+        }
+
+        return AddText(Encoding.UTF8.GetString(raw.Span));
+    }
+
     public SocketIoDecodedPacket? AddText(string raw)
     {
         ArgumentNullException.ThrowIfNull(raw);

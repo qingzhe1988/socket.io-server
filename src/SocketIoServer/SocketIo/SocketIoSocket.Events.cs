@@ -132,17 +132,19 @@ public partial class SocketIoSocket
         }
 
         var client = _client!;
-        var encoded = BinaryEncoder.EncodeEvent(
-            eventName,
-            args ?? Array.Empty<object?>(),
-            EffectiveNamespace(),
-            id: null);
         if (!CanSend())
         {
             return;
         }
 
-        await client.SendEncodedAsync(encoded, cancellationToken).ConfigureAwait(false);
+        await client
+            .SendEventUtf8Async(
+                eventName,
+                args ?? Array.Empty<object?>(),
+                EffectiveNamespace(),
+                id: null,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task SendEventFrameCoreAsync(
@@ -157,17 +159,19 @@ public partial class SocketIoSocket
         }
 
         var client = _client!;
-        var encoded = BinaryEncoder.EncodeEvent(
-            eventName,
-            args ?? Array.Empty<object?>(),
-            EffectiveNamespace(),
-            ackId);
         if (!CanSend())
         {
             return;
         }
 
-        await client.SendEncodedAsync(encoded, cancellationToken).ConfigureAwait(false);
+        await client
+            .SendEventUtf8Async(
+                eventName,
+                args ?? Array.Empty<object?>(),
+                EffectiveNamespace(),
+                ackId,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task DispatchEventAsync(SocketIoDecodedPacket packet)
@@ -247,13 +251,12 @@ public partial class SocketIoSocket
             var @namespace = _namespace?.Name
                 ?? (string.IsNullOrEmpty(packetNamespace) ? "/" : packetNamespace);
             var args = ackArgs ?? Array.Empty<object?>();
-            var encoded = BinaryEncoder.EncodeAck(args, @namespace, ackId);
             if (!CanSend())
             {
                 return;
             }
 
-            await client.SendEncodedAsync(encoded, CancellationToken.None).ConfigureAwait(false);
+            await client.SendAckUtf8Async(args, @namespace, ackId, CancellationToken.None).ConfigureAwait(false);
         };
     }
 

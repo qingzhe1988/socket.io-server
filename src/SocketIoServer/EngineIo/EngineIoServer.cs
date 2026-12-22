@@ -45,6 +45,8 @@ public sealed class EngineIoServer : IEngineIoServer
     private readonly HashSet<Session> _pendingSessions = new();
     private readonly HashSet<string> _pendingSessionIds = new(StringComparer.Ordinal);
     private readonly HashSet<Task> _cleanupTasks = new();
+    private readonly Dictionary<EngineIoConnection, Action<EngineIoPacket>> _packetForwarders = new();
+    private Action<EngineIoConnection, EngineIoPacket>? _packetReceived;
     private Task? _closeTask;
     private TaskCompletionSource? _closeCompletion;
     private bool _closed;
@@ -119,7 +121,58 @@ public sealed class EngineIoServer : IEngineIoServer
     /// Raised for every inbound Engine.IO packet (matching Node <c>conn.packet</c>) after
     /// <see cref="ConnectionOpened"/> and before message dispatch completes.
     /// </summary>
-    public event Action<EngineIoConnection, EngineIoPacket>? PacketReceived;
+    public event Action<EngineIoConnection, EngineIoPacket>? PacketReceived
+    {
+        add
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            List<EngineIoConnection>? attach = null;
+            lock (_gate)
+            {
+                var wasEmpty = _packetReceived is null;
+                _packetReceived += value;
+                if (wasEmpty)
+                {
+                    attach = CollectConnectionsLocked()
+                        .Where(connection => !_packetForwarders.ContainsKey(connection))
+                        .ToList();
+                }
+            }
+
+            if (attach is not null)
+            {
+                foreach (var connection in attach)
+                {
+                    AttachPacketForwarder(connection);
+                }
+            }
+        }
+        remove
+        {
+            List<(EngineIoConnection Connection, Action<EngineIoPacket> Forwarder)>? detach = null;
+            lock (_gate)
+            {
+                _packetReceived -= value;
+                if (_packetReceived is null && _packetForwarders.Count > 0)
+                {
+                    detach = _packetForwarders
+                        .Select(pair => (pair.Key, pair.Value))
+                        .ToList();
+                    _packetForwarders.Clear();
+                }
+            }
+
+            if (detach is not null)
+            {
+                foreach (var (connection, forwarder) in detach)
+                {
+                    connection.Packet -= forwarder;
+                }
+            }
+        }
+    }
+
+    internal event Action<EngineIoConnection, EngineIoPacketType>? PacketTypeObserved;
 
     /// <summary>
     /// Raised once when a session closes, with the Node-compatible reason (for example
@@ -713,19 +766,76 @@ public sealed class EngineIoServer : IEngineIoServer
     private void WireSessionEvents(Session session)
     {
         var connection = session.Connection;
-        connection.Packet += packet =>
+        connection.PacketTypeObserved += type =>
         {
-            var handler = PacketReceived;
-            if (handler is not null)
-            {
-                handler(connection, packet);
-            }
+            var handler = PacketTypeObserved;
+            handler?.Invoke(connection, type);
         };
+        AttachPacketForwarder(connection);
         connection.Closed += (reason, description) => HandleConnectionClosed(session, reason, description);
+    }
+
+    private void AttachPacketForwarder(EngineIoConnection connection)
+    {
+        Action<EngineIoPacket> forwarder = packet =>
+        {
+            var handler = _packetReceived;
+            handler?.Invoke(connection, packet);
+        };
+        lock (_gate)
+        {
+            if (_packetReceived is null || _packetForwarders.ContainsKey(connection))
+            {
+                return;
+            }
+
+            _packetForwarders[connection] = forwarder;
+        }
+
+        connection.Packet += forwarder;
+        lock (_gate)
+        {
+            if (_packetForwarders.TryGetValue(connection, out var current)
+                && ReferenceEquals(current, forwarder))
+            {
+                return;
+            }
+        }
+
+        connection.Packet -= forwarder;
+    }
+
+    private IEnumerable<EngineIoConnection> CollectConnectionsLocked()
+    {
+        var seen = new HashSet<EngineIoConnection>();
+        foreach (var session in _sessions.Values)
+        {
+            if (seen.Add(session.Connection))
+            {
+                yield return session.Connection;
+            }
+        }
+
+        foreach (var session in _pendingSessions)
+        {
+            if (seen.Add(session.Connection))
+            {
+                yield return session.Connection;
+            }
+        }
+    }
+
+    private void DetachPacketForwarder(EngineIoConnection connection, Action<EngineIoPacket>? forwarder)
+    {
+        if (forwarder is not null)
+        {
+            connection.Packet -= forwarder;
+        }
     }
 
     private void HandleConnectionClosed(Session session, string reason, string? description)
     {
+        Action<EngineIoPacket>? packetForwarder = null;
         lock (_gate)
         {
             _pendingSessions.Remove(session);
@@ -735,6 +845,7 @@ public sealed class EngineIoServer : IEngineIoServer
                 _sessions.Remove(session.Sid);
             }
 
+            _packetForwarders.Remove(session.Connection, out packetForwarder);
             if (!_closed
                 && session.PollingTransport is { HasPendingCloseFlush: true })
             {
@@ -743,6 +854,7 @@ public sealed class EngineIoServer : IEngineIoServer
             }
         }
 
+        DetachPacketForwarder(session.Connection, packetForwarder);
         EnsureCleanupStarted(session);
         if (session.Opened)
         {
@@ -756,6 +868,7 @@ public sealed class EngineIoServer : IEngineIoServer
 
     private void RemoveSessionFromRegistry(Session session)
     {
+        Action<EngineIoPacket>? packetForwarder = null;
         lock (_gate)
         {
             _pendingSessions.Remove(session);
@@ -764,7 +877,11 @@ public sealed class EngineIoServer : IEngineIoServer
             {
                 _sessions.Remove(session.Sid);
             }
+
+            _packetForwarders.Remove(session.Connection, out packetForwarder);
         }
+
+        DetachPacketForwarder(session.Connection, packetForwarder);
     }
 
     private void RaiseConnectionOpened(Session session)

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json.Nodes;
 using SocketIo.Protocol.Abstractions;
 using SocketIo.Protocol.EngineIo;
@@ -54,6 +55,7 @@ public sealed class SocketIoClient : IAsyncDisposable
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _closeCts = new();
     private readonly Func<EngineIoPacket, Task> _messageHandler;
+    private readonly Func<ReadOnlyMemory<byte>, Task> _utf8MessageHandler;
     private readonly Action<string, string?> _closedHandler;
     private ITimer? _connectTimer;
     private int _closeCtsDisposed;
@@ -84,8 +86,10 @@ public sealed class SocketIoClient : IAsyncDisposable
         };
 
         _messageHandler = HandleEngineIoMessageAsync;
+        _utf8MessageHandler = HandleEngineIoUtf8MessageAsync;
         _closedHandler = HandleConnectionClosed;
-        _connection.OnMessageReceived += _messageHandler;
+        _connection.OnMessagePacket += _messageHandler;
+        _connection.OnMessageUtf8 += _utf8MessageHandler;
         _connection.Closed += _closedHandler;
 
         if (_connection.IsClosed)
@@ -399,8 +403,33 @@ public sealed class SocketIoClient : IAsyncDisposable
         object?[]? args = null,
         string @namespace = "/",
         int? id = null,
+        CancellationToken cancellationToken = default) =>
+        SendEventUtf8Async(eventName, args, @namespace, id, cancellationToken);
+
+    internal Task SendEventUtf8Async(
+        string eventName,
+        object?[]? args,
+        string @namespace,
+        int? id,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (IsClosed)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (SocketIoUtf8Encoder.TryEncodeEvent(
+                eventName,
+                args,
+                @namespace,
+                id,
+                out var buffer,
+                out var length))
+        {
+            return SendOwnedUtf8FrameAsync(buffer!, length);
+        }
+
         var encoded = BinaryEncoder.EncodeEvent(eventName, args, @namespace, id);
         return SendEncodedAsync(encoded, cancellationToken);
     }
@@ -414,10 +443,42 @@ public sealed class SocketIoClient : IAsyncDisposable
         object?[]? args = null,
         string @namespace = "/",
         int? id = null,
+        CancellationToken cancellationToken = default) =>
+        SendAckUtf8Async(args, @namespace, id, cancellationToken);
+
+    internal Task SendAckUtf8Async(
+        object?[]? args,
+        string @namespace,
+        int? id,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (IsClosed)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (SocketIoUtf8Encoder.TryEncodeAck(args, @namespace, id, out var buffer, out var length))
+        {
+            return SendOwnedUtf8FrameAsync(buffer!, length);
+        }
+
         var encoded = BinaryEncoder.EncodeAck(args, @namespace, id);
         return SendEncodedAsync(encoded, cancellationToken);
+    }
+
+    private async Task SendOwnedUtf8FrameAsync(byte[] buffer, int length)
+    {
+        try
+        {
+            await _connection
+                .SendRawTextFrameAsync(buffer.AsMemory(0, length), CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
     }
 
     /// <summary>
@@ -444,7 +505,8 @@ public sealed class SocketIoClient : IAsyncDisposable
             await CloseCoreAsync(ForcedServerCloseReason).ConfigureAwait(false);
         }
 
-        _connection.OnMessageReceived -= _messageHandler;
+        _connection.OnMessagePacket -= _messageHandler;
+        _connection.OnMessageUtf8 -= _utf8MessageHandler;
         _connection.Closed -= _closedHandler;
         await _shutdownCompletion.Task.ConfigureAwait(false);
         DisposeCloseCts();
@@ -468,6 +530,35 @@ public sealed class SocketIoClient : IAsyncDisposable
                 }
 
                 decoded = _reconstructor.Add(packet);
+            }
+        }
+        catch (SocketIoParseException)
+        {
+            await HandleParseErrorAsync().ConfigureAwait(false);
+            return;
+        }
+
+        if (decoded is null)
+        {
+            return;
+        }
+
+        await HandleDecodedPacketAsync(decoded).ConfigureAwait(false);
+    }
+
+    private async Task HandleEngineIoUtf8MessageAsync(ReadOnlyMemory<byte> socketIoFrame)
+    {
+        SocketIoDecodedPacket? decoded;
+        try
+        {
+            lock (_gate)
+            {
+                if (_closed)
+                {
+                    return;
+                }
+
+                decoded = _reconstructor.AddUtf8(socketIoFrame);
             }
         }
         catch (SocketIoParseException)

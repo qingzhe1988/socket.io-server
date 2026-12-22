@@ -55,7 +55,7 @@ dotnet pack SocketIoServer.slnx --configuration Release --output artifacts
 预期：
 
 - 构建 0 warnings / 0 errors
-- xunit 全量测试通过（当前基线 620 项）
+- xunit 全量测试通过（当前基线 622 项）
 - `artifacts/` 下生成三个 `.nupkg` 与三个 `.snupkg`：
   - `Qingzhe1988.SocketIoServer.<version>.nupkg/.snupkg`
   - `Qingzhe1988.SocketIoServer.AspNetCore.<version>.nupkg/.snupkg`

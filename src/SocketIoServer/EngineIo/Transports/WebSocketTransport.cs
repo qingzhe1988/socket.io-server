@@ -36,7 +36,7 @@ namespace SocketIo.Protocol.EngineIo;
 /// wall-clock timers or delays.
 /// </para>
 /// </remarks>
-public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIoWebSocket
+public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIoWebSocket, IEngineIoConnectionUtf8Transport
 {
     /// <summary>Engine.IO transport name (<c>websocket</c>).</summary>
     public const string TransportName = "websocket";
@@ -475,7 +475,10 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
                 return message;
 
             case EngineIoWebSocketMessageType.Text:
-                await ValidateLengthAsync(Encoding.UTF8.GetByteCount(message.Text ?? string.Empty))
+                await ValidateLengthAsync(
+                        message.Utf8TextBytes is { } utf8Text
+                            ? utf8Text.Length
+                            : Encoding.UTF8.GetByteCount(message.Text ?? string.Empty))
                     .ConfigureAwait(false);
                 return message;
 
@@ -603,6 +606,57 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
         }
 
         return textSender.SendEngineIoTextAsync(type, data, cancellationToken);
+    }
+
+    Task IEngineIoConnectionUtf8Transport.SendUtf8TextFrameAsync(
+        ReadOnlyMemory<byte> frame,
+        CancellationToken cancellationToken) =>
+        SendUtf8TextFrameAsync(frame, cancellationToken);
+
+    private Task SendUtf8TextFrameAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+    {
+        if (_webSocket is IEngineIoWebSocketUtf8FrameSender rawSender)
+        {
+            return EnqueueRawUtf8FrameSendAsync(rawSender, frame, cancellationToken);
+        }
+
+        return EnqueueTextSendAsync(Encoding.UTF8.GetString(frame.Span), cancellationToken);
+    }
+
+    private Task EnqueueRawUtf8FrameSendAsync(
+        IEngineIoWebSocketUtf8FrameSender rawSender,
+        ReadOnlyMemory<byte> frame,
+        CancellationToken cancellationToken)
+    {
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            lock (_sendGate)
+            {
+                if (_sendTail.IsCompletedSuccessfully)
+                {
+                    var result = SendRawUtf8FrameCore(rawSender, frame, cancellationToken);
+                    _sendTail = ObserveTail(result);
+                    return result;
+                }
+            }
+        }
+
+        return EnqueueSendAsync(
+            token => SendRawUtf8FrameCore(rawSender, frame, token),
+            cancellationToken);
+    }
+
+    private Task SendRawUtf8FrameCore(
+        IEngineIoWebSocketUtf8FrameSender rawSender,
+        ReadOnlyMemory<byte> frame,
+        CancellationToken cancellationToken)
+    {
+        if (!IsOpen)
+        {
+            return Task.CompletedTask;
+        }
+
+        return rawSender.SendUtf8TextFrameAsync(frame, cancellationToken);
     }
 
     private Task EnqueueBinarySendAsync(byte[] data, CancellationToken cancellationToken)

@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SocketIo.Protocol.Abstractions;
 
 /// <summary>
@@ -86,15 +88,20 @@ public enum EngineIoWebSocketMessageType
 /// <summary>Host-agnostic WebSocket message passed between the host and Engine.IO core.</summary>
 public sealed class EngineIoWebSocketMessage
 {
+    private readonly byte[]? _utf8TextBytes;
+    private string? _text;
+
     private EngineIoWebSocketMessage(
         EngineIoWebSocketMessageType type,
         string? text,
         byte[] data,
         int? closeStatus,
-        string? closeReason)
+        string? closeReason,
+        byte[]? utf8TextBytes = null)
     {
         Type = type;
-        Text = text;
+        _text = text;
+        _utf8TextBytes = utf8TextBytes;
         Data = data;
         CloseStatus = closeStatus;
         CloseReason = closeReason;
@@ -104,7 +111,9 @@ public sealed class EngineIoWebSocketMessage
     public EngineIoWebSocketMessageType Type { get; }
 
     /// <summary>Text payload for <see cref="EngineIoWebSocketMessageType.Text"/> messages.</summary>
-    public string? Text { get; }
+    public string? Text => _text ??= _utf8TextBytes is null ? null : Encoding.UTF8.GetString(_utf8TextBytes);
+
+    internal byte[]? Utf8TextBytes => _utf8TextBytes;
 
     /// <summary>Binary payload for <see cref="EngineIoWebSocketMessageType.Binary"/> messages.</summary>
     public byte[] Data { get; }
@@ -119,6 +128,12 @@ public sealed class EngineIoWebSocketMessage
     /// <param name="text">UTF-8 text payload.</param>
     public static EngineIoWebSocketMessage FromText(string text) =>
         new(EngineIoWebSocketMessageType.Text, text ?? throw new ArgumentNullException(nameof(text)), Array.Empty<byte>(), null, null);
+
+    internal static EngineIoWebSocketMessage FromUtf8Text(byte[] data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new(EngineIoWebSocketMessageType.Text, null, Array.Empty<byte>(), null, null, data);
+    }
 
     /// <summary>Creates a binary message.</summary>
     /// <param name="data">Binary payload.</param>

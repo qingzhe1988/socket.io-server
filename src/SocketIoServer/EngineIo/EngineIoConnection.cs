@@ -1,5 +1,6 @@
 // Engine.IO connection state machine, open handshake, heartbeat and close semantics.
 using System.Net.WebSockets;
+using System.Text;
 using System.Text.Json.Nodes;
 using SocketIo.Protocol.Abstractions;
 using SocketIo.Protocol.Diagnostics;
@@ -147,6 +148,12 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
 
     /// <summary>Legacy message dispatch callback (invoked for inbound <c>message</c> packets).</summary>
     public event Func<EngineIoPacket, Task>? OnMessageReceived;
+
+    internal event Func<EngineIoPacket, Task>? OnMessagePacket;
+
+    internal event Func<ReadOnlyMemory<byte>, Task>? OnMessageUtf8;
+
+    internal event Action<EngineIoPacketType>? PacketTypeObserved;
 
     /// <summary>
     /// Creates a connection over an <see cref="IEngineIoWebSocket"/> transport abstraction.
@@ -302,6 +309,42 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         return SendFrameCoreAsync(packet);
     }
 
+    internal async Task SendRawTextFrameAsync(
+        ReadOnlyMemory<byte> engineIoTextFrame,
+        CancellationToken cancellationToken = default)
+    {
+        await _writeLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            lock (_sync)
+            {
+                if (_state is EngineIoConnectionState.Closing or EngineIoConnectionState.Closed)
+                {
+                    return;
+                }
+            }
+
+            if (_transport is IEngineIoConnectionUtf8Transport utf8Transport)
+            {
+                await utf8Transport.SendUtf8TextFrameAsync(engineIoTextFrame, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                var socketIoText = Encoding.UTF8.GetString(engineIoTextFrame.Span[1..]);
+                await _transport.SendPacketAsync(
+                        new EngineIoPacket(EngineIoPacketType.Message, socketIoText),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            _diagnostics.PacketSent(Sid, PacketTypeName(EngineIoPacketType.Message));
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
     /// <summary>
     /// Feeds one decoded inbound Engine.IO packet into the connection state machine.
     /// </summary>
@@ -325,6 +368,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         }
 
         _diagnostics.PacketReceived(Sid, PacketTypeName(packet.Type));
+        PacketTypeObserved?.Invoke(packet.Type);
         Packet?.Invoke(packet);
 
         if (packet.Type != EngineIoPacketType.Pong)
@@ -348,26 +392,13 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 var handler = OnMessageReceived;
                 if (handler is not null)
                 {
-                    var handlerTask = handler(packet);
-                    if (handlerTask is not null)
-                    {
-                        if (cancellationToken.CanBeCanceled)
-                        {
-                            try
-                            {
-                                await handlerTask.WaitAsync(cancellationToken).ConfigureAwait(false);
-                            }
-                            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                            {
-                                ObserveLateHandlerFault(handlerTask);
-                                throw;
-                            }
-                        }
-                        else
-                        {
-                            await handlerTask.ConfigureAwait(false);
-                        }
-                    }
+                    await AwaitHandlerTaskAsync(handler(packet), cancellationToken).ConfigureAwait(false);
+                }
+
+                var internalHandler = OnMessagePacket;
+                if (internalHandler is not null)
+                {
+                    await AwaitHandlerTaskAsync(internalHandler(packet), cancellationToken).ConfigureAwait(false);
                 }
 
                 break;
@@ -391,6 +422,72 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
+    }
+
+    private static async Task AwaitHandlerTaskAsync(Task? handlerTask, CancellationToken cancellationToken)
+    {
+        if (handlerTask is null)
+        {
+            return;
+        }
+
+        if (cancellationToken.CanBeCanceled)
+        {
+            try
+            {
+                await handlerTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                ObserveLateHandlerFault(handlerTask);
+                throw;
+            }
+        }
+        else
+        {
+            await handlerTask.ConfigureAwait(false);
+        }
+    }
+
+    private async Task ReceiveMessageUtf8Async(byte[] frame, CancellationToken cancellationToken)
+    {
+        lock (_sync)
+        {
+            if (_state != EngineIoConnectionState.Open)
+            {
+                return;
+            }
+
+            _lastActive = _options.TimeProvider.GetUtcNow().UtcDateTime;
+        }
+
+        _diagnostics.PacketReceived(Sid, PacketTypeName(EngineIoPacketType.Message));
+        PacketTypeObserved?.Invoke(EngineIoPacketType.Message);
+
+        var packetSubscribers = Packet;
+        var publicMessageHandler = OnMessageReceived;
+        if (packetSubscribers is not null || publicMessageHandler is not null)
+        {
+            var packet = EngineIoParser.DecodeTextFrame(
+                Encoding.UTF8.GetString(frame),
+                _options.MaxHttpBufferSize);
+            packetSubscribers?.Invoke(packet);
+            RefreshPingTimeoutOnce();
+            if (publicMessageHandler is not null)
+            {
+                await AwaitHandlerTaskAsync(publicMessageHandler(packet), cancellationToken).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            RefreshPingTimeoutOnce();
+        }
+
+        var utf8Handler = OnMessageUtf8;
+        if (utf8Handler is not null)
+        {
+            await AwaitHandlerTaskAsync(utf8Handler(frame.AsMemory(1)), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -441,6 +538,32 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
             {
                 await HandleTransportCloseAsync().ConfigureAwait(false);
                 return;
+            }
+
+            if (message.Type == EngineIoWebSocketMessageType.Text
+                && message.Utf8TextBytes is { Length: > 1 } utf8Text
+                && utf8Text[0] == (byte)'4')
+            {
+                try
+                {
+                    await ReceiveMessageUtf8Async(utf8Text, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (FormatException)
+                {
+                    await HandleParseErrorAsync().ConfigureAwait(false);
+                    return;
+                }
+                catch (InvalidDataException)
+                {
+                    await HandleTransportErrorAsync().ConfigureAwait(false);
+                    return;
+                }
+
+                continue;
             }
 
             EngineIoPacket packet;

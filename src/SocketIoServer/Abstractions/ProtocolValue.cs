@@ -59,6 +59,88 @@ public static class ProtocolValue
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    internal static bool TryMeasureSimpleJson(object? value, out int length) =>
+        TryMeasureSimpleJson(value, 0, out length);
+
+    internal static bool TryMeasureSimpleJsonElements(ReadOnlySpan<object?> items, out int length)
+    {
+        length = 0;
+        if (items.Length == 0)
+        {
+            return true;
+        }
+
+        long total = items.Length - 1;
+        for (var index = 0; index < items.Length; index++)
+        {
+            if (!TryMeasureSimpleJson(items[index], 1, out var itemLength))
+            {
+                return false;
+            }
+
+            total += itemLength;
+            if (total > int.MaxValue)
+            {
+                return false;
+            }
+        }
+
+        length = (int)total;
+        return true;
+    }
+
+    internal static void WriteSimpleJsonElementsAscii(
+        Span<byte> destination,
+        ref int offset,
+        ReadOnlySpan<object?> items)
+    {
+        for (var index = 0; index < items.Length; index++)
+        {
+            if (index > 0)
+            {
+                destination[offset++] = (byte)',';
+            }
+
+            WriteSimpleJsonValueAscii(destination, ref offset, items[index]);
+        }
+    }
+
+    private static void WriteSimpleJsonValueAscii(Span<byte> destination, ref int offset, object? value)
+    {
+        switch (value)
+        {
+            case null:
+                "null"u8.CopyTo(destination[offset..]);
+                offset += 4;
+                return;
+            case bool boolean:
+                var literal = boolean ? "true"u8 : "false"u8;
+                literal.CopyTo(destination[offset..]);
+                offset += literal.Length;
+                return;
+            case string text:
+                destination[offset++] = (byte)'"';
+                var written = Encoding.ASCII.GetBytes(text.AsSpan(), destination[offset..]);
+                offset += written;
+                destination[offset++] = (byte)'"';
+                return;
+            case object?[] array:
+                destination[offset++] = (byte)'[';
+                for (var index = 0; index < array.Length; index++)
+                {
+                    if (index > 0)
+                    {
+                        destination[offset++] = (byte)',';
+                    }
+
+                    WriteSimpleJsonValueAscii(destination, ref offset, array[index]);
+                }
+
+                destination[offset++] = (byte)']';
+                return;
+        }
+    }
+
     private static bool TrySerializeSimpleJson(object? value, out string json)
     {
         if (!TryMeasureSimpleJson(value, 0, out var length))
@@ -78,7 +160,7 @@ public static class ProtocolValue
         return true;
     }
 
-    private static bool TryMeasureSimpleJson(object? value, int depth, out int length)
+    internal static bool TryMeasureSimpleJson(object? value, int depth, out int length)
     {
         length = 0;
         if (depth > MaxDepth)
@@ -91,8 +173,8 @@ public static class ProtocolValue
             case null:
                 length = 4;
                 return true;
-            case bool:
-                length = 4;
+            case bool boolean:
+                length = boolean ? 4 : 5;
                 return true;
             case string text:
                 return TryMeasureSimpleString(text, out length);
@@ -120,7 +202,7 @@ public static class ProtocolValue
         }
     }
 
-    private static bool TryMeasureSimpleString(string text, out int length)
+    internal static bool TryMeasureSimpleString(string text, out int length)
     {
         foreach (var character in text)
         {
