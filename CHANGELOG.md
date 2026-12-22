@@ -2,7 +2,16 @@
 
 本文件记录所有重要变更。
 
-## [Unreleased]
+## [1.1.0] - 2026-12-22
+
+### 新增
+
+- 连接状态恢复：`ConnectionStateRecovery`（`MaxDisconnectionDuration`/`SkipMiddlewares`）+ `SessionAwareAdapter`，支持 `pid`/`offset`、socket id/rooms/data 恢复、missed events 补发、过期清理与 `socket.Recovered`；完整 xunit 测试覆盖恢复、补发过滤与过期回退。
+- 真实压缩：`HttpCompression` 对 ≥1024 字节 polling 响应按 `Accept-Encoding` 使用 gzip/deflate 并设置 `Content-Encoding`/`Vary`；`PerMessageDeflate` 通过 Kestrel `WebSocketAcceptContext.DangerousEnableCompression` 协商 permessage-deflate；新增 HTTP gzip/deflate 与 WebSocket 压缩测试。
+- Engine.IO 选项：`AllowRequest`（仅新握手调用，返回 `EngineIoHandshakeError.Forbidden(...)` 拒绝 403，异常按 Forbidden 处理）、`InitialPacket`（open 后发送自定义 Engine.IO message），覆盖 polling/WebSocket 与宿主路径。
+- Socket 常用 API：`socket.use`、`prependAny`/`offAny`/`listenersAny`、`onAnyOutgoing`/`prependAnyOutgoing`/`offAnyOutgoing`/`listenersAnyOutgoing`、socket 级 `to`/`in`/`except`/`local`/`timeout`/`fetchSockets`/`disconnectSockets`、server/namespace/operator `socketsJoinAsync`/`socketsLeaveAsync`、`emitWithAck` 小写别名；socket 级广播默认排除发送者。
+- 性能：入站 WebSocket 文本帧使用池化缓冲所有权并在处理后归还；无 `socket.use` 时不再分配事件中间件上下文；`EmitWithAckAsync` 使用 byte-first 池化 UTF-8 帧；新增 HTTP long-polling echo benchmark 场景。
+- 新增 `AdvancedFeaturesTests` 及 HostOptions 压缩/`allowRequest` 测试，xunit 基线更新为 631 项。
 
 ### 性能
 

@@ -144,6 +144,26 @@ public interface ISocketIoServer
     /// <param name="cancellationToken">Cancellation token.</param>
     Task DisconnectSocketsAsync(bool close = false, CancellationToken cancellationToken = default);
 
+    /// <summary>Makes matching sockets join a room.</summary>
+    /// <param name="room">Room name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task SocketsJoinAsync(string room, CancellationToken cancellationToken = default);
+
+    /// <summary>Makes matching sockets join multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task SocketsJoinAsync(IReadOnlyCollection<string> rooms, CancellationToken cancellationToken = default);
+
+    /// <summary>Makes matching sockets leave a room.</summary>
+    /// <param name="room">Room name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task SocketsLeaveAsync(string room, CancellationToken cancellationToken = default);
+
+    /// <summary>Makes matching sockets leave multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task SocketsLeaveAsync(IReadOnlyCollection<string> rooms, CancellationToken cancellationToken = default);
+
     /// <summary>Replaces the adapter factory at runtime and reinitializes namespace adapters.</summary>
     /// <param name="adapterFactory">Adapter factory receiving each namespace.</param>
     void SetAdapter(Func<SocketIoNamespace, IAdapter> adapterFactory);

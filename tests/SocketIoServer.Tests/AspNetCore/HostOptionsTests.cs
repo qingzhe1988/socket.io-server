@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using SocketIo.Protocol.AspNetCore;
 using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
 using SocketIo.Protocol.Options;
 using SocketIo.Protocol.SocketIo;
 using Xunit;
@@ -285,7 +286,7 @@ public sealed class HostOptionsTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public async Task CompressionOptions_AreAcceptedNoOps_NoWireCompressionAndClientsConnect(
+    public async Task CompressionOptions_DoNotCompressWithoutAcceptEncoding_AndNegotiateWebSocketOnlyWhenEnabled(
         bool httpCompression,
         bool perMessageDeflate)
     {
@@ -369,7 +370,185 @@ public sealed class HostOptionsTests
                 "/socket.io/?EIO=4&transport=websocket",
                 ("Sec-WebSocket-Extensions", "permessage-deflate"));
             Assert.Equal(101, offeredCompression.Status);
-            Assert.False(offeredCompression.Headers.ContainsKey("sec-websocket-extensions"));
+            if (perMessageDeflate)
+            {
+                Assert.True(offeredCompression.Headers.TryGetValue("sec-websocket-extensions", out var extensions));
+                Assert.Contains("permessage-deflate", extensions, StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                Assert.False(offeredCompression.Headers.ContainsKey("sec-websocket-extensions"));
+            }
+        }
+        finally
+        {
+            await server.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
+    public async Task CompressionOptions_CompressPollingGzipDeflateAndWebSocketWhenEnabled()
+    {
+        var options = new SocketIoServerOptions
+        {
+            HttpCompression = true,
+            PerMessageDeflate = true,
+        };
+        var server = CreateEchoServer(options, ackPadding: 4096);
+        await using var host = await TestHttpHost.StartAsync(app => app.UseSocketIo(server));
+        try
+        {
+            using var cts = SocketIoTestClient.NewTimeout();
+            var handshake = await SendRawHttpAsync(
+                host,
+                "GET",
+                "/socket.io/?EIO=4&transport=polling",
+                ("Accept-Encoding", "gzip, deflate"));
+            Assert.Equal(200, handshake.Status);
+            Assert.False(handshake.Headers.ContainsKey("content-encoding"));
+            var sid = JsonDocument.Parse(Encoding.UTF8.GetString(handshake.Body)[1..])
+                .RootElement.GetProperty("sid").GetString()!;
+
+            using (var connect = await SocketIoTestClient.PollingPostAsync(host.Client, "/socket.io/", sid, "40", cts.Token))
+            {
+                Assert.Equal(HttpStatusCode.OK, connect.StatusCode);
+            }
+
+            var connectAck = await SendRawHttpAsync(
+                host,
+                "GET",
+                $"/socket.io/?EIO=4&transport=polling&sid={Uri.EscapeDataString(sid)}");
+            Assert.Equal(200, connectAck.Status);
+            Assert.False(connectAck.Headers.ContainsKey("content-encoding"));
+            Assert.StartsWith("40", Encoding.UTF8.GetString(connectAck.Body), StringComparison.Ordinal);
+
+            using (var ping = await SocketIoTestClient.PollingPostAsync(
+                       host.Client,
+                       "/socket.io/",
+                       sid,
+                       "421[\"ping\"]",
+                       cts.Token))
+            {
+                Assert.Equal(HttpStatusCode.OK, ping.StatusCode);
+            }
+
+            var gzip = await SendRawHttpAsync(
+                host,
+                "GET",
+                $"/socket.io/?EIO=4&transport=polling&sid={Uri.EscapeDataString(sid)}",
+                ("Accept-Encoding", "gzip"));
+            Assert.Equal(200, gzip.Status);
+            Assert.Equal("gzip", gzip.Headers["content-encoding"]);
+            Assert.Contains("Accept-Encoding", gzip.Headers["vary"], StringComparison.OrdinalIgnoreCase);
+            Assert.NotEmpty(gzip.Body);
+            Assert.True(gzip.Body.Length < 4096);
+            string gzipText;
+            using (var input = new MemoryStream(gzip.Body))
+            using (var decompressor = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress))
+            using (var output = new MemoryStream())
+            {
+                decompressor.CopyTo(output);
+                gzipText = Encoding.UTF8.GetString(output.ToArray());
+            }
+
+            Assert.Contains("pong:", gzipText, StringComparison.Ordinal);
+            Assert.Contains(new string('x', 4096), gzipText, StringComparison.Ordinal);
+
+            using (var ping2 = await SocketIoTestClient.PollingPostAsync(
+                       host.Client,
+                       "/socket.io/",
+                       sid,
+                       "422[\"ping\"]",
+                       cts.Token))
+            {
+                Assert.Equal(HttpStatusCode.OK, ping2.StatusCode);
+            }
+
+            var deflate = await SendRawHttpAsync(
+                host,
+                "GET",
+                $"/socket.io/?EIO=4&transport=polling&sid={Uri.EscapeDataString(sid)}",
+                ("Accept-Encoding", "deflate"));
+            Assert.Equal(200, deflate.Status);
+            Assert.Equal("deflate", deflate.Headers["content-encoding"]);
+            string deflateText;
+            using (var input = new MemoryStream(deflate.Body))
+            using (var decompressor = new System.IO.Compression.ZLibStream(input, System.IO.Compression.CompressionMode.Decompress))
+            using (var output = new MemoryStream())
+            {
+                decompressor.CopyTo(output);
+                deflateText = Encoding.UTF8.GetString(output.ToArray());
+            }
+
+            Assert.Contains("pong:", deflateText, StringComparison.Ordinal);
+            Assert.Contains(new string('x', 4096), deflateText, StringComparison.Ordinal);
+
+            using var webSocket = new ClientWebSocket();
+            webSocket.Options.DangerousDeflateOptions = new WebSocketDeflateOptions();
+            await webSocket.ConnectAsync(
+                host.ToWebSocketUri("/socket.io/?EIO=4&transport=websocket"),
+                cts.Token);
+            var openPacket = await SocketIoTestClient.ReceiveTextAsync(webSocket, cts.Token);
+            Assert.StartsWith("0", openPacket, StringComparison.Ordinal);
+            await SocketIoTestClient.SendTextAsync(webSocket, "40{}", cts.Token);
+            var connectAckWs = await SocketIoTestClient.ReceiveUntilTextAsync(
+                webSocket,
+                text => text.StartsWith("40", StringComparison.Ordinal),
+                cts.Token);
+            Assert.StartsWith("40", connectAckWs, StringComparison.Ordinal);
+            await SocketIoTestClient.SendTextAsync(webSocket, "421[\"ping\",\"ws\"]", cts.Token);
+            var wsAck = await SocketIoTestClient.ReceiveUntilTextAsync(
+                webSocket,
+                text => text.StartsWith("431[", StringComparison.Ordinal),
+                cts.Token);
+            Assert.Contains("pong:ws", wsAck, StringComparison.Ordinal);
+            Assert.Contains(new string('x', 4096), wsAck, StringComparison.Ordinal);
+            await webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", cts.Token);
+        }
+        finally
+        {
+            await server.CloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [Fact]
+    public async Task AllowRequest_RejectsPollingAndUpgrade_AndRunsOnceForAllowedWebSocket()
+    {
+        var calls = 0;
+        var options = new SocketIoServerOptions
+        {
+            AllowRequest = request =>
+            {
+                Interlocked.Increment(ref calls);
+                return request.Query.TryGetValue("deny", out var deny) && deny == "1"
+                    ? EngineIoHandshakeError.Forbidden("deny-hook")
+                    : null;
+            },
+        };
+        var server = CreateEchoServer(options);
+        await using var host = await TestHttpHost.StartAsync(app => app.UseSocketIo(server));
+        try
+        {
+            using var cts = SocketIoTestClient.NewTimeout();
+            var deniedPolling = await SendRawHttpAsync(
+                host,
+                "GET",
+                "/socket.io/?EIO=4&transport=polling&deny=1");
+            Assert.Equal(403, deniedPolling.Status);
+            Assert.Contains("deny-hook", Encoding.UTF8.GetString(deniedPolling.Body));
+            Assert.Equal(1, Volatile.Read(ref calls));
+
+            var deniedUpgrade = await ReadRawUpgradeAsync(
+                host,
+                "/socket.io/?EIO=4&transport=websocket&deny=1");
+            Assert.Equal(400, deniedUpgrade.Status);
+            Assert.Equal(2, Volatile.Read(ref calls));
+
+            using var webSocket = await SocketIoTestClient.ConnectSocketIoWebSocketAsync(
+                host.ToWebSocketUri("/socket.io/?EIO=4&transport=websocket&allow=1"),
+                cts.Token);
+            Assert.Equal(3, Volatile.Read(ref calls));
+            await webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", cts.Token);
         }
         finally
         {

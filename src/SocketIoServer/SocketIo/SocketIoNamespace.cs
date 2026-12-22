@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using SocketIo.Protocol.Abstractions;
 using SocketIo.Protocol.Adapters;
+using SocketIo.Protocol.EngineIo;
 using SocketIo.Protocol.Options;
 
 namespace SocketIo.Protocol.SocketIo;
@@ -65,7 +66,9 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
 
         _name = normalized;
         _adapter = adapterFactory?.Invoke(this)
-            ?? new InMemoryAdapter(this, _options.TimeProvider);
+            ?? (_options.ConnectionStateRecovery is not null
+                ? new SessionAwareAdapter(this, _options.TimeProvider, _options.ConnectionStateRecovery)
+                : new InMemoryAdapter(this, _options.TimeProvider));
         if (_adapter is null)
         {
             throw new InvalidOperationException("AdapterFactory returned null.");
@@ -184,6 +187,22 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
     public Task DisconnectSocketsAsync(bool close = false, CancellationToken cancellationToken = default) =>
         CreateBroadcastOperator().DisconnectSocketsAsync(close, cancellationToken);
 
+    /// <inheritdoc />
+    public Task SocketsJoinAsync(string room, CancellationToken cancellationToken = default) =>
+        CreateBroadcastOperator().SocketsJoinAsync(room, cancellationToken);
+
+    /// <inheritdoc />
+    public Task SocketsJoinAsync(IReadOnlyCollection<string> rooms, CancellationToken cancellationToken = default) =>
+        CreateBroadcastOperator().SocketsJoinAsync(rooms, cancellationToken);
+
+    /// <inheritdoc />
+    public Task SocketsLeaveAsync(string room, CancellationToken cancellationToken = default) =>
+        CreateBroadcastOperator().SocketsLeaveAsync(room, cancellationToken);
+
+    /// <inheritdoc />
+    public Task SocketsLeaveAsync(IReadOnlyCollection<string> rooms, CancellationToken cancellationToken = default) =>
+        CreateBroadcastOperator().SocketsLeaveAsync(rooms, cancellationToken);
+
     internal BroadcastOperator CreateBroadcastOperator() =>
         new(
             Adapter,
@@ -200,12 +219,62 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        var recoveryOptions = _options.ConnectionStateRecovery;
+        SocketIoRecoveredSession? recovered = null;
+        if (recoveryOptions is not null
+            && Adapter is IConnectionStateRecoveryAdapter recoveryAdapter
+            && TryGetRecoveryCredentials(context.Handshake.Auth, out var privateSessionId, out var offset))
+        {
+            try
+            {
+                recovered = await recoveryAdapter
+                    .RestoreSessionAsync(privateSessionId, offset, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                recovered = null;
+            }
+
+            if (recovered is not null)
+            {
+                lock (_gate)
+                {
+                    if (string.IsNullOrEmpty(recovered.SocketId)
+                        || _sockets.ContainsKey(recovered.SocketId)
+                        || _preConnectSockets.ContainsKey(recovered.SocketId))
+                    {
+                        recovered = null;
+                    }
+                }
+            }
+        }
+
+        var socketId = recovered?.SocketId ?? context.SocketId;
+        var sessionId = recovered?.PrivateSessionId
+            ?? (recoveryOptions is null
+                ? null
+                : EngineIoSidGenerator.GenerateUniqueId(id =>
+                    string.Equals(id, socketId, StringComparison.Ordinal)
+                    || _sockets.ContainsKey(id)
+                    || _preConnectSockets.ContainsKey(id)));
         var socket = new SocketIoSocket(
             this,
             context.Client,
-            context.SocketId,
+            socketId,
             context.Handshake,
-            context.Client.Connection);
+            context.Client.Connection,
+            sessionId,
+            recovered);
+        if (recovered is not null)
+        {
+            await Adapter.AddAll(socket.Id, recovered.Rooms, cancellationToken).ConfigureAwait(false);
+        }
+
         Action<string, string?> closeHandler = null!;
         closeHandler = (_, _) =>
         {
@@ -226,19 +295,22 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
 
         context.Client.Closed += closeHandler;
 
-        SocketIoMiddlewareException? error;
-        try
+        SocketIoMiddlewareException? error = null;
+        if (recovered is null || recoveryOptions?.SkipMiddlewares != true)
         {
-            error = await RunMiddlewareAsync(socket, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            await CleanupPreConnectAsync(socket, CancellationToken.None).ConfigureAwait(false);
-            throw;
-        }
-        catch (Exception exception)
-        {
-            error = NormalizeMiddlewareException(exception);
+            try
+            {
+                error = await RunMiddlewareAsync(socket, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                await CleanupPreConnectAsync(socket, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+            catch (Exception exception)
+            {
+                error = NormalizeMiddlewareException(exception);
+            }
         }
 
         if (error is not null)
@@ -363,6 +435,34 @@ public partial class SocketIoNamespace : ISocketIoNamespace, IAdapterNamespace, 
     {
         ArgumentNullException.ThrowIfNull(socket);
         return CleanupPreConnectAsync(socket, CancellationToken.None);
+    }
+
+    private static bool TryGetRecoveryCredentials(
+        System.Text.Json.Nodes.JsonObject auth,
+        out string privateSessionId,
+        out string offset)
+    {
+        privateSessionId = string.Empty;
+        offset = string.Empty;
+        if (!auth.TryGetPropertyValue("pid", out var pidNode)
+            || !auth.TryGetPropertyValue("offset", out var offsetNode)
+            || pidNode is not System.Text.Json.Nodes.JsonValue pidValue
+            || offsetNode is not System.Text.Json.Nodes.JsonValue offsetValue)
+        {
+            return false;
+        }
+
+        if (!pidValue.TryGetValue<string>(out var pid)
+            || !offsetValue.TryGetValue<string>(out var lastOffset)
+            || string.IsNullOrEmpty(pid)
+            || string.IsNullOrEmpty(lastOffset))
+        {
+            return false;
+        }
+
+        privateSessionId = pid;
+        offset = lastOffset;
+        return true;
     }
 
     internal void RemoveSocketEverywhere(SocketIoSocket socket)

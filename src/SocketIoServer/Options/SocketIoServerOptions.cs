@@ -1,5 +1,7 @@
+using SocketIo.Protocol.Abstractions;
 using SocketIo.Protocol.Adapters;
 using SocketIo.Protocol.Diagnostics;
+using SocketIo.Protocol.EngineIo;
 using SocketIo.Protocol.SocketIo;
 
 namespace SocketIo.Protocol.Options;
@@ -14,8 +16,9 @@ namespace SocketIo.Protocol.Options;
 /// <item><see cref="ServeClient"/> defaults to <see langword="false"/> (Node defaults to true).</item>
 /// <item><see cref="Cookie"/> and <see cref="ServeClient"/> reject <see langword="true"/> because
 /// cookie and static client asset behavior are not implemented.</item>
-/// <item><see cref="HttpCompression"/> and <see cref="PerMessageDeflate"/> are accepted as documented
-/// no-ops; no wire compression negotiation is performed.</item>
+/// <item><see cref="HttpCompression"/> compresses polling responses with gzip or deflate when the
+/// client advertises support; <see cref="PerMessageDeflate"/> enables ASP.NET Core WebSocket
+/// permessage-deflate negotiation when the client offers the extension.</item>
 /// <item><see cref="MaxHttpBufferSize"/> uses <see langword="null"/> to represent Node
 /// <c>Infinity</c> (unbounded).</item>
 /// </list>
@@ -102,16 +105,37 @@ public sealed class SocketIoServerOptions
     } = 45_000;
 
     /// <summary>
-    /// Accepted as a documented no-op (no HTTP compression is negotiated).
-    /// Defaults to <see langword="true"/>.
+    /// Whether HTTP polling responses of at least 1024 bytes are compressed with gzip or deflate
+    /// when the request advertises a supported <c>Accept-Encoding</c>. Defaults to <see langword="true"/>.
     /// </summary>
     public bool HttpCompression { get; init; } = true;
 
     /// <summary>
-    /// Accepted as a documented no-op (no WebSocket permessage-deflate negotiation).
+    /// Whether WebSocket permessage-deflate negotiation is enabled when the host supports it.
     /// Defaults to <see langword="false"/>.
     /// </summary>
     public bool PerMessageDeflate { get; init; }
+
+    /// <summary>
+    /// Optional handshake authorization hook matching Node <c>allowRequest</c>: return
+    /// <see langword="null"/> to allow the connection or
+    /// <see cref="EngineIo.EngineIoHandshakeError.Forbidden(string?)"/> to reject it with a
+    /// custom 403 response. Called only for new handshakes, never for resumed sessions.
+    /// </summary>
+    public Func<EngineIoHttpRequest, EngineIoHandshakeError?>? AllowRequest { get; init; }
+
+    /// <summary>
+    /// Optional Engine.IO message payload sent immediately after the open handshake packet,
+    /// matching Node Engine.IO <c>initialPacket</c>. Defaults to <see langword="null"/>.
+    /// </summary>
+    public string? InitialPacket { get; init; }
+
+    /// <summary>
+    /// Enables Node-compatible connection state recovery when non-null; when no custom
+    /// <see cref="AdapterFactory"/> is configured the default adapter becomes
+    /// <see cref="Adapters.SessionAwareAdapter"/>.
+    /// </summary>
+    public ConnectionStateRecoveryOptions? ConnectionStateRecovery { get; init; }
 
     /// <summary>
     /// Cookie support is not implemented. Only <see langword="false"/> (the default) is accepted;
@@ -247,6 +271,7 @@ public sealed class SocketIoServerOptions
                 nameof(ServeClient));
         }
 
+        _ = ConnectionStateRecovery?.Validate();
         _ = Cors?.Validate();
         if (TimeProvider is null)
         {

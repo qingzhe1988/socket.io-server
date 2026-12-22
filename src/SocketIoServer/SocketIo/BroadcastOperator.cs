@@ -424,6 +424,47 @@ public partial class BroadcastOperator : IBroadcastOperator
         await _adapter.DisconnectSockets(BuildOptions(), close, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public Task SocketsJoinAsync(string room, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return SocketsJoinAsync(new[] { room }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task SocketsJoinAsync(
+        IReadOnlyCollection<string> rooms,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        cancellationToken.ThrowIfCancellationRequested();
+        await _adapter.AddSockets(BuildOptions(), rooms, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task SocketsLeaveAsync(string room, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return SocketsLeaveAsync(new[] { room }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task SocketsLeaveAsync(
+        IReadOnlyCollection<string> rooms,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        cancellationToken.ThrowIfCancellationRequested();
+        await _adapter.DelSockets(BuildOptions(), rooms, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<SocketIoBroadcastAckResult> emitWithAck(
+        string eventName,
+        object?[] args,
+        CancellationToken cancellationToken = default) =>
+        EmitWithAckAsync(eventName, args, cancellationToken);
+
     private async Task<IReadOnlyList<ISocketIoRemoteSocket>> FetchSocketsWithTimeoutAsync(
         Task<IReadOnlyList<SocketIoAdapterSocket>> fetchTask,
         int timeoutMs,
