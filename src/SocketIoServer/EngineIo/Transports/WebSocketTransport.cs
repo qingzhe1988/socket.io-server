@@ -224,19 +224,31 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
     public async Task<EngineIoPacket?> ReceivePacketAsync(CancellationToken cancellationToken = default)
     {
         var message = await ReceiveAsync(cancellationToken).ConfigureAwait(false);
-        if (message is null || message.Type == EngineIoWebSocketMessageType.Close)
+        if (message is null)
         {
             return null;
         }
 
-        if (message.Type == EngineIoWebSocketMessageType.Text)
+        try
         {
-            return EngineIoParser.DecodeTextFrame(
-                message.Text ?? string.Empty,
-                _options.MaxHttpBufferSize);
-        }
+            if (message.Type == EngineIoWebSocketMessageType.Close)
+            {
+                return null;
+            }
 
-        return EngineIoParser.DecodeBinaryFrame(message.Data, _options.MaxHttpBufferSize);
+            if (message.Type == EngineIoWebSocketMessageType.Text)
+            {
+                return EngineIoParser.DecodeTextFrame(
+                    message.Text ?? string.Empty,
+                    _options.MaxHttpBufferSize);
+            }
+
+            return EngineIoParser.DecodeBinaryFrame(message.Data, _options.MaxHttpBufferSize);
+        }
+        finally
+        {
+            message.Release();
+        }
     }
 
     /// <summary>Closes the WebSocket with the Node-compatible default close handshake (<c>1000</c>, <c>"Closing"</c>).</summary>
@@ -476,8 +488,8 @@ public sealed class WebSocketTransport : IEngineIoConnectionTransport, IEngineIo
 
             case EngineIoWebSocketMessageType.Text:
                 await ValidateLengthAsync(
-                        message.Utf8TextBytes is { } utf8Text
-                            ? utf8Text.Length
+                        message.HasUtf8Text
+                            ? message.Utf8TextLength
                             : Encoding.UTF8.GetByteCount(message.Text ?? string.Empty))
                     .ConfigureAwait(false);
                 return message;

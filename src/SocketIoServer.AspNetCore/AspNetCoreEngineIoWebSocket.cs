@@ -122,10 +122,17 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineI
                     continue;
                 }
 
-                return await CreateMessageAsync(
+                var message = await CreateMessageAsync(
                         result.MessageType,
-                        rented.AsMemory(0, (int)messageLength))
+                        rented.AsMemory(0, (int)messageLength),
+                        rented)
                     .ConfigureAwait(false);
+                if (result.MessageType == System.Net.WebSockets.WebSocketMessageType.Text)
+                {
+                    rented = null;
+                }
+
+                return message;
             }
         }
         finally
@@ -161,7 +168,8 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineI
 
     private async Task<EngineIoWebSocketMessage> CreateMessageAsync(
         System.Net.WebSockets.WebSocketMessageType messageType,
-        ReadOnlyMemory<byte> payload)
+        ReadOnlyMemory<byte> payload,
+        byte[]? pooledBuffer = null)
     {
         if (messageType == System.Net.WebSockets.WebSocketMessageType.Text)
         {
@@ -170,7 +178,14 @@ internal sealed class AspNetCoreEngineIoWebSocket : IEngineIoWebSocket, IEngineI
                 throw await CloseAndCreateInvalidUtf8ExceptionAsync().ConfigureAwait(false);
             }
 
-            return EngineIoWebSocketMessage.FromUtf8Text(payload.ToArray());
+            if (pooledBuffer is not null)
+            {
+                return EngineIoWebSocketMessage.FromPooledUtf8Text(pooledBuffer, payload.Length);
+            }
+
+            var rented = ArrayPool<byte>.Shared.Rent(Math.Max(payload.Length, 1));
+            payload.CopyTo(rented);
+            return EngineIoWebSocketMessage.FromPooledUtf8Text(rented, payload.Length);
         }
 
         return EngineIoWebSocketMessage.FromBinary(payload.ToArray());

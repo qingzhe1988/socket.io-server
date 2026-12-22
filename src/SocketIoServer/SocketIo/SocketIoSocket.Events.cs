@@ -1,12 +1,15 @@
 using System.Globalization;
 using SocketIo.Protocol.Abstractions;
+using SocketIo.Protocol.Adapters;
 
 namespace SocketIo.Protocol.SocketIo;
 
 public partial class SocketIoSocket
 {
     private readonly object _ackGate = new();
+    private readonly object _middlewareGate = new();
     private readonly Dictionary<int, PendingAck> _pendingAcks = new();
+    private readonly List<SocketIoEventMiddleware> _eventMiddleware = new();
     private int _nextAckId;
 
     internal int PendingAckCount
@@ -17,6 +20,16 @@ public partial class SocketIoSocket
             {
                 return _pendingAcks.Count;
             }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Use(SocketIoEventMiddleware middleware)
+    {
+        ArgumentNullException.ThrowIfNull(middleware);
+        lock (_middlewareGate)
+        {
+            _eventMiddleware.Add(middleware);
         }
     }
 
@@ -51,12 +64,20 @@ public partial class SocketIoSocket
         }
 
         var client = _client!;
+        var emitArgs = args ?? Array.Empty<object?>();
+        await NotifyOutgoingListenersAsync(eventName, emitArgs).ConfigureAwait(false);
         var ackId = AllocateAckId();
-        var encoded = BinaryEncoder.EncodeEvent(
+        var @namespace = EffectiveNamespace();
+        var useUtf8Frame = SocketIoUtf8Encoder.TryEncodeEvent(
             eventName,
-            args ?? Array.Empty<object?>(),
-            EffectiveNamespace(),
-            ackId);
+            emitArgs,
+            @namespace,
+            ackId,
+            out var utf8Buffer,
+            out var utf8Length);
+        var encoded = useUtf8Frame
+            ? null
+            : BinaryEncoder.EncodeEvent(eventName, emitArgs, @namespace, ackId);
         var timeProvider = _namespace?.Options.TimeProvider ?? client.Options.TimeProvider;
         var entry = RegisterPendingAck(ackId, timeoutMs, timeProvider);
         if (!CanSend())
@@ -67,7 +88,15 @@ public partial class SocketIoSocket
 
         try
         {
-            await client.SendEncodedAsync(encoded, cancellationToken).ConfigureAwait(false);
+            if (useUtf8Frame)
+            {
+                await client.SendOwnedUtf8FrameAsync(utf8Buffer!, utf8Length, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await client.SendEncodedAsync(encoded!, cancellationToken).ConfigureAwait(false);
+            }
         }
         catch
         {
@@ -87,6 +116,14 @@ public partial class SocketIoSocket
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public Task<SocketIoAckResult> emitWithAck(
+        string eventName,
+        object?[] args,
+        int timeoutMs,
+        CancellationToken cancellationToken = default) =>
+        EmitWithAckAsync(eventName, args, timeoutMs, cancellationToken);
 
     internal async Task HandleInboundPacketAsync(
         SocketIoDecodedPacket packet,
@@ -131,6 +168,29 @@ public partial class SocketIoSocket
             return;
         }
 
+        var sendArgs = args ?? Array.Empty<object?>();
+        await NotifyOutgoingListenersAsync(eventName, sendArgs).ConfigureAwait(false);
+        if (!CanSend())
+        {
+            return;
+        }
+
+        if (_namespace?.Options.ConnectionStateRecovery is not null)
+        {
+            var data = new object?[sendArgs.Length + 1];
+            data[0] = eventName;
+            Array.Copy(sendArgs, 0, data, 1, sendArgs.Length);
+            await _namespace.Adapter.Broadcast(
+                    new AdapterBroadcastPacket(
+                        SocketIoPacketType.Event,
+                        EffectiveNamespace(),
+                        data),
+                    new BroadcastOptions(new[] { Id }),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         var client = _client!;
         if (!CanSend())
         {
@@ -140,11 +200,140 @@ public partial class SocketIoSocket
         await client
             .SendEventUtf8Async(
                 eventName,
-                args ?? Array.Empty<object?>(),
+                sendArgs,
                 EffectiveNamespace(),
                 id: null,
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private async Task NotifyOutgoingListenersAsync(string eventName, object?[] args)
+    {
+        var listeners = SnapshotAnyOutgoingListeners();
+        foreach (var listener in listeners)
+        {
+            var context = new SocketIoEventContext(eventName, args, ack: null);
+            try
+            {
+                var task = listener(context);
+                if (task is not null)
+                {
+                    await task.ConfigureAwait(false);
+                }
+            }
+            catch (Exception)
+            {
+                // Outgoing listener failures must not break event delivery.
+            }
+        }
+    }
+
+    private async Task<Exception?> RunEventMiddlewareAsync(
+        string eventName,
+        object?[] args,
+        Func<object?[], Task>? ack,
+        CancellationToken cancellationToken)
+    {
+        SocketIoEventMiddleware[] snapshot;
+        lock (_middlewareGate)
+        {
+            if (_eventMiddleware.Count == 0)
+            {
+                return null;
+            }
+
+            snapshot = _eventMiddleware.ToArray();
+        }
+
+        var context = new SocketIoEventContext(eventName, args, ack);
+        foreach (var middleware in snapshot)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var nextCompletion = new TaskCompletionSource<SocketIoMiddlewareException?>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var nextCalled = 0;
+
+            Task Next(SocketIoMiddlewareException? error = null)
+            {
+                if (Interlocked.Exchange(ref nextCalled, 1) == 0)
+                {
+                    nextCompletion.TrySetResult(error);
+                }
+
+                return Task.CompletedTask;
+            }
+
+            Task middlewareTask;
+            try
+            {
+                middlewareTask = middleware(context, Next) ?? Task.CompletedTask;
+            }
+            catch (Exception exception)
+            {
+                return exception;
+            }
+
+            if (middlewareTask.IsFaulted)
+            {
+                return middlewareTask.Exception?.GetBaseException()
+                    ?? new InvalidOperationException("Event middleware failed.");
+            }
+
+            if (middlewareTask.IsCanceled)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new OperationCanceledException();
+            }
+
+            if (middlewareTask.IsCompletedSuccessfully && Volatile.Read(ref nextCalled) == 0)
+            {
+                continue;
+            }
+
+            var completed = await Task.WhenAny(middlewareTask, nextCompletion.Task).ConfigureAwait(false);
+            if (ReferenceEquals(completed, middlewareTask))
+            {
+                if (middlewareTask.IsFaulted)
+                {
+                    return middlewareTask.Exception?.GetBaseException()
+                        ?? new InvalidOperationException("Event middleware failed.");
+                }
+
+                if (middlewareTask.IsCanceled)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return new OperationCanceledException();
+                }
+
+                if (Volatile.Read(ref nextCalled) == 0)
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                _ = ObserveMiddlewareTaskAsync(middlewareTask);
+            }
+
+            var error = await nextCompletion.Task.ConfigureAwait(false);
+            if (error is not null)
+            {
+                return error;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task ObserveMiddlewareTaskAsync(Task task)
+    {
+        try
+        {
+            await task.ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private async Task SendEventFrameCoreAsync(
@@ -201,6 +390,14 @@ public partial class SocketIoSocket
         var ack = packet.Id.HasValue
             ? CreateAckResponder(packet.Id.Value, packet.Namespace)
             : null;
+
+        var middlewareError = await RunEventMiddlewareAsync(eventName, args, ack, CancellationToken.None)
+            .ConfigureAwait(false);
+        if (middlewareError is not null)
+        {
+            await RaiseErrorAsync(middlewareError).ConfigureAwait(false);
+            return;
+        }
 
         var anyListeners = SnapshotAnyListeners();
         foreach (var listener in anyListeners)
@@ -311,7 +508,7 @@ public partial class SocketIoSocket
                     },
                     new PendingAckTimerState(this, ackId),
                     TimeSpan.FromMilliseconds(timeoutMs),
-                    Timeout.InfiniteTimeSpan);
+                    System.Threading.Timeout.InfiniteTimeSpan);
             }
             catch
             {

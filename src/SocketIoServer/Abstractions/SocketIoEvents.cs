@@ -121,6 +121,11 @@ public delegate Task SocketIoMiddlewareNext(SocketIoMiddlewareException? error =
 /// <param name="next">Continuation to call exactly once.</param>
 public delegate Task SocketIoMiddleware(SocketIoSocket socket, SocketIoMiddlewareNext next);
 
+/// <summary>Socket-level inbound event middleware matching Node <c>socket.use()</c>.</summary>
+/// <param name="context">Incoming event name, arguments and optional ack responder.</param>
+/// <param name="next">Continuation to call once; pass an error to reject the event.</param>
+public delegate Task SocketIoEventMiddleware(SocketIoEventContext context, SocketIoMiddlewareNext next);
+
 /// <summary>Handler invoked when a socket connects to a namespace.</summary>
 /// <param name="socket">Connected socket.</param>
 public delegate Task SocketIoConnectionEventHandler(SocketIoSocket socket);

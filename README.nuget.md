@@ -71,12 +71,12 @@ var server = new SocketIoServer(new SocketIoServerOptions { AdapterFactory = ada
 
 ## Supported scope
 
-- Engine.IO v4.1 over WebSocket, HTTP long-polling, and polling-to-WebSocket upgrade with Node-parity handshake, heartbeat, limits (`MaxHttpBufferSize`, `null` = Infinity), path routing, errors, and CORS.
-- Socket.IO v5 static namespaces, middleware (`CONNECT_ERROR`), JSON/binary events and ACKs, timeout emits, rooms, broadcasts, broadcast ACKs, `fetchSockets`, `serverSideEmit`/`serverSideEmitWithAck`, and runtime `SetAdapter`.
+- Engine.IO v4.1 over WebSocket, HTTP long-polling, and polling-to-WebSocket upgrade with Node-parity handshake, heartbeat, limits (`MaxHttpBufferSize`, `null` = Infinity), path routing, errors, CORS, `allowRequest` (`AllowRequest`), `initialPacket` (`InitialPacket`), gzip/deflate polling compression, and WebSocket permessage-deflate.
+- Socket.IO v5 static namespaces, middleware (`CONNECT_ERROR`), JSON/binary events and ACKs, timeout emits, rooms, broadcasts, broadcast ACKs, `fetchSockets`, `serverSideEmit`/`serverSideEmitWithAck`, runtime `SetAdapter`, connection state recovery (`ConnectionStateRecovery`/`SessionAwareAdapter`), `socket.use`, any-event hooks (`PrependAny`/`OnAnyOutgoing`/`ListenersAnyOutgoing`), socket-level broadcast operators, `SocketsJoinAsync`/`SocketsLeaveAsync`, and lowercase `emitWithAck`.
 - Redis classic adapter wire-compatible with Node `@socket.io/redis-adapter` 8.1.0/8.3.0 mixed clusters.
 - ASP.NET Core 10 path-scoped middleware, Kestrel body-limit alignment, and standalone HTTP/HTTPS listener host.
 
-Intentional notes: `ServeClient` defaults to `false` (Node defaults to `true`); `Cookie = true` and `ServeClient = true` are rejected; `perMessageDeflate`/`httpCompression` are documented no-ops; the Redis classic adapter uses the default notepack parser only.
+Intentional notes: `ServeClient` defaults to `false` (Node defaults to `true`); `Cookie = true` and `ServeClient = true` are rejected; `HttpCompression` compresses polling responses of at least 1024 bytes with gzip/deflate and `PerMessageDeflate` enables WebSocket permessage-deflate; `ConnectionStateRecovery` defaults to a 120000 ms window with middleware skipping enabled; the Redis classic adapter uses the default notepack parser only.
 
 ## Requirements and compatibility
 

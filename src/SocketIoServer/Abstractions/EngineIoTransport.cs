@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace SocketIo.Protocol.Abstractions;
@@ -52,6 +53,8 @@ public sealed class EngineIoHttpRequest
 
     /// <summary>Cancellation token aborted when the client disconnects or the request times out.</summary>
     public CancellationToken RequestAborted { get; init; } = CancellationToken.None;
+
+    internal bool AllowRequestEvaluated { get; set; }
 }
 
 /// <summary>
@@ -88,7 +91,9 @@ public enum EngineIoWebSocketMessageType
 /// <summary>Host-agnostic WebSocket message passed between the host and Engine.IO core.</summary>
 public sealed class EngineIoWebSocketMessage
 {
-    private readonly byte[]? _utf8TextBytes;
+    private byte[]? _utf8TextBytes;
+    private readonly int _utf8TextLength;
+    private readonly bool _utf8TextPooled;
     private string? _text;
 
     private EngineIoWebSocketMessage(
@@ -97,11 +102,15 @@ public sealed class EngineIoWebSocketMessage
         byte[] data,
         int? closeStatus,
         string? closeReason,
-        byte[]? utf8TextBytes = null)
+        byte[]? utf8TextBytes = null,
+        int utf8TextLength = -1,
+        bool utf8TextPooled = false)
     {
         Type = type;
         _text = text;
         _utf8TextBytes = utf8TextBytes;
+        _utf8TextLength = utf8TextLength >= 0 ? utf8TextLength : utf8TextBytes?.Length ?? 0;
+        _utf8TextPooled = utf8TextPooled;
         Data = data;
         CloseStatus = closeStatus;
         CloseReason = closeReason;
@@ -111,9 +120,30 @@ public sealed class EngineIoWebSocketMessage
     public EngineIoWebSocketMessageType Type { get; }
 
     /// <summary>Text payload for <see cref="EngineIoWebSocketMessageType.Text"/> messages.</summary>
-    public string? Text => _text ??= _utf8TextBytes is null ? null : Encoding.UTF8.GetString(_utf8TextBytes);
+    public string? Text => _text ??= _utf8TextBytes is null
+        ? null
+        : Encoding.UTF8.GetString(_utf8TextBytes, 0, _utf8TextLength);
 
-    internal byte[]? Utf8TextBytes => _utf8TextBytes;
+    internal byte[]? Utf8TextBuffer => _utf8TextBytes;
+
+    internal int Utf8TextLength => _utf8TextLength;
+
+    internal bool HasUtf8Text => _utf8TextBytes is not null;
+
+    internal void Release()
+    {
+        var buffer = _utf8TextBytes;
+        if (buffer is null)
+        {
+            return;
+        }
+
+        _utf8TextBytes = null;
+        if (_utf8TextPooled)
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
 
     /// <summary>Binary payload for <see cref="EngineIoWebSocketMessageType.Binary"/> messages.</summary>
     public byte[] Data { get; }
@@ -133,6 +163,20 @@ public sealed class EngineIoWebSocketMessage
     {
         ArgumentNullException.ThrowIfNull(data);
         return new(EngineIoWebSocketMessageType.Text, null, Array.Empty<byte>(), null, null, data);
+    }
+
+    internal static EngineIoWebSocketMessage FromPooledUtf8Text(byte[] buffer, int length)
+    {
+        ArgumentNullException.ThrowIfNull(buffer);
+        return new(
+            EngineIoWebSocketMessageType.Text,
+            null,
+            Array.Empty<byte>(),
+            null,
+            null,
+            buffer,
+            length,
+            utf8TextPooled: true);
     }
 
     /// <summary>Creates a binary message.</summary>

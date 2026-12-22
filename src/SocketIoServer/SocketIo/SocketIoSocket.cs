@@ -32,6 +32,16 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
     private static readonly SocketIoEventHandler NoOpErrorListener =
         static context => Task.CompletedTask;
 
+    private static readonly string[] RecoverableDisconnectReasons =
+    {
+        "transport error",
+        "transport close",
+        "forced close",
+        "ping timeout",
+        "server shutting down",
+        "forced server close",
+    };
+
     private readonly object _stateGate = new();
     private readonly object _listenerGate = new();
     private readonly SocketIoNamespace? _namespace;
@@ -39,8 +49,12 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
     private readonly ISocketIoConnection _connection;
     private readonly SocketIoHandshake _handshake;
     private readonly string _id;
+    private readonly string? _privateSessionId;
+    private readonly bool _recovered;
+    private readonly IReadOnlyList<AdapterBroadcastPacket> _missedPackets;
     private readonly Dictionary<string, List<ListenerEntry>> _listeners = new(StringComparer.Ordinal);
     private readonly List<SocketIoEventHandler> _anyListeners = new();
+    private readonly List<SocketIoEventHandler> _anyOutgoingListeners = new();
     private JsonObject _data = new();
     private volatile bool _connected;
     private bool _closing;
@@ -60,13 +74,23 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
         SocketIoClient? client,
         string id,
         SocketIoHandshake handshake,
-        ISocketIoConnection connection)
+        ISocketIoConnection connection,
+        string? privateSessionId = null,
+        SocketIoRecoveredSession? recoveredSession = null)
     {
         _namespace = @namespace;
         _client = client;
         _id = id ?? string.Empty;
         _handshake = handshake ?? throw new ArgumentNullException(nameof(handshake));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _privateSessionId = privateSessionId ?? recoveredSession?.PrivateSessionId;
+        _recovered = recoveredSession is not null;
+        _missedPackets = recoveredSession?.MissedPackets ?? Array.Empty<AdapterBroadcastPacket>();
+        if (recoveredSession?.Data is not null)
+        {
+            _data = (JsonObject)recoveredSession.Data.DeepClone();
+        }
+
         On("error", NoOpErrorListener);
     }
 
@@ -113,6 +137,14 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
 
     /// <inheritdoc />
     public bool Connected => _connected;
+
+    /// <inheritdoc />
+    public bool Recovered => _recovered;
+
+    /// <inheritdoc />
+    public string? PrivateSessionId => _privateSessionId;
+
+    internal IReadOnlyList<AdapterBroadcastPacket> MissedPackets => _missedPackets;
 
     /// <inheritdoc />
     public bool IsLocal => true;
@@ -240,6 +272,112 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
         lock (_listenerGate)
         {
             _anyListeners.Add(handler);
+        }
+    }
+
+    /// <inheritdoc />
+    public void PrependAny(SocketIoEventHandler handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        lock (_listenerGate)
+        {
+            _anyListeners.Insert(0, handler);
+        }
+    }
+
+    /// <inheritdoc />
+    public void OffAny(SocketIoEventHandler? handler = null)
+    {
+        lock (_listenerGate)
+        {
+            if (handler is null)
+            {
+                _anyListeners.Clear();
+                return;
+            }
+
+            for (var index = 0; index < _anyListeners.Count; index++)
+            {
+                if (_anyListeners[index].Equals(handler))
+                {
+                    _anyListeners.RemoveAt(index);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SocketIoEventHandler> ListenersAny()
+    {
+        lock (_listenerGate)
+        {
+            return _anyListeners.Count == 0
+                ? Array.Empty<SocketIoEventHandler>()
+                : _anyListeners.ToArray();
+        }
+    }
+
+    /// <inheritdoc />
+    public void OnAnyOutgoing(SocketIoEventHandler handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        lock (_listenerGate)
+        {
+            _anyOutgoingListeners.Add(handler);
+        }
+    }
+
+    /// <inheritdoc />
+    public void PrependAnyOutgoing(SocketIoEventHandler handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        lock (_listenerGate)
+        {
+            _anyOutgoingListeners.Insert(0, handler);
+        }
+    }
+
+    /// <inheritdoc />
+    public void OffAnyOutgoing(SocketIoEventHandler? handler = null)
+    {
+        lock (_listenerGate)
+        {
+            if (handler is null)
+            {
+                _anyOutgoingListeners.Clear();
+                return;
+            }
+
+            for (var index = 0; index < _anyOutgoingListeners.Count; index++)
+            {
+                if (_anyOutgoingListeners[index].Equals(handler))
+                {
+                    _anyOutgoingListeners.RemoveAt(index);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SocketIoEventHandler> ListenersAnyOutgoing()
+    {
+        lock (_listenerGate)
+        {
+            return _anyOutgoingListeners.Count == 0
+                ? Array.Empty<SocketIoEventHandler>()
+                : _anyOutgoingListeners.ToArray();
+        }
+    }
+
+    internal IReadOnlyList<SocketIoEventHandler> SnapshotAnyOutgoingListeners()
+    {
+        lock (_listenerGate)
+        {
+            return _anyOutgoingListeners.Count == 0
+                ? Array.Empty<SocketIoEventHandler>()
+                : _anyOutgoingListeners.ToArray();
         }
     }
 
@@ -556,6 +694,8 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
                 ack: null,
                 isolateExceptions: true).ConfigureAwait(false);
 
+            await PersistRecoverySessionBestEffortAsync(reason).ConfigureAwait(false);
+
             if (_namespace is not null)
             {
                 try
@@ -602,6 +742,33 @@ public partial class SocketIoSocket : ISocketIoSocket, IAdapterLocalSocket, ISoc
         if (removedConnection is not null && _client is not null)
         {
             _client.NotifySocketDisconnected(removedConnection, reason, description);
+        }
+    }
+
+    private async Task PersistRecoverySessionBestEffortAsync(string reason)
+    {
+        if (_namespace?.Options.ConnectionStateRecovery is null
+            || string.IsNullOrEmpty(_privateSessionId)
+            || _namespace.Adapter is not IConnectionStateRecoveryAdapter recoveryAdapter
+            || Array.IndexOf(RecoverableDisconnectReasons, reason) < 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var snapshot = new SocketIoPersistedSession
+            {
+                SocketId = Id,
+                PrivateSessionId = _privateSessionId,
+                Rooms = Rooms,
+                Data = (JsonObject)Data.DeepClone(),
+            };
+            await recoveryAdapter.PersistSessionAsync(snapshot, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Recovery persistence is best-effort and must not block disconnect cleanup.
         }
     }
 

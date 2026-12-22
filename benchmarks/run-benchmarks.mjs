@@ -135,11 +135,11 @@ async function stopServer(server) {
   });
 }
 
-function connectClient(port) {
+function connectClient(port, transport = "websocket") {
   return new Promise((resolve, reject) => {
     const socket = io(`http://127.0.0.1:${port}`, {
       path: "/socket.io/",
-      transports: ["websocket"],
+      transports: [transport],
       upgrade: false,
       reconnection: false,
       forceNew: true,
@@ -239,10 +239,11 @@ async function handshakeTrial(port, count = 200) {
   }
 }
 
-async function echoLatencyTrial(port, payload, ops = 2000) {
-  const socket = await connectClient(port);
+async function echoLatencyTrial(port, payload, ops = 2000, transport = "websocket") {
+  const socket = await connectClient(port, transport);
   try {
-    for (let i = 0; i < 200; i += 1) {
+    const warmup = transport === "polling" ? 20 : 200;
+    for (let i = 0; i < warmup; i += 1) {
       await emitAck(socket, "echo", [payload]);
     }
     const latencies = [];
@@ -499,6 +500,7 @@ async function benchmarkServer(kind) {
     const warmupSockets = await Promise.all(Array.from({ length: 50 }, () => connectClient(port)));
     await closeSockets(warmupSockets);
     await echoLatencyTrial(port, "w".repeat(64), 500);
+    await echoLatencyTrial(port, "w".repeat(64), 20, "polling");
     await echoLoadTrial(port, { clients: 16, windowSize: 16, totalOps: 4000, payload: "w".repeat(64) });
     await echoLoadTrial(port, { clients: 1, windowSize: 1, totalOps: 20, payload: "w".repeat(64 * 1024) });
     await echoLoadTrial(port, {
@@ -519,6 +521,7 @@ async function benchmarkServer(kind) {
     const runMeasured = (run) => measureMemory(port, kind, run);
     const handshake = [];
     const latency = [];
+    const pollingEcho = [];
     const echo64 = [];
     const echo4k = [];
     const echo64k = [];
@@ -530,6 +533,9 @@ async function benchmarkServer(kind) {
     for (let i = 0; i < TRIALS; i += 1) {
       handshake.push(await runMeasured(() => handshakeTrial(port, 200)));
       latency.push(await runMeasured(() => echoLatencyTrial(port, "x".repeat(64), 2000)));
+      pollingEcho.push(
+        await runMeasured(() => echoLatencyTrial(port, "x".repeat(64), 500, "polling")),
+      );
       echo64.push(
         await runMeasured(() =>
           echoLoadTrial(port, {
@@ -625,6 +631,10 @@ async function benchmarkServer(kind) {
         trials: latency,
         summary: summarize(latency, ["ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
       },
+      pollingEcho: {
+        trials: pollingEcho,
+        summary: summarize(pollingEcho, ["ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
+      },
       echo64B: {
         trials: echo64,
         summary: summarize(echo64, ["clients", "windowSize", "ops", "elapsedMs", "opsPerSec", "p50Ms", "p95Ms", "p99Ms", ...memoryKeys]),
@@ -705,7 +715,7 @@ async function main() {
       gitDirty: gitStatus.stdout.length > 0,
       trials: TRIALS,
       stressTrials: Math.min(TRIALS, 3),
-      transport: "websocket",
+      transport: "websocket (+ pollingEcho over HTTP long-polling)",
       endpoint: "127.0.0.1 (loopback)",
       compression: "disabled (perMessageDeflate/httpCompression false)",
       maxHttpBufferSize: 1_000_000,
@@ -715,6 +725,7 @@ async function main() {
     workloads: {
       handshake: "200 concurrent WebSocket Socket.IO connections; time from first connect() call until all connected",
       echoLatency: "1 client, 2000 sequential echo ACK round trips, 64-byte string payload",
+      pollingEcho: "1 client over HTTP long-polling (upgrade disabled), 500 sequential echo ACK round trips, 64-byte string payload",
       echo64B: "32 clients, window 32 in-flight, 48000 total echo ACK round trips, 64-byte string payload",
       echo4KiB: "16 clients, window 16 in-flight, 8000 total echo ACK round trips, 4 KiB string payload",
       echo64KiB: "8 clients, window 8 in-flight, 800 total echo ACK round trips, 64 KiB string payload",
@@ -735,6 +746,7 @@ async function main() {
     console.log(`\n[${label}]`);
     console.log(`handshake: ${data.handshake.summary.connectionsPerSec.toFixed(1)} conn/s (${data.handshake.summary.elapsedMs.toFixed(1)} ms), ${memoryText(data.handshake.summary)}`);
     console.log(`echoLatency: p50=${data.echoLatency.summary.p50Ms.toFixed(3)} ms p95=${data.echoLatency.summary.p95Ms.toFixed(3)} ms p99=${data.echoLatency.summary.p99Ms.toFixed(3)} ms, ${data.echoLatency.summary.opsPerSec.toFixed(0)} ops/s, ${memoryText(data.echoLatency.summary)}`);
+    console.log(`pollingEcho: p50=${data.pollingEcho.summary.p50Ms.toFixed(3)} ms p95=${data.pollingEcho.summary.p95Ms.toFixed(3)} ms p99=${data.pollingEcho.summary.p99Ms.toFixed(3)} ms, ${data.pollingEcho.summary.opsPerSec.toFixed(0)} ops/s, ${memoryText(data.pollingEcho.summary)}`);
     console.log(`echo64B: ${data.echo64B.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64B.summary.p50Ms.toFixed(3)} ms p95=${data.echo64B.summary.p95Ms.toFixed(3)} ms p99=${data.echo64B.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echo64B.summary)}`);
     console.log(`echo4KiB: ${data.echo4KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo4KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo4KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo4KiB.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echo4KiB.summary)}`);
     console.log(`echo64KiB: ${data.echo64KiB.summary.opsPerSec.toFixed(0)} ops/s, p50=${data.echo64KiB.summary.p50Ms.toFixed(3)} ms p95=${data.echo64KiB.summary.p95Ms.toFixed(3)} ms p99=${data.echo64KiB.summary.p99Ms.toFixed(3)} ms, ${memoryText(data.echo64KiB.summary)}`);

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.AspNetCore.Http;
@@ -27,6 +28,8 @@ internal sealed class SocketIoMiddleware
     private readonly string _effectivePath;
     private readonly string _corePath;
     private readonly long? _maxHttpBufferSize;
+    private readonly bool _httpCompression;
+    private readonly bool _perMessageDeflate;
     private readonly UTF8Encoding _strictUtf8 =
         new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
     private readonly SocketIoCorsOptions? _cors;
@@ -38,6 +41,8 @@ internal sealed class SocketIoMiddleware
         _effectivePath = effectivePath ?? throw new ArgumentNullException(nameof(effectivePath));
         _corePath = server.Options.NormalizedPath;
         _maxHttpBufferSize = server.Options.MaxHttpBufferSize;
+        _httpCompression = server.Options.HttpCompression;
+        _perMessageDeflate = server.Options.PerMessageDeflate;
         _cors = server.Options.Cors;
     }
 
@@ -106,7 +111,11 @@ internal sealed class SocketIoMiddleware
         {
             appliedHeaders = HostOptionsObservability.ApplyWebSocketResponseHeaders(context, request, _cors);
             webSocket = await webSocketFeature
-                .AcceptAsync(new WebSocketAcceptContext { KeepAliveInterval = Timeout.InfiniteTimeSpan })
+                .AcceptAsync(new WebSocketAcceptContext
+                {
+                    KeepAliveInterval = Timeout.InfiniteTimeSpan,
+                    DangerousEnableCompression = _perMessageDeflate,
+                })
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or WebSocketException)
@@ -240,7 +249,7 @@ internal sealed class SocketIoMiddleware
         };
     }
 
-    private static async Task WriteResponseAsync(HttpContext context, EngineIoHttpResponse response)
+    private async Task WriteResponseAsync(HttpContext context, EngineIoHttpResponse response)
     {
         ArgumentNullException.ThrowIfNull(response);
 
@@ -259,6 +268,14 @@ internal sealed class SocketIoMiddleware
         }
 
         var body = response.Body ?? Array.Empty<byte>();
+        if (ShouldCompressResponse(response, body.Length, context.Request.Headers.AcceptEncoding, out var encoding))
+        {
+            body = CompressBody(body, encoding);
+            httpResponse.Headers["Content-Encoding"] = encoding;
+            httpResponse.Headers.ContentLength = body.Length;
+            AppendVaryAcceptEncoding(httpResponse);
+        }
+
         if (body.Length > 0)
         {
             if (!httpResponse.Headers.ContainsKey("Content-Length"))
@@ -273,6 +290,113 @@ internal sealed class SocketIoMiddleware
         {
             httpResponse.ContentLength = 0;
         }
+    }
+
+    private bool ShouldCompressResponse(
+        EngineIoHttpResponse response,
+        int bodyLength,
+        string? acceptEncoding,
+        out string encoding)
+    {
+        encoding = string.Empty;
+        if (!_httpCompression
+            || response.StatusCode != StatusCodes.Status200OK
+            || bodyLength < 1024
+            || response.Headers.ContainsKey("Content-Encoding")
+            || string.IsNullOrWhiteSpace(acceptEncoding))
+        {
+            return false;
+        }
+
+        var gzip = false;
+        var deflate = false;
+        foreach (var part in acceptEncoding.Split(','))
+        {
+            var item = part.Trim();
+            if (item.Length == 0)
+            {
+                continue;
+            }
+
+            var semicolon = item.IndexOf(';');
+            var name = (semicolon >= 0 ? item[..semicolon] : item).Trim();
+            var qualityAllowed = true;
+            if (semicolon >= 0)
+            {
+                foreach (var parameter in item[(semicolon + 1)..].Split(';'))
+                {
+                    var pair = parameter.Trim();
+                    if (pair.StartsWith("q=", StringComparison.OrdinalIgnoreCase)
+                        && double.TryParse(pair[2..], System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out var q)
+                        && q <= 0)
+                    {
+                        qualityAllowed = false;
+                    }
+                }
+            }
+
+            if (!qualityAllowed)
+            {
+                continue;
+            }
+
+            if (string.Equals(name, "gzip", StringComparison.OrdinalIgnoreCase))
+            {
+                gzip = true;
+            }
+            else if (string.Equals(name, "deflate", StringComparison.OrdinalIgnoreCase))
+            {
+                deflate = true;
+            }
+        }
+
+        if (gzip)
+        {
+            encoding = "gzip";
+            return true;
+        }
+
+        if (deflate)
+        {
+            encoding = "deflate";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static byte[] CompressBody(byte[] body, string encoding)
+    {
+        using var output = new MemoryStream();
+        using (Stream compressor = encoding == "gzip"
+            ? new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true)
+            : new ZLibStream(output, CompressionLevel.Fastest, leaveOpen: true))
+        {
+            compressor.Write(body, 0, body.Length);
+        }
+
+        return output.ToArray();
+    }
+
+    private static void AppendVaryAcceptEncoding(HttpResponse response)
+    {
+        var existing = response.Headers["Vary"].ToString();
+        if (existing.Length == 0)
+        {
+            response.Headers["Vary"] = "Accept-Encoding";
+            return;
+        }
+
+        foreach (var token in existing.Split(','))
+        {
+            if (string.Equals(token.Trim(), "Accept-Encoding", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+        }
+
+        response.Headers["Vary"] = existing + ", Accept-Encoding";
     }
 
     private static async Task WriteBadRequestAsync(HttpContext context)

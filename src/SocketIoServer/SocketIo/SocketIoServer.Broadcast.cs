@@ -54,4 +54,28 @@ public partial class SocketIoServer
     /// <param name="cancellationToken">Cancellation token.</param>
     public Task DisconnectSocketsAsync(bool close = false, CancellationToken cancellationToken = default) =>
         Sockets.DisconnectSocketsAsync(close, cancellationToken);
+
+    /// <summary>Makes matching sockets in the root namespace join a room.</summary>
+    /// <param name="room">Room name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public Task SocketsJoinAsync(string room, CancellationToken cancellationToken = default) =>
+        Sockets.SocketsJoinAsync(room, cancellationToken);
+
+    /// <summary>Makes matching sockets in the root namespace join multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public Task SocketsJoinAsync(IReadOnlyCollection<string> rooms, CancellationToken cancellationToken = default) =>
+        Sockets.SocketsJoinAsync(rooms, cancellationToken);
+
+    /// <summary>Makes matching sockets in the root namespace leave a room.</summary>
+    /// <param name="room">Room name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public Task SocketsLeaveAsync(string room, CancellationToken cancellationToken = default) =>
+        Sockets.SocketsLeaveAsync(room, cancellationToken);
+
+    /// <summary>Makes matching sockets in the root namespace leave multiple rooms.</summary>
+    /// <param name="rooms">Room names.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    public Task SocketsLeaveAsync(IReadOnlyCollection<string> rooms, CancellationToken cancellationToken = default) =>
+        Sockets.SocketsLeaveAsync(rooms, cancellationToken);
 }

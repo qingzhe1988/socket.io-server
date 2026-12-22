@@ -467,12 +467,15 @@ public sealed class SocketIoClient : IAsyncDisposable
         return SendEncodedAsync(encoded, cancellationToken);
     }
 
-    private async Task SendOwnedUtf8FrameAsync(byte[] buffer, int length)
+    internal async Task SendOwnedUtf8FrameAsync(
+        byte[] buffer,
+        int length,
+        CancellationToken cancellationToken = default)
     {
         try
         {
             await _connection
-                .SendRawTextFrameAsync(buffer.AsMemory(0, length), CancellationToken.None)
+                .SendRawTextFrameAsync(buffer.AsMemory(0, length), cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -694,21 +697,24 @@ public sealed class SocketIoClient : IAsyncDisposable
 
         if (result.IsAccepted && result.Socket is not null)
         {
+            var actualSocketId = string.IsNullOrEmpty(result.Socket.Id) ? socketId : result.Socket.Id;
             SocketIoClientNamespaceConnection? connection = null;
             lock (_gate)
             {
                 _connectingNamespaces.Remove(@namespace);
                 _pendingSocketIds.Remove(socketId);
-                if (!_closed)
+                if (!_closed
+                    && !_connectionsBySocketId.ContainsKey(actualSocketId)
+                    && !_connectionsByNamespace.ContainsKey(@namespace))
                 {
                     connection = new SocketIoClientNamespaceConnection(
                         handler,
                         @namespace,
-                        socketId,
+                        actualSocketId,
                         result.Socket,
                         handshake);
                     _connectionsByNamespace[@namespace] = connection;
-                    _connectionsBySocketId[socketId] = connection;
+                    _connectionsBySocketId[actualSocketId] = connection;
                 }
             }
 
@@ -719,7 +725,28 @@ public sealed class SocketIoClient : IAsyncDisposable
             }
 
             DisposeConnectTimer();
-            await SendConnectAckAsync(@namespace, socketId).ConfigureAwait(false);
+            foreach (var missedPacket in result.Socket.MissedPackets)
+            {
+                var data = missedPacket.Data;
+                if (data.Length == 0 || data[0] is not string missedEvent)
+                {
+                    continue;
+                }
+
+                var missedArgs = data.Length > 1
+                    ? data[1..]
+                    : Array.Empty<object?>();
+                await SendEventUtf8Async(
+                        missedEvent,
+                        missedArgs,
+                        @namespace,
+                        id: null,
+                        CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+
+            await SendConnectAckAsync(@namespace, actualSocketId, result.Socket.PrivateSessionId)
+                .ConfigureAwait(false);
             await handler
                 .OnSocketConnectedAsync(this, result.Socket, CancellationToken.None)
                 .ConfigureAwait(false);
@@ -1190,17 +1217,21 @@ public sealed class SocketIoClient : IAsyncDisposable
         await CloseAsync(ForcedServerCloseReason, cancellationToken).ConfigureAwait(false);
     }
 
-    private Task SendConnectAckAsync(string @namespace, string socketId)
+    private Task SendConnectAckAsync(string @namespace, string socketId, string? privateSessionId)
     {
-        var data = new JsonObject
+        var payload = new JsonObject
         {
             ["sid"] = socketId,
-        }.ToJsonString();
+        };
+        if (!string.IsNullOrEmpty(privateSessionId))
+        {
+            payload["pid"] = privateSessionId;
+        }
 
         return SendPacketAsync(new SocketIoPacket(
             SocketIoPacketType.Connect,
             @namespace,
-            data,
+            payload.ToJsonString(),
             null,
             0));
     }

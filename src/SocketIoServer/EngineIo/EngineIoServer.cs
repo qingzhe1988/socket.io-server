@@ -237,7 +237,11 @@ public sealed class EngineIoServer : IEngineIoServer
         }
 
         var isUpgradeProbe = IsWebSocketUpgradeRequest(request);
-        var route = _router.Route(request, isUpgradeProbe, LookupSessionForValidation);
+        var route = _router.Route(
+            request,
+            isUpgradeProbe,
+            LookupSessionForValidation,
+            CreateAllowRequestHook(request));
         switch (route.Action)
         {
             case EngineIoRouteAction.PassThrough:
@@ -296,7 +300,11 @@ public sealed class EngineIoServer : IEngineIoServer
             return;
         }
 
-        var route = _router.Route(request, isUpgrade: true, LookupSessionForValidation);
+        var route = _router.Route(
+            request,
+            isUpgrade: true,
+            LookupSessionForValidation,
+            CreateAllowRequestHook(request));
         if (route.Action == EngineIoRouteAction.PassThrough)
         {
             return;
@@ -1097,6 +1105,34 @@ public sealed class EngineIoServer : IEngineIoServer
     }
 
     private void RelayConnectionError(EngineIoConnectionErrorEventArgs args) => ConnectionError?.Invoke(args);
+
+    private Func<EngineIoHttpRequest, EngineIoHandshakeError?>? CreateAllowRequestHook(
+        EngineIoHttpRequest request)
+    {
+        var callback = _options.AllowRequest;
+        if (callback is null || request.AllowRequestEvaluated)
+        {
+            return null;
+        }
+
+        return handshakeRequest =>
+        {
+            if (handshakeRequest.AllowRequestEvaluated)
+            {
+                return null;
+            }
+
+            handshakeRequest.AllowRequestEvaluated = true;
+            try
+            {
+                return callback(handshakeRequest);
+            }
+            catch (Exception)
+            {
+                return EngineIoHandshakeError.Forbidden();
+            }
+        };
+    }
 
     private EngineIoHttpResponse BuildConnectionErrorResponse(
         EngineIoHttpRequest request,

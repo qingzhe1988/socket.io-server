@@ -278,10 +278,20 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
             _state = EngineIoConnectionState.Open;
         }
 
-        var sendTask = SendFrameCoreAsync(CreateOpenPacket());
+        var sendTask = SendOpenAndInitialPacketsAsync();
         SchedulePingInterval();
         _diagnostics.ConnectionOpened(Sid, _transport.Name);
         return sendTask;
+    }
+
+    private async Task SendOpenAndInitialPacketsAsync()
+    {
+        await SendFrameCoreAsync(CreateOpenPacket()).ConfigureAwait(false);
+        if (!string.IsNullOrEmpty(_options.InitialPacket))
+        {
+            await SendFrameAsync(new EngineIoPacket(EngineIoPacketType.Message, _options.InitialPacket))
+                .ConfigureAwait(false);
+        }
     }
 
     /// <summary>Legacy alias for <see cref="OpenAsync"/>.</summary>
@@ -449,7 +459,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         }
     }
 
-    private async Task ReceiveMessageUtf8Async(byte[] frame, CancellationToken cancellationToken)
+    private async Task ReceiveMessageUtf8Async(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
     {
         lock (_sync)
         {
@@ -469,7 +479,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         if (packetSubscribers is not null || publicMessageHandler is not null)
         {
             var packet = EngineIoParser.DecodeTextFrame(
-                Encoding.UTF8.GetString(frame),
+                Encoding.UTF8.GetString(frame.Span),
                 _options.MaxHttpBufferSize);
             packetSubscribers?.Invoke(packet);
             RefreshPingTimeoutOnce();
@@ -486,7 +496,7 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
         var utf8Handler = OnMessageUtf8;
         if (utf8Handler is not null)
         {
-            await AwaitHandlerTaskAsync(utf8Handler(frame.AsMemory(1)), cancellationToken).ConfigureAwait(false);
+            await AwaitHandlerTaskAsync(utf8Handler(frame[1..]), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -540,17 +550,57 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                 return;
             }
 
-            if (message.Type == EngineIoWebSocketMessageType.Text
-                && message.Utf8TextBytes is { Length: > 1 } utf8Text
-                && utf8Text[0] == (byte)'4')
+            try
             {
+                if (message.Type == EngineIoWebSocketMessageType.Text
+                    && message.HasUtf8Text
+                    && message.Utf8TextLength > 1
+                    && message.Utf8TextBuffer is { } utf8Buffer
+                    && utf8Buffer[0] == (byte)'4')
+                {
+                    try
+                    {
+                        await ReceiveMessageUtf8Async(
+                                utf8Buffer.AsMemory(0, message.Utf8TextLength),
+                                token)
+                            .ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                    catch (FormatException)
+                    {
+                        await HandleParseErrorAsync().ConfigureAwait(false);
+                        return;
+                    }
+                    catch (InvalidDataException)
+                    {
+                        await HandleTransportErrorAsync().ConfigureAwait(false);
+                        return;
+                    }
+
+                    continue;
+                }
+
+                EngineIoPacket packet;
                 try
                 {
-                    await ReceiveMessageUtf8Async(utf8Text, token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                    return;
+                    if (message.Type == EngineIoWebSocketMessageType.Text)
+                    {
+                        packet = EngineIoParser.DecodeTextFrame(
+                            message.Text ?? string.Empty,
+                            _options.MaxHttpBufferSize);
+                    }
+                    else if (message.Type == EngineIoWebSocketMessageType.Binary)
+                    {
+                        EngineIoParser.EnsureWithinMaxPayload(message.Data.Length, _options.MaxHttpBufferSize);
+                        packet = EngineIoPacket.CreateOwnedBinary(message.Data);
+                    }
+                    else
+                    {
+                        continue;
+                    }
                 }
                 catch (FormatException)
                 {
@@ -563,46 +613,18 @@ public class EngineIoConnection : IAsyncDisposable, ISocketIoConnection
                     return;
                 }
 
-                continue;
-            }
-
-            EngineIoPacket packet;
-            try
-            {
-                if (message.Type == EngineIoWebSocketMessageType.Text)
+                try
                 {
-                    packet = EngineIoParser.DecodeTextFrame(
-                        message.Text ?? string.Empty,
-                        _options.MaxHttpBufferSize);
+                    await ReceivePacketCoreAsync(packet, token).ConfigureAwait(false);
                 }
-                else if (message.Type == EngineIoWebSocketMessageType.Binary)
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
-                    EngineIoParser.EnsureWithinMaxPayload(message.Data.Length, _options.MaxHttpBufferSize);
-                    packet = EngineIoPacket.CreateOwnedBinary(message.Data);
-                }
-                else
-                {
-                    continue;
+                    return;
                 }
             }
-            catch (FormatException)
+            finally
             {
-                await HandleParseErrorAsync().ConfigureAwait(false);
-                return;
-            }
-            catch (InvalidDataException)
-            {
-                await HandleTransportErrorAsync().ConfigureAwait(false);
-                return;
-            }
-
-            try
-            {
-                await ReceivePacketCoreAsync(packet, token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
-            {
-                return;
+                message.Release();
             }
         }
     }

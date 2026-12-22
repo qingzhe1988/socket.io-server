@@ -5,6 +5,56 @@ namespace SocketIo.Protocol.SocketIo;
 
 public partial class SocketIoSocket
 {
+    /// <inheritdoc />
+    public IBroadcastOperator To(string room) => CreateBroadcastOperator().To(room);
+
+    /// <inheritdoc />
+    public IBroadcastOperator To(IReadOnlyCollection<string> rooms) => CreateBroadcastOperator().To(rooms);
+
+    /// <inheritdoc />
+    public IBroadcastOperator In(string room) => CreateBroadcastOperator().In(room);
+
+    /// <inheritdoc />
+    public IBroadcastOperator In(IReadOnlyCollection<string> rooms) => CreateBroadcastOperator().In(rooms);
+
+    /// <inheritdoc />
+    public IBroadcastOperator Except(string room) => CreateBroadcastOperator().Except(room);
+
+    /// <inheritdoc />
+    public IBroadcastOperator Except(IReadOnlyCollection<string> rooms) => CreateBroadcastOperator().Except(rooms);
+
+    /// <inheritdoc />
+    public IBroadcastOperator Local() => CreateBroadcastOperator().Local();
+
+    /// <inheritdoc />
+    public IBroadcastOperator Timeout(int timeoutMs) => CreateBroadcastOperator().Timeout(timeoutMs);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ISocketIoRemoteSocket>> FetchSocketsAsync(
+        CancellationToken cancellationToken = default) =>
+        CreateBroadcastOperator().FetchSocketsAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task DisconnectSocketsAsync(bool close = false, CancellationToken cancellationToken = default) =>
+        CreateBroadcastOperator().DisconnectSocketsAsync(close, cancellationToken);
+
+    private BroadcastOperator CreateBroadcastOperator()
+    {
+        if (_namespace is null)
+        {
+            throw new InvalidOperationException("Socket is not attached to a Socket.IO namespace.");
+        }
+
+        return new BroadcastOperator(
+            _namespace.Adapter,
+            _namespace,
+            _namespace,
+            _namespace.Name,
+            new HashSet<string>(StringComparer.Ordinal),
+            new HashSet<string>(StringComparer.Ordinal) { Id },
+            new BroadcastFlags());
+    }
+
     private int AllocateAckId()
     {
         if (_namespace is IAdapterAckIdAllocator allocator)
