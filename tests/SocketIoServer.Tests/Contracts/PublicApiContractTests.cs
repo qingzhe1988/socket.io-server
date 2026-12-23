@@ -43,6 +43,12 @@ public sealed class PublicApiContractTests
         AssertProperty(typeof(SocketIoServerOptions), "NormalizedPath", typeof(string));
         AssertMethod(typeof(SocketIoServerOptions), "Validate", typeof(SocketIoServerOptions), Type.EmptyTypes);
 
+        AssertProperty(typeof(ConnectionStateRecoveryOptions), "MaxDisconnectionDuration", typeof(int));
+        AssertProperty(typeof(ConnectionStateRecoveryOptions), "SkipMiddlewares", typeof(bool));
+        AssertProperty(typeof(ConnectionStateRecoveryOptions), "MaxRetainedPackets", typeof(int));
+        AssertProperty(typeof(ConnectionStateRecoveryOptions), "MaxRetainedBytes", typeof(long));
+        AssertProperty(typeof(ConnectionStateRecoveryOptions), "MaxRetainedSessions", typeof(int));
+
         AssertProperty(typeof(SocketIoCorsOptions), "Origin", typeof(object));
         AssertProperty(typeof(SocketIoCorsOptions), "Methods", typeof(IReadOnlyList<string>));
         AssertProperty(typeof(SocketIoCorsOptions), "AllowedHeaders", typeof(IReadOnlyList<string>));

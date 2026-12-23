@@ -2,6 +2,13 @@
 
 本文件记录所有重要变更。
 
+## [1.2.1] - 2026-12-23
+
+### 安全修复
+
+- 为 `ConnectionStateRecoveryOptions` 增加有界保留上限：`MaxRetainedPackets`（默认 10000）、`MaxRetainedBytes`（默认 16 MiB 估算）、`MaxRetainedSessions`（默认 10000），超出时优先驱逐最旧事件/会话，超大单条事件不进入恢复缓存（仍正常投递，该 offset 恢复时安全回退为新会话），避免 `SessionAwareAdapter` 在恢复窗口内被用于内存耗尽。
+- 新增边界回归测试（包数/字节数/会话数驱逐与选项校验）。
+
 ## [1.2.0] - 2026-12-22
 
 ### 新增

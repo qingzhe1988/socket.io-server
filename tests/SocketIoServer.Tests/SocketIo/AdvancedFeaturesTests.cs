@@ -64,6 +64,86 @@ public sealed class AdvancedFeaturesTests
     }
 
     [Fact]
+    public async Task SessionAwareAdapter_EvictsOldestPacketsAndSessionsWithinLimits()
+    {
+        var time = new ManualTimeProvider();
+        var options = new SocketIoServerOptions
+        {
+            TimeProvider = time,
+            ConnectionStateRecovery = new ConnectionStateRecoveryOptions
+            {
+                MaxDisconnectionDuration = 10_000,
+                MaxRetainedPackets = 2,
+                MaxRetainedBytes = 1_000,
+                MaxRetainedSessions = 2,
+            },
+        };
+        var server = new SocketIoServer(options);
+        var adapter = Assert.IsType<SessionAwareAdapter>(server.Sockets.Adapter);
+
+        await adapter.Broadcast(
+            new AdapterBroadcastPacket(SocketIoPacketType.Event, "/", new object?[] { "first", "a" }),
+            new BroadcastOptions());
+        var firstOffset = GetLastArgument(adapter, "first");
+        await adapter.Broadcast(
+            new AdapterBroadcastPacket(SocketIoPacketType.Event, "/", new object?[] { "second", "b" }),
+            new BroadcastOptions());
+        var secondOffset = GetLastArgument(adapter, "second");
+        await adapter.Broadcast(
+            new AdapterBroadcastPacket(SocketIoPacketType.Event, "/", new object?[] { "third", "c" }),
+            new BroadcastOptions());
+
+        Assert.Equal(2, RetainedPacketCount(adapter));
+        await adapter.PersistSessionAsync(new SocketIoPersistedSession
+        {
+            SocketId = "sid-1",
+            PrivateSessionId = "pid-1",
+            Rooms = new HashSet<string>(StringComparer.Ordinal) { "sid-1" },
+            Data = new JsonObject(),
+        });
+        time.Advance(TimeSpan.FromMilliseconds(10));
+        await adapter.PersistSessionAsync(new SocketIoPersistedSession
+        {
+            SocketId = "sid-2",
+            PrivateSessionId = "pid-2",
+            Rooms = new HashSet<string>(StringComparer.Ordinal) { "sid-2" },
+            Data = new JsonObject(),
+        });
+        time.Advance(TimeSpan.FromMilliseconds(10));
+        await adapter.PersistSessionAsync(new SocketIoPersistedSession
+        {
+            SocketId = "sid-3",
+            PrivateSessionId = "pid-3",
+            Rooms = new HashSet<string>(StringComparer.Ordinal) { "sid-3" },
+            Data = new JsonObject(),
+        });
+
+        Assert.Null(await adapter.RestoreSessionAsync("pid-1", secondOffset));
+        var restored = await adapter.RestoreSessionAsync("pid-3", secondOffset);
+        Assert.NotNull(restored);
+        var missed = Assert.Single(restored!.MissedPackets);
+        Assert.Equal("third", missed.Data[0]);
+        Assert.Null(await adapter.RestoreSessionAsync("pid-3", firstOffset));
+
+        var byteLimited = new SessionAwareAdapter(
+            server.Sockets,
+            time,
+            new ConnectionStateRecoveryOptions { MaxRetainedBytes = 100 });
+        await byteLimited.Broadcast(
+            new AdapterBroadcastPacket(SocketIoPacketType.Event, "/", new object?[] { "oversized", new string('x', 200) }),
+            new BroadcastOptions());
+        Assert.Equal(0, RetainedPacketCount(byteLimited));
+        await byteLimited.Broadcast(
+            new AdapterBroadcastPacket(SocketIoPacketType.Event, "/", new object?[] { "tiny", "a" }),
+            new BroadcastOptions());
+        Assert.Equal(1, RetainedPacketCount(byteLimited));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ConnectionStateRecoveryOptions { MaxRetainedPackets = 0 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ConnectionStateRecoveryOptions { MaxRetainedBytes = 0 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ConnectionStateRecoveryOptions { MaxRetainedSessions = 0 }.Validate());
+    }
+
+    [Fact]
     public async Task ConnectionStateRecovery_RestoresRoomsDataMissedEventsAndSkipsMiddleware()
     {
         var time = new ManualTimeProvider();
@@ -542,6 +622,16 @@ public sealed class AdvancedFeaturesTests
         }
 
         throw new InvalidOperationException($"No stored packet for '{eventName}'.");
+    }
+
+    private static int RetainedPacketCount(SessionAwareAdapter adapter)
+    {
+        var field = typeof(SessionAwareAdapter).GetField(
+            "_packets",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        var queue = field!.GetValue(adapter)!;
+        return (int)queue.GetType().GetProperty("Count")!.GetValue(queue)!;
     }
 
     private static string ParseSid(string body)
