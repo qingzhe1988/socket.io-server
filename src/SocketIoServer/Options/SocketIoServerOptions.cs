@@ -125,6 +125,14 @@ public sealed class SocketIoServerOptions
     public Func<EngineIoHttpRequest, EngineIoHandshakeError?>? AllowRequest { get; init; }
 
     /// <summary>
+    /// Optional asynchronous handshake authorization hook matching Node <c>allowRequest</c>.
+    /// Runs after synchronous validation and <see cref="AllowRequest"/>, before Engine.IO middleware,
+    /// and only for new handshakes. Return <see langword="null"/> to allow or
+    /// <see cref="EngineIoHandshakeError.Forbidden(string?)"/> to reject.
+    /// </summary>
+    public Func<EngineIoHttpRequest, CancellationToken, ValueTask<EngineIoHandshakeError?>>? AllowRequestAsync { get; init; }
+
+    /// <summary>
     /// Optional Engine.IO message payload sent immediately after the open handshake packet,
     /// matching Node Engine.IO <c>initialPacket</c>. Defaults to <see langword="null"/>.
     /// </summary>

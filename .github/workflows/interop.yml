@@ -59,6 +59,9 @@ jobs:
       - name: Node client interop matrix
         run: node tests/interop/clients/run-all.mjs
 
+      - name: Feature interop (recovery, compression, hooks)
+        run: node tests/interop/features/run-features.mjs
+
       - name: Tunnel stream interop
         run: node tests/interop/tunnel-stream.mjs
 

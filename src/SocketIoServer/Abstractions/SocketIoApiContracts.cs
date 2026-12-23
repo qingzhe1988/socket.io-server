@@ -151,6 +151,16 @@ public interface ISocketIoSocket
     /// <param name="cancellationToken">Cancellation token.</param>
     Task EmitAsync(string eventName, object?[] args, CancellationToken cancellationToken = default);
 
+    /// <summary>Emits a <c>message</c> event matching Node <c>socket.send()</c>.</summary>
+    /// <param name="args">Message arguments in wire order.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task SendAsync(object?[] args, CancellationToken cancellationToken = default);
+
+    /// <summary>Alias of <see cref="SendAsync"/> matching Node <c>socket.write()</c>.</summary>
+    /// <param name="args">Message arguments in wire order.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task WriteAsync(object?[] args, CancellationToken cancellationToken = default);
+
     /// <summary>Emits an event and waits for the client acknowledgement with a timeout.</summary>
     /// <param name="eventName">Event name.</param>
     /// <param name="args">Event arguments in wire order.</param>

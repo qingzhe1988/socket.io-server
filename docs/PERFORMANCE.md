@@ -151,4 +151,5 @@ node benchmarks/run-benchmarks.mjs --trials 5 --output benchmarks/results/my-run
 
 - 1.1.0 新增真实 `HttpCompression`（polling gzip/deflate，≥1024 字节阈值）与 `PerMessageDeflate`（Kestrel permessage-deflate）选项；上面的性能数字为关闭压缩时的协议/管线基线，避免压缩 CPU 成本混入协议对比。
 - benchmark harness 新增 `pollingEcho` 场景（HTTP long-polling、禁用 upgrade、1 客户端 500 次顺序 echo ACK 往返），C# 与 Node 服务端均会运行；使用 `node benchmarks/run-benchmarks.mjs` 可生成包含该场景的新 `benchmark-latest.json`。
+- 1.2.0 加入真实 Node 特性互操作（`tests/interop/features/run-features.mjs`），并保留 `pollingEcho` 基准场景；发布前可运行完整 `node benchmarks/run-benchmarks.mjs --trials N` 刷新对比结果。
 - 1.1.0 热路径进一步减少入站文本帧复制（池化缓冲所有权并在处理完成后归还）、无 `socket.use` 时跳过中间件上下文分配，并让 `EmitWithAckAsync` 使用 byte-first 池化 UTF-8 帧。TLS 与 Redis 跨节点基准需要独立证书/容器环境，未混入默认单机 loopback 基准。

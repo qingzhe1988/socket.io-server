@@ -28,6 +28,10 @@ public sealed class PublicApiContractTests
         AssertProperty(typeof(SocketIoServerOptions), "ConnectTimeout", typeof(int));
         AssertProperty(typeof(SocketIoServerOptions), "HttpCompression", typeof(bool));
         AssertProperty(typeof(SocketIoServerOptions), "PerMessageDeflate", typeof(bool));
+        AssertProperty(typeof(SocketIoServerOptions), "AllowRequest", typeof(Func<EngineIoHttpRequest, EngineIoHandshakeError?>));
+        AssertProperty(typeof(SocketIoServerOptions), "AllowRequestAsync", typeof(Func<EngineIoHttpRequest, CancellationToken, ValueTask<EngineIoHandshakeError?>>));
+        AssertProperty(typeof(SocketIoServerOptions), "InitialPacket", typeof(string));
+        AssertProperty(typeof(SocketIoServerOptions), "ConnectionStateRecovery", typeof(ConnectionStateRecoveryOptions));
         AssertProperty(typeof(SocketIoServerOptions), "Cookie", typeof(bool));
         AssertProperty(typeof(SocketIoServerOptions), "ServeClient", typeof(bool));
         AssertProperty(typeof(SocketIoServerOptions), "Cors", typeof(SocketIoCorsOptions));
@@ -71,6 +75,8 @@ public sealed class PublicApiContractTests
         AssertDelegate(typeof(SocketIoMiddlewareNext), typeof(Task), typeof(SocketIoMiddlewareException));
         AssertDelegate(typeof(SocketIoMiddleware), typeof(Task), typeof(SocketIoSocket), typeof(SocketIoMiddlewareNext));
         AssertDelegate(typeof(SocketIoConnectionEventHandler), typeof(Task), typeof(SocketIoSocket));
+        AssertDelegate(typeof(EngineIoMiddlewareNext), typeof(Task), typeof(EngineIoHandshakeError));
+        AssertDelegate(typeof(EngineIoMiddleware), typeof(Task), typeof(EngineIoHttpRequest), typeof(EngineIoMiddlewareNext));
     }
 
     [Fact]
@@ -166,6 +172,9 @@ public sealed class PublicApiContractTests
         AssertMethod(typeof(ISocketIoSocket), "RemoveAllListeners", typeof(void), typeof(string));
         AssertMethod(typeof(ISocketIoSocket), "OnAny", typeof(void), typeof(SocketIoEventHandler));
         AssertMethod(typeof(ISocketIoSocket), "EmitAsync", typeof(Task), typeof(string), typeof(object?[]), typeof(CancellationToken));
+        AssertMethod(typeof(ISocketIoSocket), "SendAsync", typeof(Task), typeof(object?[]), typeof(CancellationToken));
+        AssertMethod(typeof(ISocketIoSocket), "WriteAsync", typeof(Task), typeof(object?[]), typeof(CancellationToken));
+        AssertMethod(typeof(ISocketIoSocket), "emitWithAck", typeof(Task<SocketIoAckResult>), typeof(string), typeof(object?[]), typeof(int), typeof(CancellationToken));
         AssertMethod(typeof(ISocketIoSocket), "EmitWithAckAsync", typeof(Task<SocketIoAckResult>), typeof(string), typeof(object?[]), typeof(int), typeof(CancellationToken));
         AssertMethod(typeof(ISocketIoSocket), "JoinAsync", typeof(Task), typeof(string), typeof(CancellationToken));
         AssertMethod(typeof(ISocketIoSocket), "JoinAsync", typeof(Task), typeof(IReadOnlyCollection<string>), typeof(CancellationToken));

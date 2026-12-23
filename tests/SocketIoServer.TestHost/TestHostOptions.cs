@@ -19,6 +19,7 @@ internal sealed class TestHostOptions
         "terminal-electric",
         "eio-protocol-suite",
         "sio-protocol-suite",
+        "features",
     };
 
     public string Mode { get; private init; } = "all";
@@ -135,7 +136,7 @@ internal sealed class TestHostOptions
                 case "--help":
                 case "-h":
                     throw new ArgumentException(
-                        "Usage: SocketIoServer.TestHost --mode <all|router|tunnel|gateway-device|gateway-api|registry|rpc|terminal|electric|terminal-electric|eio-protocol-suite|sio-protocol-suite> " +
+                        "Usage: SocketIoServer.TestHost --mode <all|router|tunnel|gateway-device|gateway-api|registry|rpc|terminal|electric|terminal-electric|eio-protocol-suite|sio-protocol-suite|features> " +
                         "[--urls http://127.0.0.1:0] [--port 3000] [--ready-file path] [--redis-port 6399] " +
                         "[--redis-host 127.0.0.1] [--redis-key socket.io] [--redis-specific-response] [--redis-requests-timeout 5000] [--managed-port 0] " +
                         "[--cors-origin false|*|origin[,origin...]] [--cors-methods GET,POST] [--cors-headers x-one,x-two] [--cors-credentials true|false]");

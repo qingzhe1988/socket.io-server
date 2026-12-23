@@ -369,6 +369,91 @@ public sealed class AdvancedFeaturesTests
         }
     }
 
+    [Fact]
+    public async Task EngineIo_AsyncAllowRequest_AndMiddleware_RunOnceInOrder()
+    {
+        var asyncCalls = 0;
+        var middlewareCalls = 0;
+        var options = new SocketIoServerOptions
+        {
+            AllowRequestAsync = async (request, cancellationToken) =>
+            {
+                await Task.Yield();
+                cancellationToken.ThrowIfCancellationRequested();
+                Interlocked.Increment(ref asyncCalls);
+                return request.Query.TryGetValue("deny-async", out var deny) && deny == "1"
+                    ? EngineIoHandshakeError.Forbidden("async-denied")
+                    : null;
+            },
+        };
+        var server = new EngineIoServer(options);
+        server.Use((request, next) =>
+        {
+            Interlocked.Increment(ref middlewareCalls);
+            return request.Query.TryGetValue("deny-middleware", out var deny) && deny == "1"
+                ? next(EngineIoHandshakeError.Forbidden("middleware-denied"))
+                : next();
+        });
+        try
+        {
+            var asyncDenied = await server.ProcessHttpRequestAsync(
+                PollingRequest("GET", queryExtra: "deny-async=1"));
+            Assert.Equal(403, asyncDenied.StatusCode);
+            Assert.Contains("async-denied", Encoding.UTF8.GetString(asyncDenied.Body));
+            Assert.Equal(1, Volatile.Read(ref asyncCalls));
+            Assert.Equal(0, Volatile.Read(ref middlewareCalls));
+
+            var middlewareDenied = await server.ProcessHttpRequestAsync(
+                PollingRequest("GET", queryExtra: "deny-middleware=1"));
+            Assert.Equal(403, middlewareDenied.StatusCode);
+            Assert.Contains("middleware-denied", Encoding.UTF8.GetString(middlewareDenied.Body));
+            Assert.Equal(2, Volatile.Read(ref asyncCalls));
+            Assert.Equal(1, Volatile.Read(ref middlewareCalls));
+
+            var allowed = await server.ProcessHttpRequestAsync(PollingRequest("GET"));
+            Assert.Equal(200, allowed.StatusCode);
+            Assert.Equal(3, Volatile.Read(ref asyncCalls));
+            Assert.Equal(2, Volatile.Read(ref middlewareCalls));
+        }
+        finally
+        {
+            await server.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Socket_SendAndWrite_EmitMessageEventWithOutgoingHooks()
+    {
+        var options = new SocketIoServerOptions { ConnectTimeout = 100 };
+        var server = new SocketIoServer(options);
+        var fixture = await ConnectAsync(server, options, "send-engine", connectAuth: null);
+        try
+        {
+            fixture.Transport.Sent.Clear();
+            var outgoing = new List<string>();
+            fixture.Socket.OnAnyOutgoing(context =>
+            {
+                outgoing.Add(context.EventName + ":" + context.Args[0]);
+                return Task.CompletedTask;
+            });
+            await fixture.Socket.SendAsync(new object?[] { "one" });
+            await fixture.Socket.WriteAsync(new object?[] { "two" });
+            var frames = MessagePackets(fixture.Transport)
+                .Select(packet => DecodeEvent(packet.Data))
+                .ToArray();
+            Assert.Equal(2, frames.Length);
+            Assert.Equal("message", frames[0].EventName);
+            Assert.Equal("one", frames[0].Args[0]);
+            Assert.Equal("message", frames[1].EventName);
+            Assert.Equal("two", frames[1].Args[0]);
+            Assert.Equal(new[] { "message:one", "message:two" }, outgoing);
+        }
+        finally
+        {
+            await CloseAsync(fixture);
+        }
+    }
+
     private static async Task<ConnectionFixture> ConnectAsync(
         SocketIoServer server,
         SocketIoServerOptions options,
@@ -468,9 +553,14 @@ public sealed class AdvancedFeaturesTests
     private static EngineIoHttpRequest PollingRequest(
         string method,
         string? sid = null,
-        IReadOnlyDictionary<string, string>? headers = null)
+        IReadOnlyDictionary<string, string>? headers = null,
+        string? queryExtra = null)
     {
         var query = sid is null ? "EIO=4&transport=polling" : $"EIO=4&transport=polling&sid={Uri.EscapeDataString(sid)}";
+        if (!string.IsNullOrEmpty(queryExtra))
+        {
+            query += "&" + queryExtra;
+        }
         var requestHeaders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (headers is not null)
         {
@@ -480,16 +570,29 @@ public sealed class AdvancedFeaturesTests
             }
         }
 
+        var queryDictionary = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["EIO"] = "4",
+            ["transport"] = "polling",
+        };
+        if (!string.IsNullOrEmpty(queryExtra))
+        {
+            foreach (var pair in queryExtra.Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var equals = pair.IndexOf('=');
+                if (equals > 0)
+                {
+                    queryDictionary[Uri.UnescapeDataString(pair[..equals])] = Uri.UnescapeDataString(pair[(equals + 1)..]);
+                }
+            }
+        }
+
         return new EngineIoHttpRequest
         {
             Method = method,
             Path = "/socket.io/",
             QueryString = query,
-            Query = new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["EIO"] = "4",
-                ["transport"] = "polling",
-            },
+            Query = queryDictionary,
             Headers = requestHeaders,
             ContentLength = 0,
             RemoteAddress = "127.0.0.1",

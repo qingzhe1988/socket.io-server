@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using SocketIo.Protocol.EngineIo;
 
 namespace SocketIo.Protocol.Abstractions;
 
@@ -55,7 +56,20 @@ public sealed class EngineIoHttpRequest
     public CancellationToken RequestAborted { get; init; } = CancellationToken.None;
 
     internal bool AllowRequestEvaluated { get; set; }
+
+    internal bool HandshakeGateEvaluated { get; set; }
+
+    internal EngineIo.EngineIoHandshakeError? HandshakeGateError { get; set; }
 }
+
+/// <summary>Engine.IO handshake middleware continuation matching Node <c>engine.use()</c>.</summary>
+/// <param name="error">Optional handshake rejection error; <see langword="null"/> allows the handshake.</param>
+public delegate Task EngineIoMiddlewareNext(EngineIoHandshakeError? error = null);
+
+/// <summary>Engine.IO handshake middleware matching Node <c>engine.use()</c>.</summary>
+/// <param name="request">Incoming Engine.IO handshake request.</param>
+/// <param name="next">Continuation to call once; pass an error to reject the handshake.</param>
+public delegate Task EngineIoMiddleware(EngineIoHttpRequest request, EngineIoMiddlewareNext next);
 
 /// <summary>
 /// Host-agnostic Engine.IO HTTP response produced by the core server.

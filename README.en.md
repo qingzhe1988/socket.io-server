@@ -10,7 +10,7 @@ The core project `SocketIoServer` has zero third-party NuGet dependencies. `Sock
 
 ## NuGet packages
 
-Targets `net10.0`; current release version `1.1.0`:
+Targets `net10.0`; current release version `1.2.0`:
 
 | Package | Description |
 | --- | --- |
@@ -64,7 +64,7 @@ Data flow: clients connect over HTTP polling or WebSocket to `UseSocketIo`/`Sock
 - Transports: WebSocket (text and binary frames, fragmentation reassembly, close handshake), HTTP long-polling (GET/POST, `\x1e` payload separator, base64 `b` binary, 400/408/413 responses), and polling-to-WebSocket upgrade (`2probe`/`3probe`/`6`/`5`, `upgradeTimeout`, `allowUpgrades`, duplicate or already-upgraded sid rejection).
 - Handshake: open payload `{sid,upgrades,pingInterval,pingTimeout,maxPayload}`; path normalization and trailing slash, query validation, error codes 0-5, CORS header generation.
 - Heartbeat: server ping, pong or any-packet refresh, `pingTimeout` closes with `"ping timeout"`, `connectTimeout`, injectable `TimeProvider`.
-- Limits and options: `MaxHttpBufferSize` supports 262144, 100000000 (1e8), 104857600 and `null` for Infinity/unbounded; `HttpRequestBodyTimeout` (408), `MaxBufferedChunks` (413); `InitialPacket` sends a custom Engine.IO message after open, `AllowRequest` runs only for new handshakes and can return `EngineIoHandshakeError.Forbidden(...)`; `HttpCompression` compresses polling responses of at least 1024 bytes with gzip/deflate according to `Accept-Encoding`, and `PerMessageDeflate` enables Kestrel WebSocket permessage-deflate negotiation.
+- Limits and options: `MaxHttpBufferSize` supports 262144, 100000000 (1e8), 104857600 and `null` for Infinity/unbounded; `HttpRequestBodyTimeout` (408), `MaxBufferedChunks` (413); `InitialPacket` sends a custom Engine.IO message after open, `AllowRequest`/async `AllowRequestAsync` run only for new handshakes and can return `EngineIoHandshakeError.Forbidden(...)`; `EngineIoServer.Use` adds an `EngineIoMiddleware` handshake middleware chain; `HttpCompression` compresses polling responses of at least 1024 bytes with gzip/deflate according to `Accept-Encoding`, and `PerMessageDeflate` enables Kestrel WebSocket permessage-deflate negotiation.
 - Observability: `Engine.ClientsCount`, `ConnectionOpened`/`ConnectionClosed`/`ConnectionError` events, `connection_error` diagnostics, `socket.Conn.RemoteAddress` and `socket.Conn.Packet`.
 
 ### Socket.IO v5
@@ -73,7 +73,7 @@ Data flow: clients connect over HTTP polling or WebSocket to `UseSocketIo`/`Sock
 - Namespaces: static root `/` and `Of(name)`; `server.Sockets` is the root namespace; dynamic namespaces are not supported.
 - Middleware: `server.Use` and `namespace.Use` async middleware with `next()`, `next(null)`, `next(error)`, thrown exceptions and rejections, CONNECT_ERROR `{message,data}`.
 - Handshake and socket: `Handshake` exposes `Auth`, `Headers`, `Query`, `Address`, `Issued`, `Url`, `Secure`, `Xdomain`; `SocketIoSocket` exposes `Id`, `Data`, `Rooms`, `Connected`, `Recovered`, `PrivateSessionId`, `Conn`.
-- Events and middleware: `On`/`Once`/`Off`/`RemoveAllListeners`/`Listeners`/`ListenerCount`/`OnAny`/`PrependAny`/`OffAny`/`ListenersAny`; outgoing `OnAnyOutgoing`/`PrependAnyOutgoing`/`OffAnyOutgoing`/`ListenersAnyOutgoing`; `socket.use` inbound event middleware (errors go to `error` without dispatch or auto-ACK); `connection`/`connect`/`disconnecting`/`disconnect`/`error` with Node disconnect reason strings; reserved events rejected, unknown events ignored; JSON and binary events; bidirectional ACK callback invoked once; `EmitAsync`; `EmitWithAckAsync` and Node-style lowercase `emitWithAck` alias (timeout error `"operation has timed out"`, returns `SocketIoAckResult` with `IsSuccess`/`Args`/`TimedOut`/`Error`).
+- Events and middleware: `On`/`Once`/`Off`/`RemoveAllListeners`/`Listeners`/`ListenerCount`/`OnAny`/`PrependAny`/`OffAny`/`ListenersAny`; outgoing `OnAnyOutgoing`/`PrependAnyOutgoing`/`OffAnyOutgoing`/`ListenersAnyOutgoing`; `socket.use` inbound event middleware (errors go to `error` without dispatch or auto-ACK); `connection`/`connect`/`disconnecting`/`disconnect`/`error` with Node disconnect reason strings; reserved events rejected, unknown events ignored; JSON and binary events; bidirectional ACK callback invoked once; `EmitAsync`, `SendAsync`/`WriteAsync` (`message` event); `EmitWithAckAsync` and Node-style lowercase `emitWithAck` alias (timeout error `"operation has timed out"`, returns `SocketIoAckResult` with `IsSuccess`/`Args`/`TimedOut`/`Error`).
 - Rooms and broadcast: `JoinAsync`/`LeaveAsync`, automatic socket id room; server/namespace/socket-level `To`/`In`/`Except`/`Local`/`Timeout` broadcast operators (socket-level excludes the sender); `EmitAsync` returns bool; `EmitWithAckAsync` and `emitWithAck` aggregation, partial responses and timeout cleanup; `FetchSocketsAsync` returns local/remote sockets; `DisconnectSocketsAsync(close)`; `SocketsJoinAsync`/`SocketsLeaveAsync` join or leave matching sockets; safe `server.Sockets.Sockets` snapshot; local read-only `adapter.Rooms`/`adapter.Sids` views and `ServerCountAsync`.
 - Connection state recovery: `ConnectionStateRecovery` (`MaxDisconnectionDuration` defaults to `120000` ms, `SkipMiddlewares` defaults to `true`) uses `SessionAwareAdapter` by default; `pid`/`offset` in CONNECT auth restores socket id, rooms, data and replays missed events, with expiry cleanup and middleware skipping.
 - Server coordination: `ServerSideEmitAsync`, `ServerSideEmitWithAckAsync`, `OnServerSideEvent` (`On` is a compatibility alias); JSON args, local self-exclusion, timeout and cleanup.
@@ -304,6 +304,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 | `HttpCompression` | `bool` | `true` | Compresses polling 200 responses of at least 1024 bytes with gzip/deflate per `Accept-Encoding`, setting `Content-Encoding`/`Vary` |
 | `PerMessageDeflate` | `bool` | `false` | Enables ASP.NET Core/Kestrel WebSocket permessage-deflate negotiation (client must offer the extension) |
 | `AllowRequest` | `Func<EngineIoHttpRequest, EngineIoHandshakeError?>?` | `null` | Runs only for new handshakes; return null to allow or `EngineIoHandshakeError.Forbidden(message)` to reject (403); exceptions become Forbidden |
+| `AllowRequestAsync` | `Func<EngineIoHttpRequest, CancellationToken, ValueTask<EngineIoHandshakeError?>>?` | `null` | Async handshake authorization after synchronous validation/`AllowRequest` and before `EngineIoMiddleware` |
 | `InitialPacket` | `string?` | `null` | Engine.IO message data sent after the open handshake |
 | `ConnectionStateRecovery` | `ConnectionStateRecoveryOptions?` | `null` | Enables connection state recovery; without `AdapterFactory` uses `SessionAwareAdapter` |
 | `Cookie` | `bool` | `false` | Only `false` accepted (no-op); `true` throws `ArgumentException` |
@@ -358,7 +359,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - `ServeClient` defaults to `false`, an intentional non-Node default (Node defaults to `true`); static client asset serving is not provided.
 - `Cookie = true` and `ServeClient = true` are rejected with clear `ArgumentException` messages; only `false` is accepted as a no-op, with no silent divergence.
 - Real compression: `HttpCompression` defaults to enabled (1024-byte threshold, gzip preferred then deflate, using `System.IO.Compression`); `PerMessageDeflate` defaults to `false` and lets Kestrel negotiate permessage-deflate when enabled.
-- `AllowRequest` is a synchronous C# authorization delegate returning `EngineIoHandshakeError?`; `InitialPacket` is sent after open like Node; `ConnectionStateRecovery` defaults to `MaxDisconnectionDuration=120000` and `SkipMiddlewares=true`, and custom adapters can implement `IConnectionStateRecoveryAdapter`.
+- `AllowRequest` is a synchronous C# authorization delegate and `AllowRequestAsync` is its asynchronous counterpart; `EngineIoServer.Use(EngineIoMiddleware)` registers a single-execution handshake middleware chain in order; `InitialPacket` is sent after open like Node; `ConnectionStateRecovery` defaults to `MaxDisconnectionDuration=120000` and `SkipMiddlewares=true`, and custom adapters can implement `IConnectionStateRecoveryAdapter`.
 - Redis uses the default notepack parser only (with JSON first-byte `0x7b` hybrid detection); there is no public custom parser option.
 - Both the approved `EmitWithAckAsync` API and Node-style lowercase `emitWithAck` alias are provided; both return `SocketIoAckResult`.
 - `MaxHttpBufferSize = null` represents Node Infinity/unbounded semantics.
