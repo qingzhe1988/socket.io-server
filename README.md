@@ -10,7 +10,7 @@
 
 ## NuGet 包
 
-面向 `net10.0`，当前发布版本 `1.2.0`：
+面向 `net10.0`，当前发布版本 `1.2.1`：
 
 | 包 | 说明 |
 | --- | --- |
@@ -320,6 +320,9 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 | --- | --- | --- | --- |
 | `MaxDisconnectionDuration` | `int` | `120000` | 可恢复的最大断开时长（毫秒），必须 > 0 |
 | `SkipMiddlewares` | `bool` | `true` | 恢复会话时跳过 namespace middleware |
+| `MaxRetainedPackets` | `int` | `10000` | 最近事件包保留上限，超出驱逐最旧包，必须 > 0 |
+| `MaxRetainedBytes` | `long` | `16777216` | 恢复事件估算字节上限（16 MiB），超出驱逐最旧包；超大单条不缓存，必须 > 0 |
+| `MaxRetainedSessions` | `int` | `10000` | 断线会话保留上限，超出驱逐最旧会话，必须 > 0 |
 
 ### SocketIoCorsOptions
 

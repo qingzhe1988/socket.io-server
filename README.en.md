@@ -10,7 +10,7 @@ The core project `SocketIoServer` has zero third-party NuGet dependencies. `Sock
 
 ## NuGet packages
 
-Targets `net10.0`; current release version `1.2.0`:
+Targets `net10.0`; current release version `1.2.1`:
 
 | Package | Description |
 | --- | --- |
@@ -320,6 +320,9 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 | --- | --- | --- | --- |
 | `MaxDisconnectionDuration` | `int` | `120000` | Maximum recoverable disconnection duration in milliseconds; must be > 0 |
 | `SkipMiddlewares` | `bool` | `true` | Skip namespace middleware when restoring a session |
+| `MaxRetainedPackets` | `int` | `10000` | Maximum recent event packets retained for replay; oldest evicted first; must be > 0 |
+| `MaxRetainedBytes` | `long` | `16777216` | Maximum estimated retained event payload bytes (16 MiB); oldest evicted first; oversized single packets are not retained; must be > 0 |
+| `MaxRetainedSessions` | `int` | `10000` | Maximum disconnected sessions retained; oldest evicted first; must be > 0 |
 
 ### SocketIoCorsOptions
 

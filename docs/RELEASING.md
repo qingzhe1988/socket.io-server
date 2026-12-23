@@ -1,14 +1,14 @@
 # 发布流程（Releasing）
 
-本文档说明如何发布新的 NuGet 版本。`1.0.0` 是首个正式版本，`1.2.0` 是当前功能版本；发布均通过 GitHub Actions Trusted Publishing 完成。
+本文档说明如何发布新的 NuGet 版本。`1.0.0` 是首个正式版本，`1.2.1` 是当前补丁版本；发布均通过 GitHub Actions Trusted Publishing 完成。
 
 ## 1. 版本与仓库约定
 
-- 版本号统一由 `src/Directory.Build.props` 的 `VersionPrefix` 控制（当前 `1.2.0`）；三个包保持同一版本。
+- 版本号统一由 `src/Directory.Build.props` 的 `VersionPrefix` 控制（当前 `1.2.1`）；三个包保持同一版本。
 - 常规发布应同时更新：
   - `src/Directory.Build.props` 的 `VersionPrefix`
   - `README.md` / `README.en.md` / `README.nuget.md` 中出现的当前版本号
-  - `tests/SocketIoServer.Tests/Docs/DocsTests.cs` 中硬编码的版本断言（如 `1.2.0`）
+  - `tests/SocketIoServer.Tests/Docs/DocsTests.cs` 中硬编码的版本断言（如 `1.2.1`）
   - `CHANGELOG.md` 增加新版本章节
 - GitHub Actions `Publish NuGet packages` 的 `version` 输入仅覆盖本次打包版本（`dotnet pack -p:Version=...`），**不会改动仓库文件**；只有紧急补发时才建议使用，正常发布请先提交版本号变更。
 - 已发布到 NuGet.org 的版本不可覆盖/复用；需要修正时发布新补丁版本并在 NuGet.org 上弃用旧版本。
@@ -55,7 +55,7 @@ dotnet pack SocketIoServer.slnx --configuration Release --output artifacts
 预期：
 
 - 构建 0 warnings / 0 errors
-- xunit 全量测试通过（当前基线 633 项）
+- xunit 全量测试通过（当前基线 634 项）
 - `artifacts/` 下生成三个 `.nupkg` 与三个 `.snupkg`：
   - `Qingzhe1988.SocketIoServer.<version>.nupkg/.snupkg`
   - `Qingzhe1988.SocketIoServer.AspNetCore.<version>.nupkg/.snupkg`

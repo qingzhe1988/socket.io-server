@@ -2,7 +2,7 @@
 
   <!-- Shared NuGet package metadata for the three publishable src/ projects. -->
   <PropertyGroup>
-    <VersionPrefix>1.2.0</VersionPrefix>
+    <VersionPrefix>1.2.1</VersionPrefix>
     <Authors>qingzhe1988</Authors>
     <Company>qingzhe1988</Company>
     <Copyright>Copyright (c) 2026 qingzhe1988</Copyright>
@@ -13,7 +13,7 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageReleaseNotes>1.2.0: adds Engine.IO handshake middleware (engine.Use) and async AllowRequestAsync, socket.SendAsync/WriteAsync, dedicated Node feature interop coverage (recovery, compression, hooks, allowRequest, initialPacket), stronger public API contracts and documentation. See CHANGELOG.md for details.</PackageReleaseNotes>
+    <PackageReleaseNotes>1.2.1: bounds connection state recovery memory retention with MaxRetainedPackets/MaxRetainedBytes/MaxRetainedSessions (oldest data evicted first) to prevent recovery-window memory exhaustion, and adds regression coverage. See CHANGELOG.md for details.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Some legacy/Redis-wire DTO members intentionally carry no XML comments; keep builds warning-free. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>

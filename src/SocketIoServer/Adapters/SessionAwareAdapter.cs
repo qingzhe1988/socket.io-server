@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using SocketIo.Protocol.Abstractions;
@@ -74,7 +75,8 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
     private readonly TimeProvider _timeProvider;
     private readonly ConnectionStateRecoveryOptions _recoveryOptions;
     private readonly Dictionary<string, StoredSession> _sessions = new(StringComparer.Ordinal);
-    private readonly List<StoredPacket> _packets = new();
+    private readonly Queue<StoredPacket> _packets = new();
+    private long _retainedPacketBytes;
     private long _nextOffset;
 
     /// <summary>Creates a session-aware adapter for a namespace.</summary>
@@ -109,16 +111,34 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
             var data = new object?[packet.Data.Length + 1];
             Array.Copy(packet.Data, data, packet.Data.Length);
             data[^1] = offset;
+            var estimatedBytes = EstimateRetainedBytes(data);
             lock (_recoveryGate)
             {
                 PruneLocked(_timeProvider.GetUtcNow());
-                _packets.Add(new StoredPacket(
-                    offset,
-                    packet.Namespace,
-                    data,
-                    new HashSet<string>(options.Rooms, StringComparer.Ordinal),
-                    new HashSet<string>(options.Except, StringComparer.Ordinal),
-                    _timeProvider.GetUtcNow()));
+                if (estimatedBytes <= _recoveryOptions.MaxRetainedBytes)
+                {
+                    while (_packets.Count >= _recoveryOptions.MaxRetainedPackets
+                        || _retainedPacketBytes + estimatedBytes > _recoveryOptions.MaxRetainedBytes)
+                    {
+                        if (_packets.Count == 0)
+                        {
+                            break;
+                        }
+
+                        var evicted = _packets.Dequeue();
+                        _retainedPacketBytes -= evicted.EstimatedBytes;
+                    }
+
+                    _packets.Enqueue(new StoredPacket(
+                        offset,
+                        packet.Namespace,
+                        data,
+                        new HashSet<string>(options.Rooms, StringComparer.Ordinal),
+                        new HashSet<string>(options.Except, StringComparer.Ordinal),
+                        _timeProvider.GetUtcNow(),
+                        estimatedBytes));
+                    _retainedPacketBytes += estimatedBytes;
+                }
             }
 
             packet = new AdapterBroadcastPacket(packet.Type, packet.Namespace, data, packet.Id);
@@ -143,6 +163,26 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
         lock (_recoveryGate)
         {
             PruneLocked(now);
+            if (!_sessions.ContainsKey(session.PrivateSessionId)
+                && _sessions.Count >= _recoveryOptions.MaxRetainedSessions)
+            {
+                var oldestKey = default(string);
+                var oldestTime = DateTimeOffset.MaxValue;
+                foreach (var pair in _sessions)
+                {
+                    if (pair.Value.DisconnectedAt < oldestTime)
+                    {
+                        oldestTime = pair.Value.DisconnectedAt;
+                        oldestKey = pair.Key;
+                    }
+                }
+
+                if (oldestKey is not null)
+                {
+                    _sessions.Remove(oldestKey);
+                }
+            }
+
             var rooms = new HashSet<string>(session.Rooms, StringComparer.Ordinal);
             _sessions[session.PrivateSessionId] = new StoredSession(
                 session.SocketId,
@@ -184,10 +224,11 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
                 return Task.FromResult<SocketIoRecoveredSession?>(null);
             }
 
+            var packetSnapshot = _packets.ToArray();
             var offsetIndex = -1;
-            for (var index = 0; index < _packets.Count; index++)
+            for (var index = 0; index < packetSnapshot.Length; index++)
             {
-                if (string.Equals(_packets[index].Id, offset, StringComparison.Ordinal))
+                if (string.Equals(packetSnapshot[index].Id, offset, StringComparison.Ordinal))
                 {
                     offsetIndex = index;
                     break;
@@ -200,9 +241,9 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
             }
 
             var missed = new List<AdapterBroadcastPacket>();
-            for (var index = offsetIndex + 1; index < _packets.Count; index++)
+            for (var index = offsetIndex + 1; index < packetSnapshot.Length; index++)
             {
-                var packet = _packets[index];
+                var packet = packetSnapshot[index];
                 if (ShouldIncludePacket(session.Rooms, packet))
                 {
                     missed.Add(new AdapterBroadcastPacket(
@@ -245,20 +286,71 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
             _sessions.Remove(key);
         }
 
-        if (_packets.Count == 0)
+        while (_packets.Count > 0 && _packets.Peek().EmittedAt < cutoff)
         {
-            return;
+            var expired = _packets.Dequeue();
+            _retainedPacketBytes -= expired.EstimatedBytes;
+        }
+    }
+
+    private static long EstimateRetainedBytes(object?[] data)
+    {
+        long total = 0;
+        foreach (var value in data)
+        {
+            total += EstimateValue(value, 0);
         }
 
-        var firstAlive = 0;
-        while (firstAlive < _packets.Count && _packets[firstAlive].EmittedAt < cutoff)
-        {
-            firstAlive++;
-        }
+        return total;
+    }
 
-        if (firstAlive > 0)
+    private static long EstimateValue(object? value, int depth)
+    {
+        switch (value)
         {
-            _packets.RemoveRange(0, firstAlive);
+            case null:
+                return 0;
+            case string text:
+                return 24L + (text.Length * 2L);
+            case byte[] bytes:
+                return 24L + bytes.Length;
+            case ReadOnlyMemory<byte> memory:
+                return 24L + memory.Length;
+            case IDictionary dictionary when depth < 4:
+            {
+                long total = 64;
+                var count = 0;
+                foreach (DictionaryEntry entry in dictionary)
+                {
+                    if (++count > 1024)
+                    {
+                        break;
+                    }
+
+                    total += EstimateValue(entry.Key, depth + 1)
+                        + EstimateValue(entry.Value, depth + 1);
+                }
+
+                return total;
+            }
+            case IEnumerable sequence when depth < 4:
+            {
+                long total = 64;
+                var count = 0;
+                foreach (var item in sequence)
+                {
+                    if (++count > 1024)
+                    {
+                        break;
+                    }
+
+                    total += EstimateValue(item, depth + 1);
+                }
+
+                return total;
+            }
+            default:
+                return 64;
         }
     }
 
@@ -295,5 +387,6 @@ public sealed class SessionAwareAdapter : InMemoryAdapter, IConnectionStateRecov
         object?[] Data,
         HashSet<string> Rooms,
         HashSet<string> Except,
-        DateTimeOffset EmittedAt);
+        DateTimeOffset EmittedAt,
+        long EstimatedBytes);
 }
