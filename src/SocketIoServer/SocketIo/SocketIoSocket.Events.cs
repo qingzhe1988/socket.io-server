@@ -42,6 +42,14 @@ public partial class SocketIoSocket
     }
 
     /// <inheritdoc />
+    public Task SendAsync(object?[] args, CancellationToken cancellationToken = default) =>
+        EmitAsync("message", args ?? Array.Empty<object?>(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task WriteAsync(object?[] args, CancellationToken cancellationToken = default) =>
+        SendAsync(args, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<SocketIoAckResult> EmitWithAckAsync(
         string eventName,
         object?[] args,

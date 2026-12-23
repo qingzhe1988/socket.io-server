@@ -2,6 +2,20 @@
 
 本文件记录所有重要变更。
 
+## [1.2.0] - 2026-12-22
+
+### 新增
+
+- Engine.IO 握手扩展：`EngineIoServer.Use(EngineIoMiddleware)`（按注册顺序、每次新握手单次执行的中间件链，`next(error)` 拒绝 403）与异步 `SocketIoServerOptions.AllowRequestAsync`（在同步校验/`AllowRequest` 之后、Engine.IO 中间件之前运行；异常按 Forbidden 处理）。
+- Socket API：`SendAsync` / `WriteAsync` 等价 Node `socket.send` / `socket.write`，发送 `message` 事件并触发出站 catch-all hooks。
+- 真实 Node 特性互操作脚本 `tests/interop/features/run-features.mjs` + TestHost `features` 模式，覆盖 WebSocket/polling 压缩、连接状态恢复与 missed event 补发、同步/异步 `AllowRequest`、Engine.IO 中间件拒绝、`socket.SendAsync` 与 `InitialPacket`；已加入 Interop CI。
+- 强化 `PublicApiContractTests` 对新选项、委托和 Socket API 的契约断言。
+
+### 文档与测试
+
+- xunit 基线更新为 633 项；README（中/英）、README.nuget、RELEASING、CHANGELOG 与 DocsTests 同步到 `1.2.0`。
+- 继续延后 dynamic namespaces、Redis sharded/`ClusterAdapter`、`serveClient`/cookie、EIO3/Socket.IO v2/JSONP 与自定义 Redis parser。
+
 ## [1.1.0] - 2026-12-22
 
 ### 新增

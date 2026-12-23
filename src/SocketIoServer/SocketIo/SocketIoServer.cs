@@ -269,6 +269,7 @@ public partial class SocketIoServer : ISocketIoServer, ISocketIoClientNamespaceR
             HttpCompression = options.HttpCompression,
             PerMessageDeflate = options.PerMessageDeflate,
             AllowRequest = options.AllowRequest,
+            AllowRequestAsync = options.AllowRequestAsync,
             InitialPacket = options.InitialPacket,
             ConnectionStateRecovery = options.ConnectionStateRecovery,
             Cookie = options.Cookie,

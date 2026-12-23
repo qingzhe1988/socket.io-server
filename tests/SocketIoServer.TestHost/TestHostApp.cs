@@ -73,6 +73,9 @@ internal sealed class TestHostRuntime : IAsyncDisposable
             case "sio-protocol-suite":
                 SioSuite = new SioProtocolSuiteScenario();
                 break;
+            case "features":
+                Feature = new FeatureScenario();
+                break;
             default:
                 throw new ArgumentException($"Invalid mode '{options.Mode}'.");
         }
@@ -91,6 +94,7 @@ internal sealed class TestHostRuntime : IAsyncDisposable
     public TerminalElectricScenario? Terminal { get; }
     public EioProtocolSuiteScenario? EioSuite { get; }
     public SioProtocolSuiteScenario? SioSuite { get; }
+    public FeatureScenario? Feature { get; }
     public ManagedListenerController Managed { get; }
     public RedisAdapterController Redis { get; }
 
@@ -139,6 +143,12 @@ internal sealed class TestHostRuntime : IAsyncDisposable
                 return context.Response.WriteAsync("{\"error\":\"not found\"}");
             });
             return;
+        }
+
+        if (Feature is not null)
+        {
+            app.UseSocketIo(Feature.Server);
+            app.UseSocketIo(Feature.InitialServer, "/initial/");
         }
 
         if (Terminal is not null)
@@ -1169,6 +1179,8 @@ internal sealed class TestHostRuntime : IAsyncDisposable
         Add(Rpc?.Server);
         Add(Terminal?.Server);
         Add(SioSuite?.Server);
+        Add(Feature?.Server);
+        Add(Feature?.InitialServer);
         if (SioSuite is not null)
         {
             var custom = SioSuite.Server.Of("/custom");
@@ -1203,6 +1215,8 @@ internal sealed class TestHostRuntime : IAsyncDisposable
         Add(Rpc?.Server);
         Add(Terminal?.Server);
         Add(SioSuite?.Server);
+        Add(Feature?.Server);
+        Add(Feature?.InitialServer);
         return servers;
     }
 

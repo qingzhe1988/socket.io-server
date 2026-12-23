@@ -10,7 +10,7 @@
 
 ## NuGet 包
 
-面向 `net10.0`，当前发布版本 `1.1.0`：
+面向 `net10.0`，当前发布版本 `1.2.0`：
 
 | 包 | 说明 |
 | --- | --- |
@@ -64,7 +64,7 @@ SocketIoServer.slnx
 - 传输：WebSocket（文本与二进制帧、分片重组、关闭握手）、HTTP long-polling（GET/POST、`\x1e` 负载分隔、base64 `b` 二进制、400/408/413 响应）、polling 到 WebSocket 升级（`2probe`/`3probe`/`6`/`5`、`upgradeTimeout`、`allowUpgrades`、重复或已升级 sid 拒绝）。
 - 握手：open 负载 `{sid,upgrades,pingInterval,pingTimeout,maxPayload}`；path 归一化与 trailing slash、query 校验、错误码 0-5、CORS 头生成。
 - 心跳：服务端 ping、pong 或任意包刷新、`pingTimeout` 以 `"ping timeout"` 关闭、`connectTimeout`、可注入 `TimeProvider`。
-- 限制与选项：`MaxHttpBufferSize` 支持 262144、100000000（1e8）、104857600 与 `null` 表示 Infinity/无上限；`HttpRequestBodyTimeout`（408）、`MaxBufferedChunks`（413）；`InitialPacket` 在 open 后发送自定义 Engine.IO message，`AllowRequest` 仅在新握手调用并可返回 `EngineIoHandshakeError.Forbidden(...)`；`HttpCompression` 对 ≥1024 字节 polling 响应按 `Accept-Encoding` 使用 gzip/deflate，`PerMessageDeflate` 启用 Kestrel WebSocket permessage-deflate 协商。
+- 限制与选项：`MaxHttpBufferSize` 支持 262144、100000000（1e8）、104857600 与 `null` 表示 Infinity/无上限；`HttpRequestBodyTimeout`（408）、`MaxBufferedChunks`（413）；`InitialPacket` 在 open 后发送自定义 Engine.IO message，`AllowRequest`/异步 `AllowRequestAsync` 仅在新握手调用并可返回 `EngineIoHandshakeError.Forbidden(...)`；`EngineIoServer.Use` 提供 `EngineIoMiddleware` 握手中间件链；`HttpCompression` 对 ≥1024 字节 polling 响应按 `Accept-Encoding` 使用 gzip/deflate，`PerMessageDeflate` 启用 Kestrel WebSocket permessage-deflate 协商。
 - 可观测：`Engine.ClientsCount`、`ConnectionOpened`/`ConnectionClosed`/`ConnectionError` 事件、`connection_error` 诊断、`socket.Conn.RemoteAddress` 与 `socket.Conn.Packet`。
 
 ### Socket.IO v5
@@ -73,7 +73,7 @@ SocketIoServer.slnx
 - 命名空间：静态根 `/` 与 `Of(name)`；`server.Sockets` 为根命名空间；不支持动态命名空间。
 - 中间件：`server.Use` 与 `namespace.Use` 异步中间件，支持 `next()`、`next(null)`、`next(error)`、抛异常与拒绝，CONNECT_ERROR `{message,data}`。
 - 握手与 Socket：`Handshake` 暴露 `Auth`、`Headers`、`Query`、`Address`、`Issued`、`Url`、`Secure`、`Xdomain`；`SocketIoSocket` 暴露 `Id`、`Data`、`Rooms`、`Connected`、`Recovered`、`PrivateSessionId`、`Conn`。
-- 事件与中间件：`On`/`Once`/`Off`/`RemoveAllListeners`/`Listeners`/`ListenerCount`/`OnAny`/`PrependAny`/`OffAny`/`ListenersAny`；出站 `OnAnyOutgoing`/`PrependAnyOutgoing`/`OffAnyOutgoing`/`ListenersAnyOutgoing`；`socket.use` 入站事件中间件（错误走 `error` 事件且不分发/不自动 ACK）；`connection`/`connect`/`disconnecting`/`disconnect`/`error` 与 Node 断开原因字符串；保留事件拒绝，未知事件忽略；JSON 与二进制事件；双向 ACK 回调单次调用；`EmitAsync`；`EmitWithAckAsync` 与 Node 风格小写 `emitWithAck` 别名（超时错误 `"operation has timed out"`，返回 `SocketIoAckResult` 的 `IsSuccess`/`Args`/`TimedOut`/`Error`）。
+- 事件与中间件：`On`/`Once`/`Off`/`RemoveAllListeners`/`Listeners`/`ListenerCount`/`OnAny`/`PrependAny`/`OffAny`/`ListenersAny`；出站 `OnAnyOutgoing`/`PrependAnyOutgoing`/`OffAnyOutgoing`/`ListenersAnyOutgoing`；`socket.use` 入站事件中间件（错误走 `error` 事件且不分发/不自动 ACK）；`connection`/`connect`/`disconnecting`/`disconnect`/`error` 与 Node 断开原因字符串；保留事件拒绝，未知事件忽略；JSON 与二进制事件；双向 ACK 回调单次调用；`EmitAsync`、`SendAsync`/`WriteAsync`（`message` 事件）；`EmitWithAckAsync` 与 Node 风格小写 `emitWithAck` 别名（超时错误 `"operation has timed out"`，返回 `SocketIoAckResult` 的 `IsSuccess`/`Args`/`TimedOut`/`Error`）。
 - 房间与广播：`JoinAsync`/`LeaveAsync`，自动加入 socket id 房间；server/namespace/socket 级 `To`/`In`/`Except`/`Local`/`Timeout` 广播操作符（socket 级自动排除发送者）；`EmitAsync` 返回 bool；`EmitWithAckAsync` 与 `emitWithAck` 聚合、部分响应与超时清理；`FetchSocketsAsync` 返回本地/远端 socket；`DisconnectSocketsAsync(close)`；`SocketsJoinAsync`/`SocketsLeaveAsync` 让匹配 socket 加入/离开房间；`server.Sockets.Sockets` 安全快照；`adapter.Rooms`/`adapter.Sids` 本地只读视图与 `ServerCountAsync`。
 - 连接状态恢复：`ConnectionStateRecovery`（`MaxDisconnectionDuration` 默认 `120000` ms、`SkipMiddlewares` 默认 `true`）启用时默认使用 `SessionAwareAdapter`；CONNECT auth 中的 `pid`/`offset` 可恢复 socket id、rooms、data，并补发 missed events，支持过期清理与中间件跳过。
 - 服务端协调：`ServerSideEmitAsync`、`ServerSideEmitWithAckAsync`、`OnServerSideEvent`（`On` 为兼容别名）；JSON 参数、排除本节点、超时与清理。
@@ -304,6 +304,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 | `HttpCompression` | `bool` | `true` | 对 ≥1024 字节 polling 200 响应按 `Accept-Encoding` 使用 gzip/deflate 压缩，并设置 `Content-Encoding`/`Vary` |
 | `PerMessageDeflate` | `bool` | `false` | 启用 ASP.NET Core/Kestrel WebSocket permessage-deflate 协商（客户端需提供扩展） |
 | `AllowRequest` | `Func<EngineIoHttpRequest, EngineIoHandshakeError?>?` | `null` | 仅新握手调用；返回 null 放行或 `EngineIoHandshakeError.Forbidden(message)` 拒绝（403）；异常按 Forbidden 处理 |
+| `AllowRequestAsync` | `Func<EngineIoHttpRequest, CancellationToken, ValueTask<EngineIoHandshakeError?>>?` | `null` | 同步校验/`AllowRequest` 通过后执行的异步握手授权；在 `EngineIoMiddleware` 之前运行 |
 | `InitialPacket` | `string?` | `null` | open 握手后发送的 Engine.IO message 数据 |
 | `ConnectionStateRecovery` | `ConnectionStateRecoveryOptions?` | `null` | 启用连接状态恢复；未配置 `AdapterFactory` 时默认使用 `SessionAwareAdapter` |
 | `Cookie` | `bool` | `false` | 仅接受 `false`（no-op）；`true` 抛出 `ArgumentException` |
@@ -358,7 +359,7 @@ await server.ServerSideEmitAsync("sync", new object?[] { "payload" });
 - `ServeClient` 默认 `false`，这是有意的非 Node 默认值（Node 默认 `true`）；本项目不提供静态客户端资源托管。
 - `Cookie = true` 与 `ServeClient = true` 会被明确拒绝并抛出带说明的 `ArgumentException`；只接受 `false` 作为 no-op，不静默偏离。
 - 真实压缩：`HttpCompression` 默认启用（≥1024 字节 threshold，gzip 优先，其次 deflate，使用 `System.IO.Compression`）；`PerMessageDeflate` 默认 `false`，启用后由 Kestrel 协商 permessage-deflate。
-- `AllowRequest` 是 C# 同步授权委托（返回 `EngineIoHandshakeError?`）；`InitialPacket` 与 Node 一样在 open 后发送；`ConnectionStateRecovery` 默认 `MaxDisconnectionDuration=120000`、`SkipMiddlewares=true`，自定义 adapter 可实现 `IConnectionStateRecoveryAdapter`。
+- `AllowRequest` 是 C# 同步授权委托，`AllowRequestAsync` 是异步版本；`EngineIoServer.Use(EngineIoMiddleware)` 提供握手中间件链（按注册顺序、单次执行）；`InitialPacket` 与 Node 一样在 open 后发送；`ConnectionStateRecovery` 默认 `MaxDisconnectionDuration=120000`、`SkipMiddlewares=true`，自定义 adapter 可实现 `IConnectionStateRecoveryAdapter`。
 - Redis 默认仅使用 notepack parser（含 JSON 首字节 `0x7b` 混合识别），不提供公开自定义 parser 选项。
 - 同时提供批准的 `EmitWithAckAsync` 与 Node 风格小写 `emitWithAck` 别名；两者都返回 `SocketIoAckResult`。
 - `MaxHttpBufferSize = null` 表示 Node 的 Infinity/无上限语义。

@@ -45,6 +45,8 @@ public sealed class EngineIoServer : IEngineIoServer
     private readonly HashSet<Session> _pendingSessions = new();
     private readonly HashSet<string> _pendingSessionIds = new(StringComparer.Ordinal);
     private readonly HashSet<Task> _cleanupTasks = new();
+    private readonly object _middlewareGate = new();
+    private readonly List<EngineIoMiddleware> _middlewares = new();
     private readonly Dictionary<EngineIoConnection, Action<EngineIoPacket>> _packetForwarders = new();
     private Action<EngineIoConnection, EngineIoPacket>? _packetReceived;
     private Task? _closeTask;
@@ -64,6 +66,17 @@ public sealed class EngineIoServer : IEngineIoServer
 
     /// <summary>Server options used by this Engine.IO server.</summary>
     public SocketIoServerOptions Options => _options;
+
+    /// <summary>Registers handshake middleware matching Node <c>engine.use()</c>.</summary>
+    /// <param name="middleware">Middleware executed once for each allowed new handshake.</param>
+    public void Use(EngineIoMiddleware middleware)
+    {
+        ArgumentNullException.ThrowIfNull(middleware);
+        lock (_middlewareGate)
+        {
+            _middlewares.Add(middleware);
+        }
+    }
 
     /// <summary>Number of currently connected Engine.IO clients.</summary>
     public int ClientsCount
@@ -253,6 +266,13 @@ public sealed class EngineIoServer : IEngineIoServer
 
             case EngineIoRouteAction.Valid:
                 var validation = route.Validation!;
+                if (validation.IsHandshake
+                    && await EvaluateHandshakeGateAsync(request, cancellationToken).ConfigureAwait(false)
+                        is { } gateError)
+                {
+                    return BuildConnectionErrorResponse(request, gateError, isUpgradeProbe);
+                }
+
                 if (isUpgradeProbe)
                 {
                     return await HandleUpgradeProbeAsync(request, validation).ConfigureAwait(false);
@@ -329,6 +349,15 @@ public sealed class EngineIoServer : IEngineIoServer
                         ["transport"] = validation.Transport,
                     });
                 RaiseConnectionError(request, error, isUpgrade: true);
+                await CloseWebSocketSafeAsync(webSocket, EngineIoUpgradeStateMachine.NoStatusCloseCode, null)
+                    .ConfigureAwait(false);
+                return;
+            }
+
+            if (await EvaluateHandshakeGateAsync(request, cancellationToken).ConfigureAwait(false)
+                is { } gateError)
+            {
+                RaiseConnectionError(request, gateError, isUpgrade: true);
                 await CloseWebSocketSafeAsync(webSocket, EngineIoUpgradeStateMachine.NoStatusCloseCode, null)
                     .ConfigureAwait(false);
                 return;
@@ -1105,6 +1134,145 @@ public sealed class EngineIoServer : IEngineIoServer
     }
 
     private void RelayConnectionError(EngineIoConnectionErrorEventArgs args) => ConnectionError?.Invoke(args);
+
+    private async ValueTask<EngineIoHandshakeError?> EvaluateHandshakeGateAsync(
+        EngineIoHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.HandshakeGateEvaluated)
+        {
+            return request.HandshakeGateError;
+        }
+
+        request.HandshakeGateEvaluated = true;
+        EngineIoHandshakeError? error;
+        try
+        {
+            error = _options.AllowRequestAsync is { } asyncAllowRequest
+                ? await asyncAllowRequest(request, cancellationToken).ConfigureAwait(false)
+                : null;
+            if (error is null)
+            {
+                error = await RunMiddlewaresAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            error = EngineIoHandshakeError.Forbidden();
+        }
+
+        request.HandshakeGateError = error;
+        return error;
+    }
+
+    private async Task<EngineIoHandshakeError?> RunMiddlewaresAsync(
+        EngineIoHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        EngineIoMiddleware[] snapshot;
+        lock (_middlewareGate)
+        {
+            if (_middlewares.Count == 0)
+            {
+                return null;
+            }
+
+            snapshot = _middlewares.ToArray();
+        }
+
+        foreach (var middleware in snapshot)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var nextCompletion = new TaskCompletionSource<EngineIoHandshakeError?>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var nextCalled = 0;
+
+            Task Next(EngineIoHandshakeError? error = null)
+            {
+                if (Interlocked.Exchange(ref nextCalled, 1) == 0)
+                {
+                    nextCompletion.TrySetResult(error);
+                }
+
+                return Task.CompletedTask;
+            }
+
+            Task middlewareTask;
+            try
+            {
+                middlewareTask = middleware(request, Next) ?? Task.CompletedTask;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return EngineIoHandshakeError.Forbidden();
+            }
+
+            if (middlewareTask.IsFaulted || middlewareTask.IsCanceled)
+            {
+                if (middlewareTask.IsCanceled)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                return EngineIoHandshakeError.Forbidden();
+            }
+
+            if (middlewareTask.IsCompletedSuccessfully && Volatile.Read(ref nextCalled) == 0)
+            {
+                continue;
+            }
+
+            var completed = await Task.WhenAny(middlewareTask, nextCompletion.Task).ConfigureAwait(false);
+            if (ReferenceEquals(completed, middlewareTask))
+            {
+                if (middlewareTask.IsFaulted || middlewareTask.IsCanceled)
+                {
+                    if (middlewareTask.IsCanceled)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
+                    return EngineIoHandshakeError.Forbidden();
+                }
+
+                if (Volatile.Read(ref nextCalled) == 0)
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                _ = ObserveMiddlewareTaskAsync(middlewareTask);
+            }
+
+            var error = await nextCompletion.Task.ConfigureAwait(false);
+            if (error is not null)
+            {
+                return error;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task ObserveMiddlewareTaskAsync(Task task)
+    {
+        try
+        {
+            await task.ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+        }
+    }
 
     private Func<EngineIoHttpRequest, EngineIoHandshakeError?>? CreateAllowRequestHook(
         EngineIoHttpRequest request)
